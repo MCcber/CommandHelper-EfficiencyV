@@ -1,8 +1,11 @@
 using CBHK.Domain;
 using CBHK.Model.Constant;
-using CBHK.ViewModel.Generator;
-using CBHK.Utility.Data;
 using CBHK.View;
+using CBHK.View.Component.FireworkRocket;
+using CBHK.ViewModel.Component.FireworkRocket;
+using CBHK.ViewModel.Component.Recipe.Strategy;
+using CBHK.ViewModel.Component.Villager.Control;
+using CBHK.ViewModel.Generator;
 using DryIoc;
 using MinecraftLanguageModelLibrary.Utility;
 using Prism.DryIoc;
@@ -14,9 +17,6 @@ using System.Diagnostics;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
-using CBHK.View.Component.Villager.Control;
-using CBHK.ViewModel.Component.Villager.Control;
-using CBHK.ViewModel.Component.Recipe.Strategy;
 
 namespace CBHK
 {
@@ -66,6 +66,9 @@ namespace CBHK
 
             base.OnStartup(e);
 
+            // 预览请求的订阅者要在启动时建起来，否则第一次点预览没人接
+            _ = Container.Resolve<FireworkPreviewPresenter>();
+
             // 全局字体：窗口样式里是 DynamicResource，改资源会传播到已经建好的窗体，
             // 所以放在 base 之后（外壳已创建）也能生效
             ApplyGlobalFont(Container.Resolve<EnvironmentSettingsService>().Current.FontFamily);
@@ -93,37 +96,31 @@ namespace CBHK
 
         protected override void RegisterTypes(IContainerRegistry containerRegistry)
         {
-            // 数据源：仓内静态目录（Registries 的整理版）+ mcdoc 解析出来的命令枚举，两者都由本地文件驱动
+            #region 数据源：仓内静态目录（Registries 的整理版）+ mcdoc 解析出来的命令枚举，两者都由本地文件驱动
             containerRegistry.RegisterSingleton<RegistryDataService>();
             containerRegistry.RegisterSingleton<SupplementDataService>();
             containerRegistry.RegisterSingleton<EnvironmentSettingsService>();
             containerRegistry.RegisterSingleton(typeof(ICatalogEnumProvider), typeof(CatalogEnumViewModel));
+            #endregion
 
+            #region 工具类
             containerRegistry.RegisterSingleton<Resource>();
             containerRegistry.RegisterSingleton<MainView>();
             containerRegistry.RegisterSingleton<DataService>();
             containerRegistry.RegisterSingleton<RegexService>();
             containerRegistry.RegisterSingleton<DisplayerView>();
-            containerRegistry.RegisterSingleton<RecipeStrategyRegistry>(() => RecipeStrategyRegistry.Create());
-            containerRegistry.RegisterSingleton<SlotDropStrategyRegistry>(() => SlotDropStrategyRegistry.Create());
-
-            #region 注册页面上的组件
-            containerRegistry.Register<TransactionItemView>();
-            containerRegistry.Register<TransactionItemViewModel>();
-            containerRegistry.Register<GossipsItemView>();
-            containerRegistry.Register<GossipsItemViewModel>(); 
+            containerRegistry.RegisterSingleton<RecipeStrategyRegistry>(RecipeStrategyRegistry.Create);
+            containerRegistry.RegisterSingleton<SlotDropStrategyRegistry>(SlotDropStrategyRegistry.Create); 
             #endregion
 
-            // mcdoc 生成器页面：入口不同、引擎同一套（骨架阶段先注册为瞬时）
-            containerRegistry.Register<AdvancementViewModel>();
-            containerRegistry.Register<DimensionTypeViewModel>();
-            containerRegistry.Register<DimensionViewModel>();
-            containerRegistry.Register<PredicateViewModel>();
-            containerRegistry.Register<LootTableViewModel>();
-            containerRegistry.Register<ItemModifierViewModel>();
-            containerRegistry.Register<DamageTypeViewModel>();
-            containerRegistry.Register<ChatTypeViewModel>();
-            containerRegistry.Register<CustomWorldGeneratorViewModel>();
+            #region 注册页面上的组件
+            containerRegistry.Register<TransactionItemViewModel>();
+            containerRegistry.Register<GossipsItemViewModel>();
+            containerRegistry.Register<PreviewExplosionView>();
+            containerRegistry.Register<PreviewExplosionViewModel>();
+            //预览窗口的组装点，单例持有唯一那个窗口
+            containerRegistry.RegisterSingleton<FireworkPreviewPresenter>();
+            #endregion
         }
 
         /// <summary>

@@ -33,6 +33,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Generator
 {
@@ -991,8 +992,11 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         #region Method
-        public ArmorStandViewModel(IContainerProvider container,MainView mainView)
+        public Resource Resource { get; }
+
+        public ArmorStandViewModel(IContainerProvider container,MainView mainView, Resource resource)
         {
+            Resource = resource;
             //连接三个轴的上下文
             XAxis.DataContext = this;
             YAxis.DataContext = this;
@@ -1495,7 +1499,7 @@ namespace CBHK.ViewModel.Generator
                 if (!ExternalCommandParser.TryGetItemNbt(Result, out string nbt, out _, out _) || nbt.Length == 0) return;
                 JObject data = JObject.Parse(nbt);
                 string itemID = data.SelectToken("oldID").ToString().Replace("minecraft:", "");
-                string filePath = AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\" + itemID + ".png";
+                string filePath = Resource.ImageSetDirectoryPath + itemID + ".png";
                 switch (iconTextButtons.Uid)
                 {
                     case "Head":
@@ -1611,7 +1615,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "盔甲架生成成功！数据已进入剪切板",
                     SubMessage = "盔甲架生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\armor_stand.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "armor_stand.png", UriKind.RelativeOrAbsolute))
                 });
             }
             #endregion

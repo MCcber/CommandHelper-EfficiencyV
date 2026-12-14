@@ -21,10 +21,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Generator
 {
-    public partial class ItemViewModel(IContainerProvider container, MainView mainView) : ObservableObject
+    public partial class ItemViewModel(IContainerProvider container, MainView mainView, Resource Resource) : ObservableObject
     {
         #region Field
         private MessagePopup messagePopup;
@@ -267,7 +268,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "物品全部生成成功！数据已进入剪切板",
                     SubMessage = "物品生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\item_frame.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "item_frame.png", UriKind.RelativeOrAbsolute))
                 });
             }
         }

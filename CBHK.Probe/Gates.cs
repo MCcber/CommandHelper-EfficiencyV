@@ -12188,15 +12188,22 @@ namespace CBHK.Probe
             Deterministic();
             var index = new McdocTypeIndex();
             RealSchema.Load(index, rootDir);
-            const string json = @"{ ""attributes"": { ""minecraft:gameplay/natural_mob_spawns"": { ""spawns_by_category"": {}, ""spawn_costs"": { ""cave_spider"": { ""energy_budget"": 0, ""charge"": 0 } } } } }";
-            var (document, projector, _) = Harness(index, McdocHelpers.GetRootType("dimension_type"), json,
-                doc => doc.GameVersion = "26.3");
+            // 26.3 的同类形状：java\data\worldgen\biome.mcdoc:40 spawners = struct { [MobCategory]: [SpawnerData] }，
+            // :43 spawn_costs = struct { [#[id="entity_type"] string]: MobSpawnCost }。
+            const string json = @"{ ""spawners"": {}, ""spawn_costs"": { ""cave_spider"": { ""energy_budget"": 0, ""charge"": 0 } } }";
+            var registriesFile = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(rootDir), "Registries", "26.3.json");
+            var (document, projector, _) = Harness(index, McdocHelpers.GetRootType("worldgen/biome"), json,
+                doc =>
+                {
+                    doc.GameVersion = "26.3";
+                    doc.RegistryOptions = new RealRegistriesStub(registriesFile);
+                });
             document.Validate();
             ExpandAll(document.Nodes);
             projector.Reset(document.ProjectionRoots);
 
-            string spawnsPath = "$.attributes.minecraft:gameplay/natural_mob_spawns.spawns_by_category";
-            string costsPath = "$.attributes.minecraft:gameplay/natural_mob_spawns.spawn_costs";
+            const string spawnsPath = "$.spawners";
+            const string costsPath = "$.spawn_costs";
             var spawns = document.FindNode(spawnsPath);
             checks.That(spawns is not null, "spawns_by_category 在树上", "<无>");
             if (spawns is null) return checks.Finish("--case enum-key-select");
@@ -12244,11 +12251,11 @@ namespace CBHK.Probe
                 "keyLabel=" + (caveRow?.KeyLabelVisibility.ToString() ?? "<无行>"));
 
             // 缩进：每层一节距，节距 = 行首按钮列宽（34），子级永远比父级右一列
-            var attributesRow = projector.Find(document.Nodes.FirstOrDefault(node => node?.FieldName == "attributes"));
-            var spawnsRow = projector.Find(spawns);
-            var caveParentRow = projector.Find(costs);
-            checks.That(attributesRow is { Depth: 0 } && Math.Abs(attributesRow.Indent.Left) < 0.01,
-                "根级行不缩进", "depth=" + (attributesRow?.Depth.ToString() ?? "?") + " indent=" + (attributesRow?.Indent.Left.ToString() ?? "?"));
+            var spawnersFieldRow = projector.Find(document.Nodes.FirstOrDefault(node => node?.FieldName == "spawners"));
+            var spawnsRow = projector.Find(placeholder);
+            var caveParentRow = projector.Find(cave);
+            checks.That(spawnersFieldRow is { Depth: 0 } && Math.Abs(spawnersFieldRow.Indent.Left) < 0.01,
+                "根级行不缩进", "depth=" + (spawnersFieldRow?.Depth.ToString() ?? "?") + " indent=" + (spawnersFieldRow?.Indent.Left.ToString() ?? "?"));
             checks.That(spawnsRow is not null && Math.Abs(spawnsRow.Indent.Left - spawnsRow.Depth * 34.0) < 0.01,
                 "缩进 = 深度 × 34（按钮列宽）",
                 "depth=" + (spawnsRow?.Depth.ToString() ?? "?") + " indent=" + (spawnsRow?.Indent.Left.ToString() ?? "?"));
@@ -12270,9 +12277,8 @@ namespace CBHK.Probe
                 .FirstOrDefault(child => child?.IsMapEntry == true
                     && string.Equals(child.FieldName, "creature", StringComparison.Ordinal));
             checks.That(added is not null, "枚举键 ⊕ 加出来的条目是 creature", "<无>");
-            checks.That(document.RootJson?.Get("attributes")?.Get("minecraft:gameplay/natural_mob_spawns")
-                ?.Get("spawns_by_category")?.Get("creature") is not null,
-                "文档里落下了 spawns_by_category.creature", "<无>");
+            checks.That(document.RootJson?.Get("spawners")?.Get("creature") is not null,
+                "文档里落下了 spawners.creature", "<无>");
             // 键空间闭不闭合一个样：条目行的键已经落进文档，一律只读标签；候选下拉只留在占位行
             var addedRow = added is null ? null : projector.Find(added);
             checks.That(addedRow?.KeyComboVisibility == System.Windows.Visibility.Collapsed,
@@ -12418,10 +12424,13 @@ namespace CBHK.Probe
             checks.That(dispatcherCount > 0, "schema 里注册了调度器空间（候选的第二个来源）",
                 "空间数=" + dispatcherCount);
 
-            var environment = Space("environment_attribute");
-            checks.That(environment.Source == McdocIdSpaceSource.Dispatcher && environment.Members.Count > 0,
-                "注册表没有数据、只有调度器的空间（environment_attribute）走调度器",
-                "source=" + environment.Source + " 成员=" + environment.Members.Count);
+            // 样本要挑「26.3 注册表里确实没有这一格」的空间：environment_attribute 早先没有注册表数据，
+            // 26.3 的 registries 一到位它就有 51 个成员、按规则改走注册表（那不是 bug，是数据变了）。
+            // entity_sub_predicate 是 schema 自己的 concept 空间，稳定地只有调度器来源。
+            var dispatcherOnly = Space("entity_sub_predicate");
+            checks.That(dispatcherOnly.Source == McdocIdSpaceSource.Dispatcher && dispatcherOnly.Members.Count > 0,
+                "注册表没有数据、只有调度器的空间（entity_sub_predicate）走调度器",
+                "source=" + dispatcherOnly.Source + " 成员=" + dispatcherOnly.Members.Count);
 
             var trigger = Space("trigger_type");
             checks.That(trigger.Source == McdocIdSpaceSource.Dispatcher && trigger.Members.Count > 0,
@@ -12518,8 +12527,10 @@ namespace CBHK.Probe
         }
 
         // 版本下拉只摆「这条 dispatch 在那个版本里真的存在」的版本：入口的 #[since]/#[until] 就是范围。
-        // 四种情况都要对：只有 since（banner_pattern）、只有 until（worldgen/configured_carver）、
-        // 两端都有（真实 mcdoc 里没有样本，用合成的 dispatch 验）、完全没有（advancement 原样不动）。
+        // 四种情况都要对：只有 since（banner_pattern）、只有 until、两端都有、完全没有（advancement 原样不动）。
+        // until 的两种样本都用合成 dispatch：真实资产里只有一条入口级 until
+        // （worldgen/configured_surface_builder #[until="1.18"]），它在 mcdoc 更新里随时会没，
+        // 拿它当夹具会把「测试因为资产变了而红」混进产品信号。
         public static int EntryVersionRange()
         {
             var checks = new Checks();
@@ -12547,11 +12558,11 @@ namespace CBHK.Probe
             checks.That(all.Any(version => McdocAttributeRegistry.CompareVersions(version, "1.20.5") < 0),
                 "前置：全量候选里确实有低于 1.20.5 的版本", "全量最老=" + all.LastOrDefault());
 
-            var carver = VersionsForEntry(vm, "worldgen/configured_carver", "26.2", resource);
-            checks.That(carver.Count > 0 && carver.Count < all.Count, "只有 until 的入口收窄下拉",
-                "候选数=" + carver.Count + " 全量=" + all.Count);
-            checks.That(carver.All(version => McdocAttributeRegistry.CompareVersions(version, "26.3") < 0),
-                "只有 until：26.3 及更新的版本全部消失（until 不含上限）", "最新=" + carver.FirstOrDefault());
+            var untilOnly = VersionsForSyntheticRange(vm, null, "26.3");
+            checks.That(untilOnly.Count > 0 && untilOnly.Count < all.Count, "只有 until 的入口收窄下拉",
+                "候选数=" + untilOnly.Count + " 全量=" + all.Count);
+            checks.That(untilOnly.All(version => McdocAttributeRegistry.CompareVersions(version, "26.3") < 0),
+                "只有 until：26.3 及更新的版本全部消失（until 不含上限）", "最新=" + untilOnly.FirstOrDefault());
             checks.That(McdocAttributeRegistry.CompareVersions(all[0], "26.3") >= 0,
                 "前置：全量候选里有 26.3 或更新的版本", "全量最新=" + all[0]);
 
@@ -12591,11 +12602,10 @@ namespace CBHK.Probe
             // 真实 mcdoc 里没有「同一条 dispatch 同时带 since 与 until」的样本，造一条来量两端。
             var symbols = new McdocTypeIndex();
             var member = McdocType.Create(McdocTypeKind.Struct);
-            member.Attributes =
-            [
-                new McdocAttribute { Name = "since", Value = McdocAttrValue.Of(since) },
-                new McdocAttribute { Name = "until", Value = McdocAttrValue.Of(until) },
-            ];
+            var attributes = new List<McdocAttribute>();
+            if (!string.IsNullOrEmpty(since)) attributes.Add(new McdocAttribute { Name = "since", Value = McdocAttrValue.Of(since) });
+            if (!string.IsNullOrEmpty(until)) attributes.Add(new McdocAttribute { Name = "until", Value = McdocAttrValue.Of(until) });
+            member.Attributes = attributes;
             symbols.RegisterDispatch("minecraft:resource", "probe_version_range", member);
             vm.GameVersionOptions.Clear();
             vm.OpenMcdocTreeFromDispatcher("26.2", "minecraft:resource",
@@ -12869,9 +12879,112 @@ namespace CBHK.Probe
             return checks.Finish("--case list-add-buttons");
         }
 
+        // 门禁：map 条目的值是列表时，条目行自己必须给出「加一项」入口。
+        // 现场（用户截图）：advancement 的 display.icon.components["minecraft:attribute_modifiers"] = []，
+        // 条目行只剩行首删除标记 —— 列表没有元素行（空数组不挂箭头），尾部追加行又被 projector 的
+        // children.Count > 0 挡掉，整行成了死胡同，用户口径「交互没了」。
+        public static int MapEntryListAdd()
+        {
+            var rootDir = RealSchema.LocateMcdocRoot();
+            if (rootDir is null)
+            {
+                Console.WriteLine("[环境缺失] 找不到 vanilla-mcdoc 根目录（退出码 2）");
+                return 2;
+            }
+            Deterministic();
+            var app = WindowPerf.EnsureApplication();
+            var index = new McdocTypeIndex();
+            RealSchema.Load(index, rootDir);
+            const string json = "{\"display\":{\"icon\":{\"id\":\"\",\"components\":{\"minecraft:attribute_modifiers\":[]}}},"
+                + "\"criteria\":{}}";
+            var (document, projector, _) = Harness(index, McdocHelpers.GetRootType("advancement"), json,
+                doc => doc.GameVersion = "26.3");
+            ExpandAll(document.Nodes);
+            projector.Reset(document.ProjectionRoots);
+            var checks = new Checks();
+
+            var entry = FindNodeByField(document.Nodes, "minecraft:attribute_modifiers");
+            checks.That(entry is { IsMapEntry: true }, "条目节点在树上且是 map 条目",
+                "path=" + (entry?.JsonPath ?? "<null>"));
+            var row = entry is null ? null : projector.Find(entry);
+            checks.That(row is not null, "条目行已投影", "kind=" + (row?.Kind.ToString() ?? "<无行>"));
+            checks.That(row?.Kind == McdocRowKind.Keyed, "条目行走 Keyed 行（键与值同一行）",
+                "kind=" + (row?.Kind.ToString() ?? "<无行>"));
+            checks.That(row?.ListButtonsVisibility == System.Windows.Visibility.Visible,
+                "条目行承认自己有「加一项」的能力",
+                "listBtns=" + (row?.ListButtonsVisibility.ToString() ?? "<无行>"));
+            checks.That(row?.ExpanderVisibility != System.Windows.Visibility.Visible,
+                "空数组的条目行不挂展开箭头",
+                "expander=" + (row?.ExpanderVisibility.ToString() ?? "<无行>"));
+
+            var template = app.TryFindResource("McdocKeyedRow") as System.Windows.DataTemplate;
+            checks.That(template is not null, "Keyed 行模板能从资源取到",
+                "template=" + (template is null ? "<缺>" : "有"));
+            if (template is not null && row is not null)
+            {
+                var host = template.LoadContent() as System.Windows.FrameworkElement;
+                host.DataContext = row;
+                host.Measure(new System.Windows.Size(816, double.PositiveInfinity));
+                host.Arrange(new System.Windows.Rect(0, 0, 816, System.Math.Max(1, host.DesiredSize.Height)));
+                host.UpdateLayout();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(
+                    () => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                var buttons = VisualDescendants(host)
+                    .OfType<CBHK.CustomControl.VectorButton.VectorFlatIconButton>().ToList();
+                var add = buttons.FirstOrDefault(button => ReferenceEquals(button.Command, entry?.AddItemTopCommand));
+                checks.That(add is not null, "Keyed 行里有绑到 AddItemTopCommand 的 ⊕",
+                    "buttons=" + buttons.Count + " tips=[" + string.Join(",", buttons.Select(button => Convert.ToString(button.ToolTip))) + "]");
+                checks.That(add?.Visibility == System.Windows.Visibility.Visible, "空列表时这颗 ⊕ 可见",
+                    "vis=" + (add?.Visibility.ToString() ?? "<无按钮>"));
+                (add?.Command ?? entry.AddItemTopCommand).Execute(null);
+                var items = document.RootJson.Get("display")?.Get("icon")?.Get("components")
+                    ?.Get("minecraft:attribute_modifiers")?.Items;
+                checks.That(items is { Count: 1 }, "点一下 ⊕ 真的插进第一条",
+                    "items=" + (items?.Count.ToString() ?? "<null>"));
+            }
+
+            // 用户现场是 1.21.8：dispatch 只走列表分支（AttributeModifiers 分支 #[until="1.21.5"]），行模型与入口必须一致。
+            foreach (var version in new[] { "1.21.8" })
+            {
+                var (older, olderProjector, _) = Harness(index, McdocHelpers.GetRootType("advancement"), json,
+                    doc => doc.GameVersion = version);
+                ExpandAll(older.Nodes);
+                olderProjector.Reset(older.ProjectionRoots);
+                var olderEntry = FindNodeByField(older.Nodes, "minecraft:attribute_modifiers");
+                var olderRow = olderEntry is null ? null : olderProjector.Find(olderEntry);
+                checks.That(olderRow is not null && olderRow.Kind == McdocRowKind.Keyed
+                        && olderRow.ListButtonsVisibility == System.Windows.Visibility.Visible,
+                    version + " 下这一行同样给「加一项」",
+                    "kind=" + (olderRow?.Kind.ToString() ?? "<无行>") + " listBtns=" + (olderRow?.ListButtonsVisibility.ToString() ?? "<无行>"));
+                olderEntry?.AddItemTopCommand.Execute(null);
+                var olderItems = older.RootJson.Get("display")?.Get("icon")?.Get("components")
+                    ?.Get("minecraft:attribute_modifiers")?.Items;
+                checks.That(olderItems is { Count: 1 }, version + " 下点 ⊕ 也能插进第一条",
+                    "items=" + (olderItems?.Count.ToString() ?? "<null>"));
+            }
+            return checks.Finish("--case map-entry-list-add");
+        }
+
+        /// <summary>视觉树里所有后代（模板按钮只有摊开模板之后才在树上）。</summary>
+        private static IEnumerable<System.Windows.DependencyObject> VisualDescendants(System.Windows.DependencyObject root)
+        {
+            var stack = new Stack<System.Windows.DependencyObject>();
+            stack.Push(root);
+            while (stack.Count > 0)
+            {
+                var current = stack.Pop();
+                yield return current;
+                var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(current);
+                for (var i = 0; i < count; i++)
+                {
+                    stack.Push(System.Windows.Media.VisualTreeHelper.GetChild(current, i));
+                }
+            }
+        }
+
         /// <summary>按键名在整棵树里找一个节点（union 分支子级也算）。</summary>
-        /// <summary>观察用例：谓词多层嵌套，看最里层还剩下哪些分支（临时，用完转门禁或删）。</summary>
-        public static int PredicateTreeNesting()
+        /// <summary>观察用例：自递归联合（Text）多层嵌套，看最里层还剩下哪些分支。</summary>
+        public static int RecursiveUnionNesting()
         {
             var checks = new Checks();
             var rootDir = RealSchema.LocateMcdocRoot();
@@ -12879,68 +12992,74 @@ namespace CBHK.Probe
             Deterministic();
             var index = new McdocTypeIndex();
             RealSchema.Load(index, rootDir);
+            // 26.3 里唯一的自递归联合：java\util\text.mcdoc:7 type Text = ( string | TextObject | [Text] @ 1.. )。
+            // advancement.display.description 就是 Text（java\data\advancement\mod.mcdoc:32），
+            // 往下走 TextObject 的 hover_event（text.mcdoc:148）→ ShowText.value 也是必填 Text（text.mcdoc:268）。
+            // Text 在树上摊平成 12 支：1 个标量 + TextObject 的 10 个结构成员（text.mcdoc:13-99）+ 1 个列表，
+            // 所以"分支候选全都在"这件事在这里表现为 12，而不是 schema 里手写的那 3 支。
             const string json = """
                 {
                   "parent": "minecraft:adventure/avoid_vibration",
-                  "criteria": {
-                    "segsg": {
-                      "trigger": "minecraft:any_block_use",
-                      "conditions": {
-                        "player": { "type": "minecraft:all_of" },
-                        "location": {
-                          "type": "minecraft:all_of",
-                          "terms": {
-                            "type": "minecraft:all_of",
-                            "terms": { "type": "minecraft:all_of" }
-                          }
+                  "display": {
+                    "icon": { "id": "minecraft:stone" },
+                    "title": "",
+                    "description": {
+                      "text": "a",
+                      "hover_event": {
+                        "action": "show_text",
+                        "value": {
+                          "text": "b",
+                          "hover_event": { "action": "show_text" }
                         }
                       }
                     }
                   },
-                  "requirements": [ [ "segsg" ] ]
+                  "criteria": { }
                 }
                 """;
             var (document, projector, _) = Harness(index, McdocHelpers.GetRootType("advancement"), json, doc => doc.GameVersion = "26.3");
             ExpandAll(document.Nodes);
             projector.Reset(document.ProjectionRoots);
 
-            const string basePath = "$.criteria.segsg.conditions.location.terms";
+            const int textBranches = 12;
+            const string basePath = "$.display.description";
             var second = document.FindNode(basePath);
-            var third = document.FindNode(basePath + ".terms");
-            var fourth = document.FindNode(basePath + ".terms.terms");
-            checks.That(second?.UnionTypeNameList?.Count == 3, "第二层 terms 有 3 个分支候选",
+            var third = document.FindNode(basePath + ".hover_event.value");
+            var fourth = document.FindNode(basePath + ".hover_event.value.hover_event.value");
+            checks.That(second?.UnionTypeNameList?.Count == textBranches, "第二层 description（Text）给出全部 12 个分支候选",
                 "branches=" + (second?.UnionTypeNameList?.Count ?? -1));
-            checks.That(second?.SelectedUnionMember is not null, "第二层 terms 按文档里的值选中了分支",
+            checks.That(second?.SelectedUnionMember is not null, "第二层 description 按文档里的值选中了分支",
                 "sel=" + (second?.SelectedUnionMember?.Kind.ToString() ?? "<未设置>"));
-            checks.That(third?.UnionTypeNameList?.Count == 3, "第三层 terms 也有 3 个分支候选（曾经被类型级判环截断成 0）",
+            checks.That(third?.UnionTypeNameList?.Count == textBranches, "第三层 hover_event.value（Text）也有全部 12 个分支候选（曾经被类型级判环截断成 0）",
                 "branches=" + (third?.UnionTypeNameList?.Count ?? -1));
-            checks.That(third?.SelectedUnionMember is not null, "第三层 terms 选中了分支（行上有展开箭头）",
+            checks.That(third?.SelectedUnionMember is not null, "第三层 hover_event.value 选中了分支（行上有展开箭头）",
                 "sel=" + (third?.SelectedUnionMember?.Kind.ToString() ?? "<未设置>"));
-            checks.That(third?.UnionBranchBuilder is not null, "第三层 terms 的下拉能切支（分支构造器在）",
+            checks.That(third?.UnionBranchBuilder is not null, "第三层 hover_event.value 的下拉能切支（分支构造器在）",
                 third?.UnionBranchBuilder is null ? "<无>" : "<在>");
-            checks.That(fourth?.UnionTypeNameList?.Count == 3, "缺值的第四层 terms 仍给出 3 个分支候选",
+            checks.That(fourth?.UnionTypeNameList?.Count == textBranches, "缺值的第四层 hover_event.value 仍给出全部 12 个分支候选",
                 "branches=" + (fourth?.UnionTypeNameList?.Count ?? -1));
-            checks.That(fourth?.SelectedUnionMember is null, "缺值的第四层 terms 停在（未设置）",
+            checks.That(fourth?.SelectedUnionMember is null, "缺值的第四层 hover_event.value 停在（未设置）",
                 "sel=" + (fourth?.SelectedUnionMember?.Kind.ToString() ?? "<未设置>"));
-            checks.That(fourth?.Error is { } missing && missing.Contains("缺少必填键"), "缺值的第四层 terms 挂必填诊断",
+            checks.That(fourth?.Error is { } missing && missing.Contains("缺少必填键"), "缺值的第四层 hover_event.value 挂必填诊断",
                 fourth?.Error ?? "<无>");
 
-            var leaf = "{ \"type\": \"minecraft:all_of\" }";
+            var leaf = "{ \"text\": \"x\" }";
             var nested = leaf;
-            for (var level = 0; level < 8; level++) nested = "{ \"type\": \"minecraft:all_of\", \"terms\": " + nested + " }";
-            var deepJson = "{ \"parent\": \"minecraft:adventure/avoid_vibration\", \"criteria\": { \"deep\": { \"trigger\": \"minecraft:any_block_use\", "
-                + "\"conditions\": { \"player\": " + nested + " } } } }";
+            for (var level = 0; level < 8; level++)
+                nested = "{ \"text\": \"x\", \"hover_event\": { \"action\": \"show_text\", \"value\": " + nested + " } }";
+            var deepJson = "{ \"parent\": \"minecraft:adventure/avoid_vibration\", \"display\": { \"icon\": { \"id\": \"minecraft:stone\" }, "
+                + "\"title\": \"\", \"description\": " + nested + " }, \"criteria\": { } }";
             var (deepDocument, deepProjector, _) = Harness(index, McdocHelpers.GetRootType("advancement"), deepJson, doc => doc.GameVersion = "26.3");
             ExpandAll(deepDocument.Nodes);
             deepProjector.Reset(deepDocument.ProjectionRoots);
-            var termsNodes = new List<McdocTreeNode>();
-            CollectFieldNodes(deepDocument.Nodes, "terms", termsNodes);
-            var deepest = termsNodes.OrderByDescending(node => node.JsonPath?.Length ?? 0).FirstOrDefault();
-            checks.That(termsNodes.Count >= 8, "9 层嵌套的谓词树一路建到底（递归被深度限住，不是被判环掐掉）",
-                "层数=" + termsNodes.Count);
-            checks.That(deepest?.UnionTypeNameList?.Count == 3, "最深那层 terms 仍有 3 个分支候选",
+            var valueNodes = new List<McdocTreeNode>();
+            CollectFieldNodes(deepDocument.Nodes, "value", valueNodes);
+            var deepest = valueNodes.OrderByDescending(node => node.JsonPath?.Length ?? 0).FirstOrDefault();
+            checks.That(valueNodes.Count >= 8, "9 层嵌套的文本树一路建到底（递归被深度限住，不是被判环掐掉）",
+                "层数=" + valueNodes.Count);
+            checks.That(deepest?.UnionTypeNameList?.Count == textBranches, "最深那层 value 仍有全部 12 个分支候选",
                 "branches=" + (deepest?.UnionTypeNameList?.Count ?? -1) + " path=" + (deepest?.JsonPath ?? "<无>"));
-            return checks.Finish("--case predicate-tree-nesting");
+            return checks.Finish("--case recursive-union-nesting");
         }
 
         private static void CollectFieldNodes(IEnumerable<McdocTreeNode> nodes, string field, List<McdocTreeNode> found)
@@ -13252,7 +13371,7 @@ namespace CBHK.Probe
         }
 
         // 键格只给候选下拉（用户裁定）：不为模组 id 留输入入口 —— mcdoc 资产本身就能加内容。
-        // 开放键（#[id="entity"] string）与闭合枚举键（[MobCategory]）同形：整格下拉，没有第二个
+        // 开放键（#[id="entity_type"] string）与闭合枚举键（[MobCategory]）同形：整格下拉，没有第二个
         // 文字框、没有铅笔；注册表外的键在界面上写不出来，文档只能由 schema 决定。
         public static int KeyCellCandidatesOnly()
         {
@@ -13266,15 +13385,22 @@ namespace CBHK.Probe
             Deterministic();
             var index = new McdocTypeIndex();
             RealSchema.Load(index, rootDir);
-            const string json = @"{ ""attributes"": { ""minecraft:gameplay/natural_mob_spawns"": { ""spawns_by_category"": {}, ""spawn_costs"": { ""cave_spider"": { ""energy_budget"": 1, ""charge"": 1 } } } } }";
-            var (document, projector, _) = Harness(index, McdocHelpers.GetRootType("dimension_type"), json,
-                doc => doc.GameVersion = "26.3");
+            // 26.3：java\data\worldgen\biome.mcdoc:40 spawners（枚举键）/ :43 spawn_costs（#[id="entity_type"] 开放键）。
+            // 注册表成员在候选里是 lengthen 过的全名（McdocIdSpec.cs:143 "minecraft:" + id），
+            // 所以文档里的键也按全名写，才能验到"已有的键被剔掉"。
+            const string json = @"{ ""spawners"": {}, ""spawn_costs"": { ""minecraft:cave_spider"": { ""energy_budget"": 1, ""charge"": 1 } } }";
+            var registriesFile = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(rootDir), "Registries", "26.3.json");
+            var (document, projector, _) = Harness(index, McdocHelpers.GetRootType("worldgen/biome"), json,
+                doc =>
+                {
+                    doc.GameVersion = "26.3";
+                    doc.RegistryOptions = new RealRegistriesStub(registriesFile);
+                });
             ExpandAll(document.Nodes);
             projector.Reset(document.ProjectionRoots);
 
-            const string costsPath = "$.attributes.minecraft:gameplay/natural_mob_spawns.spawn_costs";
-            List<string> Keys() => (document.RootJson.Get("attributes")
-                ?.Get("minecraft:gameplay/natural_mob_spawns")?.Get("spawn_costs")?.Properties ?? [])
+            const string costsPath = "$.spawn_costs";
+            List<string> Keys() => (document.RootJson?.Get("spawn_costs")?.Properties ?? [])
                 .Select(pair => pair.Key).ToList();
 
             var costs = document.FindNode(costsPath);
@@ -13287,8 +13413,10 @@ namespace CBHK.Probe
             var row = projector.Find(placeholder);
 
             checks.That(placeholder.UseKeySelect, "开放键占位行走候选下拉", "useKeySelect=" + placeholder.UseKeySelect);
-            checks.That(placeholder.KeyOptionList?.Any(option => string.Equals(option?.Name, "acacia_boat", StringComparison.Ordinal)) == true,
-                "候选来自注册表（已有的键被剔掉）", "候选数=" + (placeholder.KeyOptionList?.Count ?? 0));
+            checks.That(placeholder.KeyOptionList?.Any(option => string.Equals(option?.Name, "minecraft:acacia_boat", StringComparison.Ordinal)) == true,
+                "候选来自注册表", "候选数=" + (placeholder.KeyOptionList?.Count ?? 0));
+            checks.That(placeholder.KeyOptionList?.Any(option => string.Equals(option?.Name, "minecraft:cave_spider", StringComparison.Ordinal)) == false,
+                "已有的键被剔掉", "候选数=" + (placeholder.KeyOptionList?.Count ?? 0));
             checks.That(row?.KeyComboVisibility == System.Windows.Visibility.Visible,
                 "开放键占位行是整格候选下拉", "keyCombo=" + (row?.KeyComboVisibility.ToString() ?? "<无行>"));
             checks.That(row?.KeyTextVisibility == System.Windows.Visibility.Collapsed,
@@ -13297,7 +13425,7 @@ namespace CBHK.Probe
                 "候选键不给改名铅笔", "rename=" + (row?.RenameVisibility.ToString() ?? "<无行>"));
 
             // 闭合枚举键（[MobCategory]）同形：也只有下拉，不多给输入框
-            const string categoryPath = "$.attributes.minecraft:gameplay/natural_mob_spawns.spawns_by_category";
+            const string categoryPath = "$.spawners";
             var categories = document.FindNode(categoryPath);
             categories?.EnsureChildren();
             var categoryPlaceholder = categories is null
@@ -13313,8 +13441,8 @@ namespace CBHK.Probe
 
             // 已有条目行反过来：开放键的键已经落盘，不再摆下拉，键名以只读标签显示
             var cave = McdocPresenterRegistry.Default.Children(costs).FirstOrDefault(child => child?.IsMapEntry == true
-                && string.Equals(child.FieldName, "cave_spider", StringComparison.Ordinal));
-            checks.That(cave is not null, "spawn_costs 下有 cave_spider 条目", "<无>");
+                && string.Equals(child.FieldName, "minecraft:cave_spider", StringComparison.Ordinal));
+            checks.That(cave is not null, "spawn_costs 下有 minecraft:cave_spider 条目", "<无>");
             if (cave is null) return checks.Finish("--case key-cell-candidates-only");
             var caveRow = projector.Find(cave);
             checks.That(caveRow?.KeyComboVisibility == System.Windows.Visibility.Collapsed,
@@ -13325,18 +13453,18 @@ namespace CBHK.Probe
                 "条目行键格没有第二个文字框", "keyText=" + (caveRow?.KeyTextVisibility.ToString() ?? "<无行>"));
             checks.That(caveRow?.RenameVisibility == System.Windows.Visibility.Collapsed,
                 "条目行不给改名铅笔", "rename=" + (caveRow?.RenameVisibility.ToString() ?? "<无行>"));
-            checks.That(string.Equals(cave.SelectedKey?.Name, "cave_spider", StringComparison.Ordinal),
+            checks.That(string.Equals(cave.SelectedKey?.Name, "minecraft:cave_spider", StringComparison.Ordinal),
                 "下拉显示的就是文档里的键", "selected=" + (cave.SelectedKey?.Name ?? "<无>"));
 
             // 下拉是唯一入口：占位行选一个候选再 ⊕，文档里要真的多出这条键
-            var pick = placeholder.KeyOptionList?.FirstOrDefault(option => string.Equals(option?.Name, "cow", StringComparison.Ordinal));
-            checks.That(pick is not null, "候选里有 cow", "<无>");
+            var pick = placeholder.KeyOptionList?.FirstOrDefault(option => string.Equals(option?.Name, "minecraft:cow", StringComparison.Ordinal));
+            checks.That(pick is not null, "候选里有 minecraft:cow", "<无>");
             if (pick is null) return checks.Finish("--case key-cell-candidates-only");
             placeholder.SelectedKey = pick;
             checks.That(placeholder.AddEntryCommand?.CanExecute(null) == true, "选完候选就能提交", "<不可执行>");
             placeholder.AddEntryCommand?.Execute(null);
             PumpDispatcher();
-            checks.That(Keys().Contains("cow"), "候选选出来的键写进了文档", "键=" + string.Join(",", Keys()));
+            checks.That(Keys().Contains("minecraft:cow"), "候选选出来的键写进了文档", "键=" + string.Join(",", Keys()));
             return checks.Finish("--case key-cell-candidates-only");
         }
 

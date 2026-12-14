@@ -1,4 +1,4 @@
-﻿using CBHK.CustomControl.Input;
+using CBHK.CustomControl.Input;
 using CBHK.Interface.Data;
 using CBHK.Interface.Visual;
 using CBHK.Model.Data;
@@ -27,6 +27,8 @@ namespace CBHK.CustomControl.Container
     public class Timeline : Control
     {
         #region Field
+        /// <summary>控件由 ControlTemplate 实例化，拿不到 Prism 容器，这里按宿主目录自算一份。</summary>
+        private static readonly string ImageSetDirectoryPath = AppDomain.CurrentDomain.BaseDirectory + "ImageSet" + System.IO.Path.DirectorySeparatorChar;
         private MessagePopup messagePopup = new();
         private Window win = Application.Current.MainWindow;
         private CancellationTokenSource isSamplingMarker = new();
@@ -550,7 +552,7 @@ namespace CBHK.CustomControl.Container
                 {
                     Message = "翻转失败，请选择至少一个动画片段！",
                     SubMessage = "盔甲架生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\armor_stand.png", UriKind.RelativeOrAbsolute)),
+                    Icon = new BitmapImage(new Uri(ImageSetDirectoryPath + "armor_stand.png", UriKind.RelativeOrAbsolute)),
                     MessageBrush = Brushes.Red
                 });
                 return;
@@ -858,7 +860,7 @@ namespace CBHK.CustomControl.Container
                 {
                     Message = "合并失败，请选择更多关键帧！",
                     SubMessage = "盔甲架生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\armor_stand.png", UriKind.RelativeOrAbsolute)),
+                    Icon = new BitmapImage(new Uri(ImageSetDirectoryPath + "armor_stand.png", UriKind.RelativeOrAbsolute)),
                     MessageBrush = Brushes.Red
                 });
                 return;

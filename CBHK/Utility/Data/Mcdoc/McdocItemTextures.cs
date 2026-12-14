@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Newtonsoft.Json.Linq;
+using CBHK.Model.Constant;
 
 namespace CBHK.Utility.Data.Mcdoc
 {
@@ -77,6 +78,7 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 // 配置坏了就当没配：回落默认目录
             }
+            // 静态工具类，调用方是数据模型与值转换器，拿不到 Prism 容器，这里按宿主目录自算一份。
             return Path.Combine(baseDirectory, "ImageSet");
         }
 

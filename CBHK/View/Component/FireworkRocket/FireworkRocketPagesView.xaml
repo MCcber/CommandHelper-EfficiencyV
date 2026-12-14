@@ -111,6 +111,13 @@
                 OriginBottomHeight="3"
                 Style="{DynamicResource VectorToggleTextButtonStyle}"
                 Text="生成烟火之星" />
+            <VectorButton:VectorTextButton
+                Background="#D0D1D4"
+                Command="{Binding PreviewEffectCommand}"
+                Foreground="Black"
+                OriginBottomHeight="3"
+                Style="{DynamicResource VectorTextButtonStyle}"
+                Text="预览效果" />
             <VectorButton:VectorToggleIconTextButton
                 HorizontalAlignment="Left"
                 Foreground="Black"

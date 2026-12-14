@@ -1,4 +1,4 @@
-﻿using CBHK.CustomControl.Container;
+using CBHK.CustomControl.Container;
 using CBHK.Interface.Visual;
 using CBHK.Model.Data;
 using CBHK.Utility.Visual.MessageTip;
@@ -27,10 +27,11 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Datapack.HomePage
 {
-    public partial class HomePageViewModel(IContainerProvider container) : ObservableObject, IPageViewModel
+    public partial class HomePageViewModel(IContainerProvider container, Resource Resource) : ObservableObject, IPageViewModel
     {
         #region Field
         private IContainerProvider container = container;
@@ -319,7 +320,7 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                         MessageBrush = Brushes.Red,
                         SubMessage = "数据包编辑器",
                         SubMessageBrush = Brushes.DarkGray,
-                        Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\command_block.png", UriKind.Relative))
+                        Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "command_block.png", UriKind.Relative))
                     });
                 }
             }
@@ -331,7 +332,7 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                     MessageBrush = Brushes.Red,
                     SubMessage = "数据包编辑器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\command_block.png", UriKind.Relative))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "command_block.png", UriKind.Relative))
                 });
                 File.Delete(RecentSolutionFolderPath + "\\" + recentTreeItem.Title.Text);
                 TreeViewItem timeMarkerItem = treeViewItem.Parent as TreeViewItem;

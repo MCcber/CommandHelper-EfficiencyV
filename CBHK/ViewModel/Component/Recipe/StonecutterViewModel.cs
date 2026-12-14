@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Recipe
 {
@@ -17,7 +18,7 @@ namespace CBHK.ViewModel.Component.Recipe
     /// </summary>
     public class StonecutterViewModel : RecipeEditorViewModelBase
     {
-        public StonecutterViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies) : base(EventAggregator, DropStrategies)
+        public StonecutterViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies, Resource resource) : base(EventAggregator, DropStrategies, resource)
         {
             MaterialSlot = new RecipeSlotViewModel(this, "material", RecipeSlotRole.Material, "材料");
             Slots.Add(MaterialSlot);
@@ -129,7 +130,7 @@ namespace CBHK.ViewModel.Component.Recipe
 
         private ItemStructure CreateItem(string itemID)
         {
-            string iconPath = AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\" + itemID + ".png";
+            string iconPath = Resource.ImageSetDirectoryPath + itemID + ".png";
             return new ItemStructure()
             {
                 ImagePath = File.Exists(iconPath) ? new BitmapImage(new Uri(iconPath)) : null,

@@ -1,4 +1,4 @@
-﻿using MinecraftLanguageModelLibrary.Utility;
+using MinecraftLanguageModelLibrary.Utility;
 using CBHK.CustomControl.Container;
 using CBHK.Model.Data;
 using CBHK.Utility.Visual.MessageTip;
@@ -21,10 +21,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Generator
 {
-    public partial class OnlyOneCommandViewModel(IContainerProvider container, MainView mainView,RegexService RegexService) : ObservableObject
+    public partial class OnlyOneCommandViewModel(IContainerProvider container, MainView mainView,RegexService RegexService, Resource Resource) : ObservableObject
     {
         #region Field
         private MessagePopup messagePopup = new();
@@ -135,7 +136,7 @@ namespace CBHK.ViewModel.Generator
                         MessageBrush = Brushes.Red,
                         SubMessage = "OOC生成器",
                         SubMessageBrush = Brushes.DarkGray,
-                        Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\firework_rocket.png", UriKind.Relative))
+                        Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
                     });
                 }
             }
@@ -249,7 +250,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "Ooc生成成功！数据已进入剪切板",
                     SubMessage = "OOC生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\command_block_minecart.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "command_block_minecart.png", UriKind.RelativeOrAbsolute))
                 });
             }
         }

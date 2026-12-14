@@ -84,7 +84,7 @@ namespace CBHK.ViewModel.Component.Entity
                 var previous = SelectedEntityId?.Text;
                 EntityIDList.Clear();
                 SelectedEntityId = null;
-                string entityImageFolderPath = AppDomain.CurrentDomain.BaseDirectory + "ImageSet\\";
+                string entityImageFolderPath = resource.ImageSetDirectoryPath;
                 foreach (string item in resource.GetIds("entity_type", version))
                 {
                     string iconPath = File.Exists(entityImageFolderPath + item + "_spawn_egg.png")
@@ -302,7 +302,7 @@ namespace CBHK.ViewModel.Component.Entity
                     MessageBrush = Brushes.Red,
                     SubMessage = "实体生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\" + entityID + ".png", UriKind.Relative))
+                    Icon = new BitmapImage(new Uri(resource.ImageSetDirectoryPath + entityID + ".png", UriKind.Relative))
                 });
             }
         }

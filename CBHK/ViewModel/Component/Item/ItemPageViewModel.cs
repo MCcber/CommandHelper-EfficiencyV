@@ -191,7 +191,7 @@ namespace CBHK.ViewModel.Component.Item
                 itemIconFill?.Cancel();
                 ItemList.Clear();
                 SelectedItem = null;
-                string imageSetFolderPath = AppDomain.CurrentDomain.BaseDirectory + "ImageSet\\";
+                string imageSetFolderPath = resource.ImageSetDirectoryPath;
                 var names = ItemIconNames(imageSetFolderPath);
                 var built = new List<VectorIconTextComboBoxItem>();
                 foreach (string item in resource.GetIds("item", version))
@@ -390,7 +390,7 @@ namespace CBHK.ViewModel.Component.Item
                     MessageBrush = Brushes.Red,
                     SubMessage = "物品生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\item_frame.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(resource.ImageSetDirectoryPath + "item_frame.png", UriKind.RelativeOrAbsolute))
                 });
             }
             return Task.FromResult(Result);

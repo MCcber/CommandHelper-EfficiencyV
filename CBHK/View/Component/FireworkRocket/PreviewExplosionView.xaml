@@ -1,12 +1,13 @@
-﻿<Window
+<Container:VectorWindow
     x:Class="CBHK.View.Component.FireworkRocket.PreviewExplosionView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
     xmlns:behavior="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:CBHK.View.Component.FireworkRocket"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="{Binding Title}"
+    Title="预览烟花爆炸效果"
     Width="800"
     Height="450"
     mc:Ignorable="d">
@@ -16,32 +17,20 @@
             Grid.RowSpan="2"
             Grid.Column="1"
             Panel.ZIndex="0"
-            RenderOptions.BitmapScalingMode="NearestNeighbor"
+            RenderOptions.BitmapScalingMode="Linear"
             RenderOptions.EdgeMode="Aliased">
-            <behavior:Interaction.Triggers>
-                <behavior:EventTrigger EventName="Loaded">
-                    <behavior:CallMethodAction MethodName="View_Loaded" TargetObject="{Binding}" />
-                </behavior:EventTrigger>
-            </behavior:Interaction.Triggers>
             <Viewport3D.Camera>
                 <PerspectiveCamera
                     FieldOfView="45"
                     LookDirection="-1, -1, -1"
-                    RenderOptions.BitmapScalingMode="NearestNeighbor"
-                    RenderOptions.EdgeMode="Aliased"
-                    UpDirection="0, 1, 0">
-                    <PerspectiveCamera.Transform>
-                        <TranslateTransform3D
-                            x:Name="UserCamera"
-                            OffsetX="10"
-                            OffsetY="10"
-                            OffsetZ="10" />
-                    </PerspectiveCamera.Transform>
-                </PerspectiveCamera>
+                    Transform="{Binding PreviewCamera}"
+                    UpDirection="0, 1, 0" />
             </Viewport3D.Camera>
             <ModelVisual3D>
                 <ModelVisual3D.Content>
-                    <AmbientLight Color="White" />
+                    <!-- 环境光压到 0.35，配合下方方向光后草地顶面亮度约 0.93，
+                         不会像纯白环境光那样把 16x16 的草地纹理晒成一片白 -->
+                    <AmbientLight Color="#595959" />
                 </ModelVisual3D.Content>
             </ModelVisual3D>
             <ModelVisual3D>
@@ -723,7 +712,7 @@
             </ModelVisual3D>
             <ModelVisual3D>
                 <ModelVisual3D.Content>
-                    <Model3DGroup>
+                    <Model3DGroup Transform="{Binding FireworkModel}">
                         <GeometryModel3D>
                             <GeometryModel3D.Geometry>
                                 <MeshGeometry3D
@@ -742,24 +731,10 @@
                                 </DiffuseMaterial>
                             </GeometryModel3D.Material>
                         </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <Transform3DGroup>
-                                <TranslateTransform3D
-                                    x:Name="FireworkModel"
-                                    OffsetX="1.5"
-                                    OffsetY="1"
-                                    OffsetZ="1.5">
-                                    <behavior:Interaction.Triggers>
-                                        <behavior:EventTrigger EventName="Loaded">
-                                            <behavior:CallMethodAction MethodName="FireworkModel_Loaded" TargetObject="{Binding}" />
-                                        </behavior:EventTrigger>
-                                    </behavior:Interaction.Triggers>
-                                </TranslateTransform3D>
-                            </Transform3DGroup>
-                        </Model3DGroup.Transform>
                     </Model3DGroup>
                 </ModelVisual3D.Content>
             </ModelVisual3D>
+            <ModelVisual3D Content="{Binding ParticleContainer}" />
         </Viewport3D>
     </Grid>
-</Window>
+</Container:VectorWindow>

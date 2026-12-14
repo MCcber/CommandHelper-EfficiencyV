@@ -60,7 +60,7 @@ namespace CBHK.Utility.Data
                     || token.SelectToken("item") is not JArray itemArray)
                     return items;
 
-                string imageDir = AppDomain.CurrentDomain.BaseDirectory + resource.ImageSetDirectoryPath;
+                string imageDir = resource.ImageSetDirectoryPath;
                 if (!Directory.Exists(imageDir))
                     return items;
 
@@ -113,7 +113,7 @@ namespace CBHK.Utility.Data
                 if (resource?.RunningDataObject is null)
                     return items;
 
-                string imageDir = AppDomain.CurrentDomain.BaseDirectory + resource.ImageSetDirectoryPath;
+                string imageDir = resource.ImageSetDirectoryPath;
                 if (!Directory.Exists(imageDir) || !Directory.Exists(ItemSaveFolderPath))
                     return items;
 

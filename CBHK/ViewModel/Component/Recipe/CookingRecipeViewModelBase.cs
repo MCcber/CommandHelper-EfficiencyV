@@ -1,4 +1,5 @@
 using CBHK.Interface.Component.Recipe;
+using CBHK.Model.Constant;
 using CBHK.Model.Data;
 using CBHK.ViewModel.Component.Recipe.Strategy;
 using Prism.Events;
@@ -12,8 +13,8 @@ namespace CBHK.ViewModel.Component.Recipe
     /// </summary>
     public abstract partial class CookingRecipeViewModelBase : RecipeEditorViewModelBase
     {
-        protected CookingRecipeViewModelBase(IEventAggregator eventAggregator, SlotDropStrategyRegistry dropStrategies)
-            : base(eventAggregator, dropStrategies)
+        protected CookingRecipeViewModelBase(IEventAggregator eventAggregator, SlotDropStrategyRegistry dropStrategies, Resource resource)
+            : base(eventAggregator, dropStrategies, resource)
         {
             MaterialSlot = new RecipeSlotViewModel(this, "material", RecipeSlotRole.Material, "材料");
             Slots.Add(MaterialSlot);

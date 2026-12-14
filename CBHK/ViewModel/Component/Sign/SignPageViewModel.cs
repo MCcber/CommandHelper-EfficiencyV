@@ -30,6 +30,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Sign
 {
@@ -231,8 +232,11 @@ namespace CBHK.ViewModel.Component.Sign
         #endregion
 
         #region Method
-        public SignPageViewModel(IContainerProvider container,RegistryDataService dataRegistry)
+        public Resource Resource { get; }
+
+        public SignPageViewModel(IContainerProvider container,RegistryDataService dataRegistry, Resource resource)
         {
+            Resource = resource;
             this.dataRegistry = dataRegistry;
             this.container = container;
 
@@ -520,7 +524,7 @@ namespace CBHK.ViewModel.Component.Sign
             BindingOperations.EnableCollectionSynchronization(TypeSource, tagItemsLock);
             await Task.Run(() =>
             {
-                string currentPath = AppDomain.CurrentDomain.BaseDirectory + "ImageSet\\";
+                string currentPath = Resource.ImageSetDirectoryPath;
                 HashSet<string> knownTypes = [];
                 bool baselineLoaded = false;
                 foreach (string version in dataRegistry.Versions)
@@ -617,7 +621,7 @@ namespace CBHK.ViewModel.Component.Sign
             }
             // 贴图不一定齐（例如新版加的 pale_oak 还没有面板图）：缺就保留当前这张，绝不在这里抛 ——
             // 以前这里是 new BitmapImage(new Uri(...))，文件不存在会直接把异常抛到 SelectionChanged 里。
-            string panelPath = AppDomain.CurrentDomain.BaseDirectory + "ImageSet\\" + SelectedSignType.Text + "SignPanel.png";
+            string panelPath = Resource.ImageSetDirectoryPath + SelectedSignType.Text + "SignPanel.png";
             if (!File.Exists(panelPath))
             {
                 return;
@@ -1143,7 +1147,7 @@ namespace CBHK.ViewModel.Component.Sign
                     MessageBrush = Brushes.Red,
                     SubMessage = "告示牌生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\sign.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "sign.png", UriKind.RelativeOrAbsolute))
                 }, displayer);
             }
 
@@ -1156,7 +1160,7 @@ namespace CBHK.ViewModel.Component.Sign
                 {
                     Message = "生成成功！告示牌已进入剪切板",
                     SubMessage = "告示牌生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\" + resultTypeString + ".png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + resultTypeString + ".png", UriKind.RelativeOrAbsolute))
                 }, null);
             }
         }

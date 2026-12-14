@@ -21,6 +21,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Generator
 {
@@ -108,8 +109,11 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         #region Method
-        public TagViewModel(IContainerProvider Container, DataService DataService, MainView mainView)
+        public Resource Resource { get; }
+
+        public TagViewModel(IContainerProvider Container, DataService DataService, MainView mainView, Resource resource)
         {
+            Resource = resource;
             home = mainView;
             container = Container;
             dataService = DataService;
@@ -187,9 +191,9 @@ namespace CBHK.ViewModel.Generator
         /// 列表里的图标：仓里贴图是平铺的（`ImageSet\&lt;id&gt;.png`），先试平铺再试命名空间分层。
         /// 找不到就留空 —— 列表行有定宽图标列，不要因为缺贴图让文字左右跳。
         /// </summary>
-        private static Uri ResolveIcon(string id)
+        private Uri ResolveIcon(string id)
         {
-            string imageSet = AppDomain.CurrentDomain.BaseDirectory + "ImageSet" + Path.DirectorySeparatorChar;
+            string imageSet = Resource.ImageSetDirectoryPath;
             string bare = id.Contains(':') ? id[(id.IndexOf(':') + 1)..] : id;
             string[] candidates =
             [
@@ -313,7 +317,7 @@ namespace CBHK.ViewModel.Generator
                 MessageBrush = Brushes.Red,
                 SubMessage = subMessage,
                 SubMessageBrush = Brushes.DarkGray,
-                Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + "ImageSet\\" + iconFileName, UriKind.RelativeOrAbsolute))
+                Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + iconFileName, UriKind.RelativeOrAbsolute))
             });
         }
 
@@ -565,7 +569,7 @@ namespace CBHK.ViewModel.Generator
                     MessageBrush = Brushes.Red,
                     SubMessage = "标签生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\name_tag.png"))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "name_tag.png"))
                 });
             }
         }

@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CBHK.Model.Constant;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Windows;
@@ -52,11 +53,12 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         /// <summary>这一项要生成的实体（引用实体槽的 ViewModel，文本与图标都在它自己那里）。</summary>
         public ReferenceEntityViewModel EntitySlot { get; } = new();
 
-        public SpawnPotentialViewModel() : this(null) { }
+        public SpawnPotentialViewModel() : this(null, null) { }
 
-        public SpawnPotentialViewModel(Action<SpawnPotentialViewModel> requestDelete)
+        public SpawnPotentialViewModel(Action<SpawnPotentialViewModel> requestDelete, Resource resource)
         {
             this.requestDelete = requestDelete;
+            EntitySlot.Resource = resource;
         }
 
         /// <summary>整数模式的输入框是否可见；区间模式的整块反过来。</summary>

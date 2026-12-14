@@ -27,7 +27,8 @@ namespace CBHK.Model.Constant
         public RegexService RegexService { get; set; } = new();
         public Dictionary<string, string> GenertorConfiguration { get; private set; }
         public JObject RunningDataObject { get;private set; } = [];
-        public string ImageSetDirectoryPath { get; set; } = @"ImageSet\";
+        /// <summary>图标目录（ImageSet）的绝对路径，带尾部目录分隔符，可直接拼文件名。</summary>
+        public string ImageSetDirectoryPath { get; set; } = AppDomain.CurrentDomain.BaseDirectory + "ImageSet" + Path.DirectorySeparatorChar;
         public string MCDocumentLeadingPath { get; set; } = "Resource" + Path.DirectorySeparatorChar + "vanilla-mcdoc" + Path.DirectorySeparatorChar + "java";
         public string MCDocumentBasePath { get; set; } = @"::java";
         /// <summary>

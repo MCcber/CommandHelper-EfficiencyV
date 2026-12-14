@@ -5,6 +5,7 @@ using Newtonsoft.Json.Linq;
 using Prism.Events;
 using System;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Recipe
 {
@@ -13,8 +14,8 @@ namespace CBHK.ViewModel.Component.Recipe
     /// </summary>
     public class CampfireViewModel : CookingRecipeViewModelBase
     {
-        public CampfireViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies)
-            : base(EventAggregator, DropStrategies)
+        public CampfireViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies, Resource resource)
+            : base(EventAggregator, DropStrategies, resource)
         {
         }
 
@@ -70,7 +71,7 @@ namespace CBHK.ViewModel.Component.Recipe
         {
             return new()
             {
-                ImagePath = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + "ImageSet\\" + itemID + ".png")),
+                ImagePath = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + itemID + ".png")),
                 IDAndName = itemID
             };
         }

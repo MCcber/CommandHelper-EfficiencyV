@@ -1,4 +1,4 @@
-﻿using CBHK.CustomControl;
+using CBHK.CustomControl;
 using CBHK.CustomControl.VectorComboBox;
 using CBHK.Interface.Visual;
 using CBHK.Model.Data;
@@ -22,6 +22,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
 {
@@ -82,8 +83,11 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
         #endregion
 
         #region Method
-        public DatapackGenerateSetupPageViewModel()
+        public Resource Resource { get; }
+
+        public DatapackGenerateSetupPageViewModel(Resource resource)
         {
+            Resource = resource;
             #region 初始化数据
             List<string> generatorList = [.. File.ReadAllLines(DatapackGeneratorFilePath)];
             foreach (var item in generatorList)
@@ -180,7 +184,7 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                     MessageBrush = Brushes.Red,
                     SubMessage = "数据包编辑器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\firework_rocket.png", UriKind.Relative))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
                 });
                 return;
             }

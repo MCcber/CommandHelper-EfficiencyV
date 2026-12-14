@@ -16,6 +16,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Spawner.Control
 {
@@ -36,6 +37,9 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         /// <summary>图标（视图里 Border.Background 直接绑它）。</summary>
         [ObservableProperty]
         private Brush icon;
+
+        /// <summary>图标路径来源，由持有它的页面注入。</summary>
+        public Resource Resource { get; set; }
 
         public ReferenceEntityViewModel() => ApplyTag(DefaultTag, reportFailure: false);
 
@@ -116,11 +120,11 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         public void ApplyEntityData(string nbt) => ApplyTag(nbt, reportFailure: false);
 
         /// <summary>实体图标：ImageSet 与 data_sourcesentityImages 两处都看，&lt;id&gt;.png 优先于 &lt;id&gt;_spawn_egg.png。</summary>
-        private static Brush IconFor(string entityId)
+        private Brush IconFor(string entityId)
         {
             var roots = new[]
             {
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ImageSet"),
+                Resource.ImageSetDirectoryPath,
                 Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "data_sources", "entityImages"),
             };
             foreach (var root in roots)

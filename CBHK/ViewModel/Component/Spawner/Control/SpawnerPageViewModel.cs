@@ -18,10 +18,11 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Spawner.Control
 {
-    public partial class SpawnerPageViewModel(IContainerProvider container) : ObservableObject, IPageViewModel
+    public partial class SpawnerPageViewModel(IContainerProvider container, Resource Resource) : ObservableObject, IPageViewModel
     {
         #region Field
         private IContainerProvider container = container;
@@ -98,7 +99,7 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         private bool? isDefaultSpawnRange = true;
 
         /// <summary>SpawnData 里那个实体槽：文本与图标都在它自己的 ViewModel 里，页面只读它的 Tag。</summary>
-        public ReferenceEntityViewModel EntitySlot { get; } = new();
+        public ReferenceEntityViewModel EntitySlot { get; } = new() { Resource = Resource };
 
         public MessagePopup MessagePopup { get; set; }
         #endregion
@@ -212,7 +213,7 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         /// 添加潜在实体
         /// </summary>
         public void AddSpawnPotential(FrameworkElement ele = null)
-            => SpawnPotentialList.Add(new SpawnPotentialViewModel(item => SpawnPotentialList.Remove(item)));
+            => SpawnPotentialList.Add(new SpawnPotentialViewModel(item => SpawnPotentialList.Remove(item), Resource));
 
         [RelayCommand]
         /// <summary>
@@ -262,7 +263,7 @@ namespace CBHK.ViewModel.Component.Spawner.Control
                 {
                     Message = "生成成功！",
                     SubMessage = "刷怪笼生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\spawner.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "spawner.png", UriKind.RelativeOrAbsolute))
                 });
             }
             #endregion

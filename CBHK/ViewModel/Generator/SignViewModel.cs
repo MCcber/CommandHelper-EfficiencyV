@@ -18,6 +18,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Generator
 {
@@ -75,8 +76,11 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         #region Method
-        public SignViewModel(IContainerProvider Container,MainView mainView)
+        public Resource Resource { get; }
+
+        public SignViewModel(IContainerProvider Container,MainView mainView, Resource resource)
         {
+            Resource = resource;
             container = Container;
             home = mainView;
             LoadVersionSource();
@@ -178,7 +182,7 @@ namespace CBHK.ViewModel.Generator
                     {
                         Message = "生成成功！告示牌已进入剪切板",
                         SubMessage = "告示牌生成器",
-                        Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\sign.png", UriKind.RelativeOrAbsolute))
+                        Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "sign.png", UriKind.RelativeOrAbsolute))
                     });
                 }
             }
@@ -197,7 +201,7 @@ namespace CBHK.ViewModel.Generator
             SignPageViewModel pageContext = signPage.DataContext as SignPageViewModel
                 ?? container.Resolve<SignPageViewModel>();
             signPage.DataContext = pageContext;
-            string signPanelPath = AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\acaciaSignPanel.png";
+            string signPanelPath = Resource.ImageSetDirectoryPath + "acaciaSignPanel.png";
             if (File.Exists(signPanelPath))
             {
                 pageContext.SignPanelSource = new BitmapImage(new Uri(signPanelPath, UriKind.Absolute));

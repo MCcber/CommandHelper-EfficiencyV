@@ -1,18 +1,18 @@
 using CBHK.CustomControl.Input;
 using CBHK.CustomControl.VectorButton;
-using CBHK.CustomControl.VectorCheckBox;
 using CBHK.CustomControl.VectorComboBox;
 using CBHK.Interface.Visual;
 using CBHK.Model.Data;
-using CBHK.Utility.Visual;
+using CBHK.Model.Generator.FireworkRokect;
 using CBHK.Utility.Visual.MessageTip;
 using CBHK.View;
 using CBHK.View.Component.FireworkRocket;
-using CBHK.View.Generator;
+using CBHK.ViewModel.Component.FireworkRocket.Event;
 using CBHK.ViewModel.Generator;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Newtonsoft.Json.Linq;
+using Prism.Events;
 using Prism.Ioc;
 using System;
 using System.Collections.Generic;
@@ -26,13 +26,13 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.FireworkRocket
 {
-    public partial class FireworkRocketPageViewModel(IContainerProvider container) : ObservableObject, IPageViewModel
+    public partial class FireworkRocketPageViewModel(IContainerProvider container, IEventAggregator eventAggregator, Resource Resource) : ObservableObject, IPageViewModel
     {
         #region Field
         private bool stateLock = false;
@@ -53,42 +53,18 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// </summary>
         string colorTablePath = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\FireworkRocket\Data\structureColorDictionary.ini";
         /// <summary>
-        /// 拾色器
-        /// </summary>
-        //ColorPickers colorPicker = null;
-        /// <summary>
-        /// 烟花粒子纹理文件路径
-        /// </summary>
-        BitmapImage particleTexture = new(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\FireworkRocket\Image\x.png", UriKind.Absolute)) { CacheOption = BitmapCacheOption.OnLoad };
-        /// <summary>
-        /// 烟花粒子尺寸
-        /// </summary>
-        double particleScale = 0.5;
-        /// <summary>
-        /// 烟上升高度倍率
-        /// </summary>
-        public int FireworkFlyHeight = 10;
-        /// <summary>
-        /// 烟花爆炸持续时间
-        /// </summary>
-        double fireworkExplosionDuration = 0.1;
-        /// <summary>
-        /// 烟花爆炸粒子渲染组
-        /// </summary>
-        public Model3DGroup ParticleContainer = new();
-        /// <summary>
         /// 淡入和淡出的粒子数量
         /// </summary>
-        public int ParticleCount = 350;
+        public int ParticleCount = 220;
         UniformGrid StructureColorGrid = null;
-        List<VectorTextCheckBox> StructureColorList = [];
         /// <summary>
         /// 原版颜色映射库
         /// </summary>
         private Dictionary<string, string> OriginColorDictionary = [];
         private IContainerProvider container = container;
+        private IEventAggregator eventAggregator = eventAggregator;
         private VectorColorPicker colorPicker = null;
-        private LinearGradientBrush diagonalBrush = new LinearGradientBrush();
+        private LinearGradientBrush diagonalBrush = new();
 
         #region 淡入淡出滚动视图引用
         ScrollViewer mainScrollViewer = null;
@@ -388,80 +364,6 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         #endregion
 
         #region Method
-        /// <summary>
-        /// 为图像对象着色
-        /// </summary>
-        /// <param name="bitmapImage"></param>
-        /// <param name="brush"></param>
-        public BitmapImage ColoringBitmapImage(BitmapImage bitmapImage,SolidColorBrush brush)
-        {
-            // Get the pixel data from the original image
-            int[] pixelData = new int[bitmapImage.PixelWidth * bitmapImage.PixelHeight];
-            bitmapImage.CopyPixels(pixelData, bitmapImage.PixelWidth * 4, 0);
-
-            // Create a new WriteableBitmap with the same dimensions as the original image
-            WriteableBitmap coloredBitmap = new(bitmapImage.PixelWidth, bitmapImage.PixelHeight, bitmapImage.DpiX, bitmapImage.DpiY, PixelFormats.Bgra32, null);
-            coloredBitmap.Lock();
-            unsafe
-            {
-                int* pBackBuffer = (int*)coloredBitmap.BackBuffer;
-                int backBufferStride = coloredBitmap.BackBufferStride / 4;
-                // Get the alpha value from the original image
-                int alpha = 0;
-                for (int y = 0; y < coloredBitmap.PixelHeight; y++)
-                {
-                    for (int x = 0; x < coloredBitmap.PixelWidth; x++)
-                    {
-                        alpha = (pixelData[y * backBufferStride + x] >> 24) & 0xff;
-                        pBackBuffer[y * backBufferStride + x] = (alpha << 24) | (brush.Color.R << 16) | (brush.Color.G << 8) | brush.Color.B;
-                    }
-                }
-            }
-            coloredBitmap.Unlock();
-
-            // Convert the colored WriteableBitmap back to a BitmapImage
-            using MemoryStream memoryStream = new();
-            PngBitmapEncoder encoder = new();
-            encoder.Frames.Add(BitmapFrame.Create(coloredBitmap));
-            encoder.Save(memoryStream);
-            memoryStream.Position = 0;
-            BitmapImage coloredImage = new();
-            coloredImage.BeginInit();
-            coloredImage.StreamSource = memoryStream;
-            coloredImage.CacheOption = BitmapCacheOption.OnLoad;
-            coloredImage.EndInit();
-            return coloredImage;
-        }
-
-        private Vector3D CalculateNormal(MeshGeometry3D mesh, int vertexIndex)
-        {
-            var normal = new Vector3D();
-
-            // Find all triangles that share the vertex
-            var triangles = new List<int>();
-            for (int i = 0; i < mesh.TriangleIndices.Count; i += 3)
-            {
-                if (mesh.TriangleIndices[i] == vertexIndex || mesh.TriangleIndices[i + 1] == vertexIndex || mesh.TriangleIndices[i + 2] == vertexIndex)
-                {
-                    triangles.Add(i);
-                }
-            }
-
-            // Calculate the normal vector as the average of the normals of the triangles
-            foreach (var triangleIndex in triangles)
-            {
-                var p1 = mesh.Positions[mesh.TriangleIndices[triangleIndex]];
-                var p2 = mesh.Positions[mesh.TriangleIndices[triangleIndex + 1]];
-                var p3 = mesh.Positions[mesh.TriangleIndices[triangleIndex + 2]];
-                var triangleNormal = Vector3D.CrossProduct(p2 - p1, p3 - p1);
-                triangleNormal.Normalize();
-                normal += triangleNormal;
-            }
-            normal.Normalize();
-
-            return normal;
-        }
-
         private void AddColorMember(SolidColorBrush brush,string AddTarget)
         {
             Border border = new()
@@ -610,6 +512,25 @@ namespace CBHK.ViewModel.Component.FireworkRocket
             diagonalBrush.GradientStops.Add(new GradientStop(Colors.Blue, 0.83));
             diagonalBrush.GradientStops.Add(new GradientStop(Colors.Purple, 1.0));
             #endregion
+        }
+
+        /// <summary>
+        /// 预览当前分页的烟花爆炸效果
+        /// </summary>
+        [RelayCommand]
+        public void PreviewEffect()
+        {
+            FireworkExplosionDataContext context = new()
+            {
+                Shape = (FireworkExplosionShape)SelectedShape,
+                Duration = Duration,
+                ParticleCount = ParticleCount,
+                MainColorList = [.. MainColorList],
+                FadeColorList = [.. FadeColorList]
+            };
+
+            //窗口的创建、数据上下文和复用都在 View 层的 FireworkPreviewPresenter 里
+            eventAggregator.GetEvent<FireworkPreviewRequestedEvent>().Publish(context);
         }
 
         /// <summary>
@@ -811,198 +732,6 @@ namespace CBHK.ViewModel.Component.FireworkRocket
             }
         }
 
-        /// <summary>
-        /// 执行烟花爆炸
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public async void FireworkExploded(object sender, EventArgs e)
-        {
-            FireworkRocketView fireworkRocket = Window.GetWindow(colorPicker) as FireworkRocketView;
-            FireworkRocketViewModel context = fireworkRocket.DataContext as FireworkRocketViewModel;
-            await fireworkRocket.Dispatcher.InvokeAsync(() =>
-            {
-                #region 获取相关引用、实例化网格模型
-                //模型父容器
-                ModelVisual3D modelVisual3D = new()
-                {
-                    Content = ParticleContainer
-                };
-                //模型顶点、顶点索引、纹理uv坐标数据
-                MeshGeometry3D meshGeometry3D = new()
-                {
-                    Positions = new Point3DCollection(new List<Point3D> { new(0, 0, 0), new(particleScale, 0, 0), new(particleScale, particleScale, 0), new(0, particleScale, 0) }),
-                    TextureCoordinates = new PointCollection(new List<Point> { new(0, 1), new(1, 1), new(1, 0), new(0, 0) }),
-                    TriangleIndices = new Int32Collection(new List<int> { 0, 1, 2, 0, 2, 3 })
-                };
-
-                Random random = new();
-                #endregion
-
-                //计算对应的图像点阵坐标
-                List<Vector3D> results = [];
-                switch (SelectedShape)
-                {
-                    case 2:
-                        results = context.GenerateStars(ParticleCount, 1, 0.38);
-                        break;
-                    case 3:
-                        break;
-                    case 4:
-                        break;
-                    default:
-                        results = context.GenerateFibonacciSphere(ParticleCount, 1);
-                        break;
-                }
-                for (int i = 0; i < ParticleCount; i++)
-                {
-                    Vector3D randomPos = results[i];
-                    //实例化纹理笔刷
-                    ImageBrush imageBrush = new();
-
-                    #region 初始化设置
-                    //设置为点过滤模式，让像素纹理高清
-                    RenderOptions.SetBitmapScalingMode(imageBrush, BitmapScalingMode.NearestNeighbor);
-                    //开启抗锯齿
-                    RenderOptions.SetEdgeMode(imageBrush, EdgeMode.Aliased);
-                    #endregion
-
-                    #region 构造法线信息，执行光反射，让纹理深度信息更清晰
-                    Vector3DCollection normals = [];
-                    for (int j = 0; j < meshGeometry3D.Positions.Count; j++)
-                    {
-                        var normal = CalculateNormal(meshGeometry3D, j);
-                        normals.Add(normal);
-                    }
-                    meshGeometry3D.Normals = normals;
-                    #endregion
-
-                    #region 处理平移、旋转、缩放等变换
-                    Transform3DGroup transform3DGroup = new();
-                    TranslateTransform3D translateTransform3D = new()
-                    {
-                        OffsetX = 1.5,
-                        OffsetY = 1 + FireworkFlyHeight * (Duration <= 0 ? 1 : Duration),
-                        OffsetZ = 1.5
-                    };
-                    RotateTransform3D rotateTransform3D = new()
-                    {
-                        CenterX = 0.5,
-                        CenterY = 0.5,
-                        CenterZ = 0.5,
-                        Rotation = new AxisAngleRotation3D(new Vector3D(0, 1, 0), 45)
-                    };
-
-                    ScaleTransform3D scaleTransform3D = new()
-                    {
-                        ScaleX = 0.2,
-                        ScaleY = 0.25,
-                        ScaleZ = 0.25,
-                        CenterX = meshGeometry3D.Bounds.X + meshGeometry3D.Bounds.SizeX / 2,
-                        CenterY = meshGeometry3D.Bounds.Y + meshGeometry3D.Bounds.SizeY / 2,
-                        CenterZ = meshGeometry3D.Bounds.Z + meshGeometry3D.Bounds.SizeZ / 2,
-                    };
-                    transform3DGroup.Children.Add(scaleTransform3D);
-                    transform3DGroup.Children.Add(rotateTransform3D);
-                    transform3DGroup.Children.Add(translateTransform3D);
-                    #endregion
-
-                    #region 处理淡入颜色变换
-                    if (MainColorList.Count > 0)
-                        imageBrush.ImageSource = ColoringBitmapImage(particleTexture, new SolidColorBrush((Color)ColorConverter.ConvertFromString(MainColorList[random.Next(0, MainColorList.Count - 1)].Background.ToString())));
-                    else
-                        imageBrush.ImageSource = ColoringBitmapImage(particleTexture, new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFFFFF")));
-                    #endregion
-
-                    #region 应用模型，设置几何数据和材质数据、执行爆炸动画
-                    GeometryModel3D geometryModel3D = new()
-                    {
-                        Geometry = meshGeometry3D,
-                        Material = new DiffuseMaterial() { Brush = imageBrush }
-                    };
-                    DoubleAnimation posXAnimation = new()
-                    {
-                        From = 1.5,
-                        By = randomPos.X,
-                        AutoReverse = false,
-                        Duration = new Duration(TimeSpan.FromSeconds(fireworkExplosionDuration))
-                    };
-                    DoubleAnimation posYAnimation = new()
-                    {
-                        From = 1 + FireworkFlyHeight * (Duration <= 0 ? 1 : Duration),
-                        By = randomPos.Y,
-                        AutoReverse = false,
-                        Duration = new Duration(TimeSpan.FromSeconds(fireworkExplosionDuration))
-                    };
-                    DoubleAnimation posZAnimation = new()
-                    {
-                        From = 1.5,
-                        By = randomPos.Z,
-                        AutoReverse = false,
-                        Duration = new Duration(TimeSpan.FromSeconds(fireworkExplosionDuration))
-                    };
-                    geometryModel3D.Transform = transform3DGroup;
-                    ParticleContainer.Children.Add(geometryModel3D);
-                    translateTransform3D.BeginAnimation(TranslateTransform3D.OffsetXProperty, posXAnimation);
-                    translateTransform3D.BeginAnimation(TranslateTransform3D.OffsetYProperty, posYAnimation);
-                    translateTransform3D.BeginAnimation(TranslateTransform3D.OffsetZProperty, posZAnimation);
-                    #endregion
-                }
-
-                if (!context.View.Children.Contains(modelVisual3D))
-                    context.View.Children.Add(modelVisual3D);
-            });
-            if (FadeColorList.Count > 0)
-            {
-                //等待烟花爆炸动画结束，执行淡出动画
-                await Task.Delay(TimeSpan.FromSeconds(fireworkExplosionDuration));
-                await Task.Run(async () =>
-                {
-                    await fireworkRocket.Dispatcher.InvokeAsync(() =>
-                    {
-                        FireworkPosAnimationCompleted();
-                    });
-                });
-            }
-        }
-
-        /// <summary>
-        /// 执行烟花火箭的淡出效果
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void FireworkPosAnimationCompleted()
-        {
-            if (FadeColorList.Count == 0)
-                return;
-            Random random = new();
-            ParticleCount = FadeColorList.Count < ParticleCount ? FadeColorList.Count : 350;
-            for (int i = 0; i < ParticleCount; i++)
-            {
-                #region 处理烟花粒子缓降和淡出颜色变换动画
-                Transform3DGroup transform3DGroup = ParticleContainer.Children[i].Transform as Transform3DGroup;
-                TranslateTransform3D translateTransform3D = transform3DGroup.Children[^1] as TranslateTransform3D;
-                DoubleAnimation posYAnimation = new()
-                {
-                    From = translateTransform3D.OffsetY,
-                    By = -0.5,
-                    AutoReverse = false,
-                    Duration = new Duration(TimeSpan.FromSeconds(0.5))
-                };
-                #endregion
-
-                #region 处理淡出颜色变换
-                //实例化纹理笔刷
-                ImageBrush imageBrush = new()
-                {
-                    ImageSource = ColoringBitmapImage(particleTexture, new SolidColorBrush((Color)ColorConverter.ConvertFromString(FadeColorList[random.Next(0, FadeColorList.Count - 1)].Background.ToString())))
-                };
-                (ParticleContainer.Children[i] as GeometryModel3D).Material = new DiffuseMaterial() { Brush = imageBrush };
-                translateTransform3D.BeginAnimation(TranslateTransform3D.OffsetYProperty, posYAnimation);
-                #endregion
-            }
-        }
-
         [RelayCommand]
         /// <summary>
         /// 执行生成
@@ -1072,7 +801,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
                 {
                     Message = "烟花生成成功！数据已进入剪切板",
                     SubMessage = "烟花火箭生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\firework_rocket.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.RelativeOrAbsolute))
                 });
             }
         }

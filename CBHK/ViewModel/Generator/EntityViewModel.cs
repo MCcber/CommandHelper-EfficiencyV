@@ -22,10 +22,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Generator
 {
-    public partial class EntityViewModel(IContainerProvider container, MainView mainView) : ObservableObject
+    public partial class EntityViewModel(IContainerProvider container, MainView mainView, Resource Resource) : ObservableObject
     {
         #region Field
         private MessagePopup messagePopup = new();
@@ -317,7 +318,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "实体全部生成成功！数据已进入剪切板",
                     SubMessage = "实体生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\entity.png", UriKind.Relative))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "entity.png", UriKind.Relative))
                 });
             }
         }

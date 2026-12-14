@@ -1,4 +1,4 @@
-﻿using CBHK.CustomControl.Container;
+using CBHK.CustomControl.Container;
 using CBHK.CustomControl.VectorCheckBox;
 using CBHK.CustomControl.VectorComboBox;
 using CBHK.Model.Data;
@@ -26,6 +26,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using Newtonsoft.Json.Linq;
 using System.Text.RegularExpressions;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Generator
 {
@@ -47,10 +48,6 @@ namespace CBHK.ViewModel.Generator
         /// 原版颜色库面板
         /// </summary>
         public List<VectorTextCheckBox> StructureColorList = [];
-        /// <summary>
-        /// 三维视图
-        /// </summary>
-        public Viewport3D View = null;
         /// <summary>
         /// 形状路径
         /// </summary>
@@ -105,8 +102,11 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         #region Method
-        public FireworkRocketViewModel(IContainerProvider Container,MainView mainView)
+        public Resource Resource { get; }
+
+        public FireworkRocketViewModel(IContainerProvider Container,MainView mainView, Resource resource)
         {
+            Resource = resource;
             #region 初始化数据
             if (ShapeList.Count == 0 && File.Exists(shapePath))
             {
@@ -131,92 +131,9 @@ namespace CBHK.ViewModel.Generator
             FireworkImage = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\FireworkRocket\Image\firework_rocket.png", UriKind.Absolute));
             #endregion
         }
-
-        /// <summary>
-        /// 斐波那契网格采样算法，用于生成球状烟花爆炸粒子的坐标
-        /// </summary>
-        /// <param name="count">需要生成的坐标数量</param>
-        /// <param name="r">球体半径</param>
-        /// <returns></returns>
-        public List<Vector3D> GenerateFibonacciSphere(int count, double r)
-        {
-            List<Vector3D> points = [];
-            float phi = (float)(Math.PI * (3 - Math.Sqrt(5))); // 黄金角
-            float y;
-            float radius;
-            float theta;
-
-            for (int i = 0; i < count; i++)
-            {
-                y = 1 - (i / (float)(count - 1)) * 2; // y值在[-1, 1]之间
-                radius = (float)Math.Sqrt(1 - y * y); // 半径
-
-                theta = phi * i; // 角度
-
-                double x = (float)Math.Cos(theta) * radius * r;
-                double z = (float)Math.Sin(theta) * radius * r;
-
-                points.Add(new Vector3D(x, y * r, z));
-            }
-            return points;
-        }
-
-        /// <summary>
-        /// 五角星算法，生成三个相互之间夹角一致位置重叠的五角星
-        /// </summary>
-        /// <param name="numPoints"></param>
-        /// <param name="innerAngle"></param>
-        /// <param name="center"></param>
-        /// <param name="size"></param>
-        /// <returns></returns>
-        public List<Vector3D> GenerateStars(int numPoints, double outerRadius, double innerRadius)
-        {
-            List<Vector3D> vertices = [];
-            float angleStep = (float)(Math.PI * 2 / numPoints);
-            float angle = (float)(-Math.PI / 2);
-
-            for (int i = 0; i < numPoints; i++)
-            {
-                // Outer vertex
-                vertices.Add(new Vector3D(outerRadius * Math.Cos(angle), outerRadius * Math.Sin(angle), 0));
-                angle += angleStep / 2;
-
-                // Inner vertex
-                vertices.Add(new Vector3D(innerRadius * Math.Cos(angle), innerRadius * Math.Sin(angle), 0));
-                angle += angleStep / 2;
-            }
-
-            return vertices;
-        }
-
-        /// <summary>
-        /// 生成苦力怕面部样式的表面坐标
-        /// </summary>
-        /// <param name="numPoints"></param>
-        /// <param name="radius"></param>
-        /// <returns></returns>
-        public List<Vector3D> GetCreeperFaceRandom(int numPoints, double radius)
-        {
-            List<Vector3D> result = [];
-
-            return result;
-        }
         #endregion
 
         #region Event
-        public void FireworkRocket_Loaded(object sender,RoutedEventArgs e)
-        {
-            PreviewExplosionView view = new();
-            view.Show();
-        }
-
-        /// <summary>
-        /// 载入视图
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void View_Loaded(object sender,RoutedEventArgs e) => View = sender as Viewport3D;
-
         [RelayCommand]
         /// <summary>
         /// 添加烟花火箭
@@ -327,7 +244,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "烟花全部生成成功！数据已进入剪切板",
                     SubMessage = "烟花火箭生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\firework_rocket.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.RelativeOrAbsolute))
                 });
             }
         }
@@ -403,7 +320,7 @@ namespace CBHK.ViewModel.Generator
                     MessageBrush = Brushes.Red,
                     SubMessage = "烟花火箭生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\firework_rocket.png", UriKind.Relative))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
                 });
                 return;
             }
@@ -420,7 +337,7 @@ namespace CBHK.ViewModel.Generator
                     MessageBrush = Brushes.Red,
                     SubMessage = "烟花火箭生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\firework_rocket.png", UriKind.Relative))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
                 });
                 return;
             }
@@ -440,7 +357,7 @@ namespace CBHK.ViewModel.Generator
                     MessageBrush = Brushes.Red,
                     SubMessage = "烟花火箭生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\firework_rocket.png", UriKind.Relative))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
                 });
             }
         }

@@ -27,11 +27,14 @@ namespace CBHK.ViewModel.Component.Recipe
     {
         private readonly SlotDropStrategyRegistry dropStrategies;
 
-        protected RecipeEditorViewModelBase(IEventAggregator eventAggregator, SlotDropStrategyRegistry dropStrategies)
+        protected RecipeEditorViewModelBase(IEventAggregator eventAggregator, SlotDropStrategyRegistry dropStrategies, Resource resource)
         {
             EventAggregator = eventAggregator;
             this.dropStrategies = dropStrategies;
+            Resource = resource;
         }
+
+        protected Resource Resource { get; }
 
         protected IEventAggregator EventAggregator { get; }
 

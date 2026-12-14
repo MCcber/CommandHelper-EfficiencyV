@@ -1355,7 +1355,19 @@
                 Grid.Column="4"
                 Margin="{Binding ActionGroupMargin}"
                 Style="{StaticResource McdocActionGroupStyle}">
-                <!--  any 行的 list 分支：⊕ 加一项（CanAddTop 只在"值是数组"时为真，别的条目行不显示）  -->
+                <!--  值是数组的条目行（map 条目 / 动态键）：行内最前面的插入入口，和列表行共用 AddItemTopCommand  -->
+                <VectorButton:VectorFlatIconButton
+                    Width="34"
+                    Margin="0,0,4,0"
+                    Command="{Binding Node.AddItemTopCommand}"
+                    Icon="{DynamicResource TreeNodePlusGeometry}"
+                    IconBrush="{DynamicResource CommonForeground}"
+                    IconHeight="15"
+                    IconMargin="5"
+                    IconWidth="15"
+                    Style="{DynamicResource VectorFlatIconButtonStyle}"
+                    ToolTip="在最前面插入一条"
+                    Visibility="{Binding ListButtonsVisibility}" />
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MdocRowOverflow}" />
                 <VectorButton:VectorFlatIconButton
                     Width="34"

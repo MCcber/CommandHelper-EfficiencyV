@@ -1135,7 +1135,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "生成成功！",
                     SubMessage = "村民生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\villager.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(resource.ImageSetDirectoryPath + "villager.png", UriKind.RelativeOrAbsolute))
                 });
             }
         }
@@ -1328,7 +1328,7 @@ namespace CBHK.ViewModel.Generator
                     MessageBrush = Brushes.Red,
                     SubMessage = "村民生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\villager.png", UriKind.Relative))
+                    Icon = new BitmapImage(new Uri(resource.ImageSetDirectoryPath + "villager.png", UriKind.Relative))
                 });
             }
         }
@@ -1343,7 +1343,7 @@ namespace CBHK.ViewModel.Generator
             #region 处理交易数据
             if (nbtObj.SelectToken("Offers.Recipes") is JArray Recipes)
             {
-                string rootPath = AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\";
+                string rootPath = resource.ImageSetDirectoryPath;
                 foreach (JObject recipe in Recipes.Cast<JObject>())
                 {
                     #region 读取数据

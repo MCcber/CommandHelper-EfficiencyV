@@ -1,0 +1,16 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=System.Runtime">
+    <!--#region 通用-->
+    <system:String x:Key="Tooltip.ClickToRun">点击生成</system:String>
+    <system:String x:Key="Button.ClickToRun">生成</system:String>
+    <system:String x:Key="Tooltip.ClickToReturn">点击返回主页</system:String>
+    <system:String x:Key="Button.ClickToReturn">返回主页</system:String>
+    <system:String x:Key="Button.DisplayResult">显示结果</system:String>
+    <!--#endregion-->
+
+    <!--#region 物品-->
+    <system:String x:Key="Generator.Item.Title">物品生成器</system:String>
+    <!--#endregion-->
+</ResourceDictionary>

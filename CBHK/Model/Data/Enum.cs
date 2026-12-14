@@ -193,6 +193,15 @@ namespace CBHK.Model.Data
         Null
     }
 
+    public enum FireworkExplosionShape
+    {
+        SmallBall = 0,
+        BigBall = 1,
+        Star = 2,
+        Creeper = 3,
+        None = 4
+    }
+
     public enum MetaTypeDTOFeatureType
     {
         /// <summary>

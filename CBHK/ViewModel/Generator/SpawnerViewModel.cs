@@ -23,6 +23,7 @@ using System.Windows.Media.Imaging;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Controls;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Generator
 {
@@ -84,8 +85,11 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         #region Method
-        public SpawnerViewModel(IContainerProvider Container, MainView mainView)
+        public Resource Resource { get; }
+
+        public SpawnerViewModel(IContainerProvider Container, MainView mainView, Resource resource)
         {
+            Resource = resource;
             container = Container;
             SpawnerPageView spawnerPageView = container.Resolve<SpawnerPageView>();
             spawnerPageView.FontWeight = FontWeights.Normal;
@@ -197,7 +201,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "全部生成成功！",
                     SubMessage = "刷怪笼生成器",
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\spawner.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "spawner.png", UriKind.RelativeOrAbsolute))
                 });
             }
             #endregion
@@ -279,7 +283,7 @@ namespace CBHK.ViewModel.Generator
                     MessageBrush = Brushes.Red,
                     SubMessage = "刷怪笼生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"\ImageSet\spawner.png", UriKind.Relative))
+                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "spawner.png", UriKind.Relative))
                 });
             }
         }

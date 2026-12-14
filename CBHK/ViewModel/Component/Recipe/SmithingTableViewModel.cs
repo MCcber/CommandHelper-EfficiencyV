@@ -8,6 +8,7 @@ using System;
 using System.IO;
 using System.Text;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Recipe
 {
@@ -16,7 +17,7 @@ namespace CBHK.ViewModel.Component.Recipe
     /// </summary>
     public class SmithingTableViewModel : RecipeEditorViewModelBase
     {
-        public SmithingTableViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies) : base(EventAggregator, DropStrategies)
+        public SmithingTableViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies, Resource resource) : base(EventAggregator, DropStrategies, resource)
         {
             TemplateSlot = new RecipeSlotViewModel(this, "template", RecipeSlotRole.Material, "模板");
             BaseSlot = new RecipeSlotViewModel(this, "base", RecipeSlotRole.Material, "基础");
@@ -141,7 +142,7 @@ namespace CBHK.ViewModel.Component.Recipe
 
         private ItemStructure CreateItem(string itemID)
         {
-            string iconPath = AppDomain.CurrentDomain.BaseDirectory + @"ImageSet\" + itemID + ".png";
+            string iconPath = Resource.ImageSetDirectoryPath + itemID + ".png";
             return new ItemStructure()
             {
                 ImagePath = File.Exists(iconPath) ? new BitmapImage(new Uri(iconPath)) : null,

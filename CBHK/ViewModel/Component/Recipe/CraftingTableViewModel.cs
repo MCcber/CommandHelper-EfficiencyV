@@ -9,6 +9,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
 using System.Windows.Media.Imaging;
+using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Recipe
 {
@@ -33,7 +34,7 @@ namespace CBHK.ViewModel.Component.Recipe
         /// </summary>
         /// <param name="EventAggregator"></param>
         /// <param name="DropStrategies"></param>
-        public CraftingTableViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies) : base(EventAggregator, DropStrategies)
+        public CraftingTableViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies, Resource resource) : base(EventAggregator, DropStrategies, resource)
         {
             for (int i = 1; i <= 9; i++)
             {
@@ -289,7 +290,7 @@ namespace CBHK.ViewModel.Component.Recipe
                 JToken itemCountObj = json.SelectToken("result.count");
                 ResultSlot.Items.Add(new ItemStructure()
                 {
-                    ImagePath = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + "ImageSet\\" + itemID + ".png")),
+                    ImagePath = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + itemID + ".png")),
                     IDAndName = itemID
                 });
                 if (itemCountObj is not null)
@@ -311,7 +312,7 @@ namespace CBHK.ViewModel.Component.Recipe
             string itemID = itemToken.ToString().Replace("minecraft:", "");
             slot.Items.Add(new ItemStructure()
             {
-                ImagePath = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + "ImageSet\\" + itemID + ".png")),
+                ImagePath = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + itemID + ".png")),
                 IDAndName = itemID
             });
         }

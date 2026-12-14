@@ -1,8 +1,12 @@
 // 派生自 AvalonEdit 的 TextEditor：生成器页面直接用它，就自带 JSON 感知编辑能力。
 // 例：<jsonText:JsonTextEditor x:Name="Editor" />  或  editor.Reload(text);
 using System;
+using System.Collections.Specialized;
+using System.Reflection;
+using System.Windows;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Editing;
 using CBHK.Utility.Data.Mcdoc;
 
 namespace CBHK.Utility.Data.JsonText
@@ -14,6 +18,29 @@ namespace CBHK.Utility.Data.JsonText
         public JsonTextEditor()
         {
             Document ??= new TextDocument();
+            if (TextArea.LeftMargins is INotifyCollectionChanged margins)
+                margins.CollectionChanged += LeftMargins_CollectionChanged;
+        }
+
+        /// <summary>
+        /// 行号栏的主题样式里，光标是 <c>themes/RightArrow.cur</c> 这条内嵌资源；
+        /// WPF 载入流式光标必须先落一份临时文件（Cursor.LoadFromStream → %TEMP%\WPF\*.tmp），
+        /// 临时目录不可写时取样式这一步就抛异常，整个窗口的 XAML 解析随之失败。
+        /// 行号栏由 AvalonEdit 自己创建，只能在它进可视树之前把主题样式键抹掉：
+        /// 没有样式键就不会去找那张字典，那条光标也就不会被实例化。
+        /// </summary>
+        private static readonly DependencyProperty DefaultStyleKeyProperty = (DependencyProperty)typeof(FrameworkElement)
+            .GetField("DefaultStyleKeyProperty", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static)
+            ?.GetValue(null);
+
+        private void LeftMargins_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (DefaultStyleKeyProperty is null || e.NewItems is null)
+                return;
+
+            foreach (UIElement margin in e.NewItems)
+                if (margin is LineNumberMargin)
+                    margin.SetValue(DefaultStyleKeyProperty, null);
         }
 
         /// <summary>当前文档的 JSON 状态（解析结果 + 锚点表）。</summary>
