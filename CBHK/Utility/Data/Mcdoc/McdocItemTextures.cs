@@ -9,8 +9,8 @@ using CBHK.Model.Constant;
 namespace CBHK.Utility.Data.Mcdoc
 {
     /// <summary>
-    /// 物品/方块 id 的真实纹理（misode 的 ItemIdPreview 拉远端贴图；仓内用 &lt;bin&gt;/ImageSet 里那批平铺 png）。
-    /// 根目录优先级：&lt;bin&gt;/Configuration.json 的 ItemTextures（目录真的存在时）→ &lt;bin&gt;/ImageSet。
+    /// 物品/方块 id 的真实纹理（misode 的 ItemIdPreview 拉远端贴图；仓内用 &lt;bin&gt;/Resource/ImageSet 里那批平铺 png）。
+    /// 根目录优先级：&lt;bin&gt;/Configuration.json 的 ItemTextures（目录真的存在时）→ &lt;bin&gt;/Resource/ImageSet。
     /// 两种目录形状都认：平铺 &lt;root&gt;/&lt;id&gt;.png（仓里就是这种）与按命名空间分层的 &lt;root&gt;/&lt;ns&gt;/&lt;id&gt;.png。
     /// 解析/解码失败一律返回 null（调用方回落到确定性瓷砖），绝不抛。
     /// </summary>
@@ -79,7 +79,7 @@ namespace CBHK.Utility.Data.Mcdoc
                 // 配置坏了就当没配：回落默认目录
             }
             // 静态工具类，调用方是数据模型与值转换器，拿不到 Prism 容器，这里按宿主目录自算一份。
-            return Path.Combine(baseDirectory, "ImageSet");
+            return Path.Combine(baseDirectory, "Resource", "ImageSet");
         }
 
         /// <summary>

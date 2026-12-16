@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 
 namespace CBHK.Probe
 {
-    internal static class Gates
+    internal static partial class Gates
     {
         private sealed class Checks
         {

@@ -30,6 +30,15 @@ namespace CBHK.ViewModel.Generator
         #region Field
         private MessagePopup messagePopup;
         /// <summary>
+        /// 以内部工具（模态对话框）方式被调用：运行后设置 <see cref="Window.DialogResult"/> 交回结果，
+        /// 不复制剪贴板、不弹显示结果、不弹提示。
+        /// </summary>
+        public bool AsInternalTool = false;
+        /// <summary>
+        /// 承载本视图模型的窗口，在 <see cref="Item_Loaded"/> 里记下。
+        /// </summary>
+        private Window view;
+        /// <summary>
         /// 主页引用
         /// </summary>
         private Window home = mainView;
@@ -75,6 +84,7 @@ namespace CBHK.ViewModel.Generator
             if (sender is Window window)
             {
                 messagePopup = new(window);
+                view = window;
             }
             ItemPageList[0].Content = container.Resolve<ItemPageView>();
         }
@@ -184,7 +194,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     ItemPageView itemPages = itemPage.Content as ItemPageView;
                     ItemPageViewModel context = itemPages.DataContext as ItemPageViewModel;
-                    string result = await context.Run(false);
+                    string result = await context.Run(ItemOutputMode.CopyToClipboard);
                     string nbt = "";
                     if (result.Contains('{'))
                     {
@@ -232,10 +242,13 @@ namespace CBHK.ViewModel.Generator
         /// <param name="win"></param>
         private void Return(Window win)
         {
-            home.WindowState = WindowState.Normal;
-            home.ShowInTaskbar = true;
-            home.Show();
-            home.Focus();
+            if (!AsInternalTool)
+            {
+                home.WindowState = WindowState.Normal;
+                home.ShowInTaskbar = true;
+                home.Show();
+                home.Focus();
+            }
             win.Close();
         }
 
@@ -249,8 +262,13 @@ namespace CBHK.ViewModel.Generator
             foreach (var itemPage in ItemPageList)
             {
                 ItemPageViewModel context = (itemPage.Content as ItemPageView).DataContext as ItemPageViewModel;
-                string currentResult = await context.Run(false);
+                string currentResult = await context.Run(AsInternalTool ? ItemOutputMode.Silent : ItemOutputMode.CopyToClipboard);
                 Result.Append(currentResult + "\r\n");
+            }
+            if (AsInternalTool)
+            {
+                if (view is not null) view.DialogResult = true;
+                return;
             }
             if (ShowGeneratorResult)
             {

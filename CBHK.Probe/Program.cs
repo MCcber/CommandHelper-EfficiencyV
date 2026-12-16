@@ -23,6 +23,21 @@ namespace CBHK.Probe
             {
                 return Perf.Item();
             }
+            if (args.Length >= 1 && args[0] == "--uv-axis")
+            {
+                return UvAxis.Run(args.Length >= 2 ? args[1] : null,
+                    args.Length >= 3 ? args[2] : null);
+            }
+            if (args.Length >= 1 && args[0] == "--render-armor")
+            {
+                return ArmorRender.Run(args.Length >= 2 ? args[1] : null,
+                    args.Length >= 3 ? args[2] : "full",
+                    args.Length >= 4 ? int.Parse(args[3]) : 520);
+            }
+            if (args.Length >= 1 && args[0] == "--export-stage")
+            {
+                return StageExport.Run(args.Length >= 2 ? args[1] : null);
+            }
             if (args.Length >= 1 && args[0] == "--render")
             {
                 return Render.Rows(args.Length >= 2 ? args[1] : null);
@@ -42,10 +57,6 @@ namespace CBHK.Probe
             if (args.Length >= 1 && args[0] == "--render-variant")
             {
                 return WindowPerf.RenderVariant(args.Length >= 2 ? args[1] : null, args.Length >= 3 ? args[2] : null);
-            }
-            if (args.Length >= 1 && args[0] == "--render-combobox-popup")
-            {
-                return ComboBoxPopup.Render(args.Length >= 2 ? args[1] : null);
             }
             if (args.Length >= 1 && args[0] == "--virtualization")
             {
@@ -69,6 +80,21 @@ namespace CBHK.Probe
                     "--case generator-entry-pages" => Gates.GeneratorEntryPages(),
             "--case generator-view-load" => Gates.GeneratorViewLoad(),
             "--case variant-resource" => Gates.VariantResource(),
+            "--case armor-stand-writer" => Gates.ArmorStandWriter(),
+            "--case armor-stand-fixture" => Gates.ArmorStandFixture(),
+            "--case geo-model-parse" => Gates.GeoModelParse(),
+            "--case geo-model-mesh" => Gates.GeoModelMesh(),
+            "--case armor-stand-binding" => Gates.ArmorStandBinding(),
+            "--case armor-stand-undo" => Gates.ArmorStandUndo(),
+            "--case armor-stand-edit" => Gates.ArmorStandEditGate(),
+            "--case model-viewport" => Gates.ModelViewportGate(),
+            "--case mcdoc-corpus" => Gates.McdocCorpusGate(),
+            "--case armor-stand-nbt" => Gates.ArmorStandNbtGate(),
+            "--case registry-data" => Gates.RegistryDataGate(),
+                    "--case imageset-path" => Gates.ImageSetPathGate(),
+                    "--case refactor" => Gates.RefactorGate(),
+            "--case armor-stand-equipment" => Gates.ArmorStandEquipmentGate(),
+            "--case armor-stand-equipment-render" => Gates.ArmorStandEquipmentRenderGate(),
                     "--case entity-startup-smoke" => Gates.EntityStartupSmoke(),
                     "--case list-drag-swap" => Gates.ListDragSwap(),
                     "--case real-predicate-condition-switch" => Gates.RealPredicateConditionSwitch(),

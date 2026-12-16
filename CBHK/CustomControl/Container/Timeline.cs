@@ -28,7 +28,7 @@ namespace CBHK.CustomControl.Container
     {
         #region Field
         /// <summary>控件由 ControlTemplate 实例化，拿不到 Prism 容器，这里按宿主目录自算一份。</summary>
-        private static readonly string ImageSetDirectoryPath = AppDomain.CurrentDomain.BaseDirectory + "ImageSet" + System.IO.Path.DirectorySeparatorChar;
+        private static readonly string ImageSetDirectoryPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resource", "ImageSet") + System.IO.Path.DirectorySeparatorChar;
         private MessagePopup messagePopup = new();
         private Window win = Application.Current.MainWindow;
         private CancellationTokenSource isSamplingMarker = new();

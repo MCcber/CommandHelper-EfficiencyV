@@ -28,7 +28,7 @@ namespace CBHK.Model.Constant
         public Dictionary<string, string> GenertorConfiguration { get; private set; }
         public JObject RunningDataObject { get;private set; } = [];
         /// <summary>图标目录（ImageSet）的绝对路径，带尾部目录分隔符，可直接拼文件名。</summary>
-        public string ImageSetDirectoryPath { get; set; } = AppDomain.CurrentDomain.BaseDirectory + "ImageSet" + Path.DirectorySeparatorChar;
+        public string ImageSetDirectoryPath { get; set; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resource", "ImageSet") + Path.DirectorySeparatorChar;
         public string MCDocumentLeadingPath { get; set; } = "Resource" + Path.DirectorySeparatorChar + "vanilla-mcdoc" + Path.DirectorySeparatorChar + "java";
         public string MCDocumentBasePath { get; set; } = @"::java";
         /// <summary>
@@ -204,8 +204,16 @@ namespace CBHK.Model.Constant
                 #endregion
 
                 #region 全量解析mcdoc目录下所有文档
-                string fullDirectoryPath = AppDomain.CurrentDomain.BaseDirectory + MCDocumentLeadingPath;
-                string[] fileEntryArray = Directory.GetFileSystemEntries(fullDirectoryPath, "*.mcdoc", SearchOption.AllDirectories);
+                // 语料缺失以前在这里直接抛，异常被外层吞掉就变成"所有类型都查不到"，界面一片空白却看不出是缺文件。
+                // 现在先校验，把缺哪个路径原样交给状态栏。
+                if (!McdocCorpus.TryResolve(AppDomain.CurrentDomain.BaseDirectory, MCDocumentLeadingPath,
+                    out string fullDirectoryPath, out string[] fileEntryArray, out string corpusError))
+                {
+                    McdocIndexFailures = configurationNote is null
+                        ? new[] { corpusError }
+                        : new[] { configurationNote, corpusError };
+                    return;
+                }
                 string directorySeparatorString = Path.DirectorySeparatorChar.ToString();
 
                 var indexFailures = new ConcurrentBag<string>();

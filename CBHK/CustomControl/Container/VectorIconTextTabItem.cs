@@ -33,6 +33,19 @@ namespace CBHK.CustomControl.Container
         public static readonly DependencyProperty HeaderTextProperty =
             DependencyProperty.Register("HeaderText", typeof(string), typeof(VectorIconTextTabItem), new PropertyMetadata(default(string)));
 
+        /// <summary>
+        /// 标题文字的可见性。默认照常显示；"仅图标"页签把它设为 <see cref="Visibility.Collapsed"/>，
+        /// 图标留在原处，标题改由 ToolTip 交代。
+        /// </summary>
+        public Visibility HeaderTextVisibility
+        {
+            get { return (Visibility)GetValue(HeaderTextVisibilityProperty); }
+            set { SetValue(HeaderTextVisibilityProperty, value); }
+        }
+
+        public static readonly DependencyProperty HeaderTextVisibilityProperty =
+            DependencyProperty.Register("HeaderTextVisibility", typeof(Visibility), typeof(VectorIconTextTabItem), new PropertyMetadata(Visibility.Visible));
+
         public Visibility SelectedMarkerVisibility
         {
             get { return (Visibility)GetValue(SelectedMarkerVisibilityProperty); }

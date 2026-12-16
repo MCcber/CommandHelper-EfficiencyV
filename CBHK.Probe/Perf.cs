@@ -73,7 +73,7 @@ namespace CBHK.Probe
             Console.WriteLine("[实测] GetIds(item) = " + idsWatch.ElapsedMilliseconds + " ms，条数=" + ids.Count);
 
             // ③ 图标那一格：每个 id 一次 File.Exists（有图就再 new BitmapImage，这里只量文件探测的下限）
-            var imageSet = Path.Combine(baseDir, "ImageSet");
+            var imageSet = Path.Combine(baseDir, "Resource", "ImageSet");
             var existsWatch = Stopwatch.StartNew();
             var hits = 0;
             foreach (var id in ids)
@@ -198,7 +198,7 @@ namespace CBHK.Probe
                 if (!Directory.Exists(buildRoot)) continue;
                 foreach (var tfm in Directory.GetDirectories(buildRoot))
                 {
-                    var candidate = Path.Combine(tfm, "ImageSet");
+                    var candidate = Path.Combine(tfm, "Resource", "ImageSet");
                     if (Directory.Exists(candidate)) return candidate;
                 }
             }

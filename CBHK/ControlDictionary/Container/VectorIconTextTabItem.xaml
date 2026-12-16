@@ -120,7 +120,8 @@
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center"
                                 Foreground="{TemplateBinding Foreground}"
-                                Text="{TemplateBinding HeaderText}" />
+                                Text="{TemplateBinding HeaderText}"
+                                Visibility="{TemplateBinding HeaderTextVisibility}" />
                         </Grid>
                         <ContentPresenter
                             x:Name="contentPresenter"
@@ -137,5 +138,16 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!--  仅图标页签：标题不占位，改成 ToolTip。样式分支只动可见性与提示，模板仍共用上面那一份  -->
+    <Style
+        x:Key="VectorIconOnlyTabItemStyle"
+        BasedOn="{StaticResource VectorIconTextTabItemStyle}"
+        TargetType="{x:Type Container:VectorIconTextTabItem}">
+        <Setter Property="HeaderTextVisibility" Value="Collapsed" />
+        <Setter Property="ToolTip" Value="{Binding HeaderText, RelativeSource={RelativeSource Self}}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="0" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="200" />
     </Style>
 </ResourceDictionary>

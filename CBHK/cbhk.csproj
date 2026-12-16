@@ -253,8 +253,8 @@
     <PackageReference Include="Prism.Core" Version="9.0.537" />
     <PackageReference Include="Prism.DryIoc" Version="9.0.537" />
     <PackageReference Include="Prism.Wpf" Version="9.0.537" />
-    <PackageReference Include="Serilog" Version="4.4.0" />
-    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
     <PackageReference Include="SharpNBT" Version="1.3.1" />
     <PackageReference Include="VirtualizingWrapPanel" Version="2.5.4" />
   </ItemGroup>
@@ -293,8 +293,6 @@
     <Resource Include="Resource\Common\Image\IconInvisible.png" />
     <Resource Include="Resource\Common\Image\IconPlay.png" />
     <Resource Include="Resource\Common\Image\IconReset.png" />
-    <Resource Include="Resource\Common\Image\IconShouder.png" />
-    <Resource Include="Resource\Common\Image\IconThirdPerson.png" />
     <Resource Include="Resource\Common\Image\IconVisible.png" />
     <Resource Include="Resource\Common\Image\itemFrame.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -498,8 +496,6 @@
     <None Remove="Resource\Common\Image\IconInvisible.png" />
     <None Remove="Resource\Common\Image\IconPlay.png" />
     <None Remove="Resource\Common\Image\IconReset.png" />
-    <None Remove="Resource\Common\Image\IconShouder.png" />
-    <None Remove="Resource\Common\Image\IconThirdPerson.png" />
     <None Remove="Resource\Common\Image\IconVisible.png" />
     <None Remove="Resource\Common\Image\itemFrame.png" />
     <None Remove="Resource\Common\Image\Leggings.png" />
@@ -541,6 +537,176 @@
   <ItemGroup>
     <!-- 只放注册表与 mcdoc 都没有的命令枚举；注册表数据由 RegistryDataService 直接读部署目录 -->
     <Content Include="Resource\CBHK\Data\SupplementalData.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- mcdoc 语料随发布包分发：仓里带 java 子树与 LICENSE（见 .scratch/armor-stand-rework/issues/10-probe-and-corpus.md）。
+
+         运行期按 Resource\vanilla-mcdoc\java 找它，所以必须原样复制到输出目录，否则界面只会一片空白。 -->
+    <None Remove="Resource\vanilla-mcdoc\**\*" />
+    <None Remove="Resource\vanilla-mcdoc\LICENSE" />
+    <Content Include="Resource\vanilla-mcdoc\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 纹饰遮罩随发布包分发：纹饰页的图标合成按文件路径读像素，打成 WPF 资源就读不到（见 09 装备与纹饰页）。
+
+         items 那套是 16×16 的物品图标遮罩，纹饰页的图标用它；entity 那套是 64×32 的人形盔甲层遮罩，
+         视口里的纹饰层按材质着色后贴在同一份盔甲几何外侧（见 ArmorEquipmentRenderer）。 -->
+    <None Remove="Resource\Common\Image\Trims\**\*" />
+    <Content Include="Resource\Common\Image\Trims\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 盔甲渲染资源包：架体模型、玩家形态的盔甲层几何、attachable 定义与 64×32 图集。
+         运行时按文件路径读（几何与贴图都要能换成模组资源），所以原样复制到输出目录。 -->
+    <None Remove="Resource\Common\ArmorStandEquipmentRenderer\**\*" />
+    <Content Include="Resource\Common\ArmorStandEquipmentRenderer\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 预览室内小景用到的方块贴图：运行时按文件路径读（最近邻放大后平铺/裁剪），随输出目录复制，不全量复制 Block 目录。 -->
+    <None Remove="Resource\Common\Image\Block\**\*" />
+    <Content Include="Resource\Common\Image\Block\planks_oak.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\planks_spruce.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\planks_acacia.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\stripped_oak_log.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\stripped_dark_oak_log.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\stonebrick.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\stonebrick_carved.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\stone_andesite_smooth.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\cobblestone.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\polished_blackstone_bricks.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\glazed_terracotta_cyan.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\glazed_terracotta_yellow.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\glazed_terracotta_orange.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\glazed_terracotta_black.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\glazed_terracotta_red.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\ochre_froglight_side.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\ochre_froglight_top.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\bookshelf.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\trapdoor.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\dark_oak_trapdoor.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\iron_trapdoor.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\huge_fungus\warped_trapdoor.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\hay_block_side.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\hay_block_top.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\barrel_side.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\barrel_top.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\barrel_bottom.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\decorated_pot_side.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\decorated_pot_base.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\campfire_log.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\campfire_log_lit.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\fire_0.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\lantern.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\torch_on.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\candles\white_candle.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\flower_pot.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\flower_tulip_orange.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\flower_oxeye_daisy.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\potted_azalea_bush_plant.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="Resource\Common\Image\StageBake\**\*" />
+    <Content Include="Resource\Common\Image\StageBake\stage_day.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\StageBake\stage_night.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\StageBake\stage_light_torch.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\StageBake\stage_light_lantern.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\StageBake\stage_light_candle.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\StageBake\stage_light_fireplace.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

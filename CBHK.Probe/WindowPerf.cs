@@ -192,8 +192,6 @@ namespace CBHK.Probe
                 ShowOnce("只树·17 行（窄 620 宽）", () => NarrowTreeWindow(vm.Rows.ToList()), null),
                 ShowOnce("170 个 VectorFlatIconButton", () => ButtonsWindow(170, true), null),
                 ShowOnce("170 个 Border（同尺寸）", () => ButtonsWindow(170, false), null),
-                ShowOnce("170 个 VectorTextComboBox（158 项）", () => CombosWindow(170, 158), null),
-                ShowOnce("170 个 VectorTextComboBox（无源）", () => CombosWindow(170, 0), null),
                 ShowOnce("只 JSON 文本（AvalonEdit）", () => new Window
                 {
                     Width = 480,
@@ -518,20 +516,6 @@ namespace CBHK.Probe
             var factory = new FrameworkElementFactory(typeof(TextBlock));
             factory.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(McdocRow.DisplayLabel)));
             return new DataTemplate { VisualTree = factory };
-        }
-
-        /// <summary>把行摊开后数一遍 visual，按类型归类。</summary>
-        private static Window CombosWindow(int count, int items)
-        {
-            var panel = new StackPanel();
-            var source = items > 0 ? Enumerable.Range(0, items).Select(index => "minecraft:item_" + index).ToList() : null;
-            for (var index = 0; index < count; index++)
-            {
-                var combo = new CBHK.CustomControl.VectorComboBox.VectorTextComboBox { Width = 200, Height = 28 };
-                if (source is not null) combo.ItemsSource = source;
-                panel.Children.Add(combo);
-            }
-            return new Window { Width = 520, Height = 640, Content = new ScrollViewer { Content = panel } };
         }
 
         private static void CensusRowVisuals(CBHK.ViewModel.Generator.McdocGeneratorViewModelBase vm)

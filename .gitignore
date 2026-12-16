@@ -366,3 +366,13 @@ CBHK/cbhk.verify.csproj
 
 # 探针临时目录（comskip.targets 构建辅助 + trace 日志）
 .probe-tmp/
+
+# 本地 Markdown issue 追踪目录（docs/agents/issue-tracker.md）
+.scratch/
+
+# 本地资产与烘焙生成物（只随发布包携带，不入仓；见 docs/adr/0002-model-assets-ship-outside-repo.md）
+CBHK/Resource/Common/ArmorStandEquipmentRenderer/
+CBHK/Resource/Common/Image/Block/
+CBHK/Resource/Common/Image/StageBake/
+CBHK/Resource/Common/Image/Trims/
+CBHK/Resource/vanilla-mcdoc/

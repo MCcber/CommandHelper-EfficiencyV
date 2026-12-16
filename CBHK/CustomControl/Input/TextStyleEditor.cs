@@ -282,34 +282,61 @@ namespace CBHK.CustomControl.Input
             }
         }
 
+        /// <summary>当前选中的是不是默认成员（预设样板，不是用户加的文本）。</summary>
+        public bool IsCurrentItemDefault => SelectedIndex >= 0 && SelectedIndex < DataList.Count && DataList[SelectedIndex].IsDefault;
+
         public string GetCurrentItemJson()
         {
             StringBuilder result = new();
             var currentItem = DataList[SelectedIndex];
-            string[] versionArray = Version.Split('-');
+            bool isLessThan1_16 = VersionRangeChecker.IsLessThan(Version,"1.16");
             for (int i = 0; i < currentItem.InlineList.Count; i++)
             {
-                string inlineString = $$"""{"text":"{{currentItem.InlineList[i].Text}}"}""";
-                string colorString = "";
-                bool isLessThan1_16 = VersionRangeChecker.IsLessThan(Version,"1.16");
-                SolidColorBrush solidColorBrush = currentItem.InlineList[i].Foreground as SolidColorBrush;
-                if (isLessThan1_16 && solidColorBrush is not null)
+                InlineData inline = currentItem.InlineList[i];
+                result.Append("{\"text\":\"").Append(EscapeJsonString(inline.Text)).Append('\"');
+                if (inline.Foreground is SolidColorBrush solidColorBrush)
                 {
-                    var nearestColor = ColorManagement.GetName(solidColorBrush.Color);
-                    colorString = $",\"color\":\"{nearestColor}\"";
+                    Color color = solidColorBrush.Color;
+                    string colorText = isLessThan1_16
+                        ? ColorManagement.GetName(color)
+                        : $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+                    result.Append(",\"color\":\"").Append(colorText).Append('\"');
                 }
-                else if(solidColorBrush is not null)
-                {
-                    colorString = $",\"color\":\"{solidColorBrush.Color}\"";
-                }
-                string boldString = currentItem.InlineList[i].IsBold ? ",\"bold\":true" : "";
-                string italicString = currentItem.InlineList[i].IsItalic ? ",\"italic\":true" : "";
-                string underlinedString = currentItem.InlineList[i].IsUnderline ? ",\"underlined\":true" : "";
-                string strikethroughString = currentItem.InlineList[i].IsStrikeThrough ? ",\"strikethrough\":true" : "";
-                string obfuscatedString = currentItem.InlineList[i].IsObfuscated ? ",\"obfuscated\":true" : "";
-                result.Append(inlineString + colorString + boldString + italicString + underlinedString + strikethroughString + obfuscatedString + "},");
+                if (inline.IsBold) result.Append(",\"bold\":true");
+                if (inline.IsItalic) result.Append(",\"italic\":true");
+                if (inline.IsUnderline) result.Append(",\"underlined\":true");
+                if (inline.IsStrikeThrough) result.Append(",\"strikethrough\":true");
+                if (inline.IsObfuscated) result.Append(",\"obfuscated\":true");
+                result.Append('}');
+                if (i < currentItem.InlineList.Count - 1) result.Append(',');
             }
-            return result.ToString().TrimEnd(',');
+            return result.ToString();
+        }
+
+        /// <summary>JSON 字符串字面量转义：引号与反斜杠必须转义，控制字符不能裸写。</summary>
+        private static string EscapeJsonString(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+
+            StringBuilder builder = new(text.Length);
+            foreach (char c in text)
+            {
+                switch (c)
+                {
+                    case '\\': builder.Append("\\\\"); break;
+                    case '\"': builder.Append("\\\""); break;
+                    case '\b': builder.Append("\\b"); break;
+                    case '\f': builder.Append("\\f"); break;
+                    case '\n': builder.Append("\\n"); break;
+                    case '\r': builder.Append("\\r"); break;
+                    case '\t': builder.Append("\\t"); break;
+                    default:
+                        if (c < ' ') builder.Append("\\u").Append(((int)c).ToString("x4"));
+                        else builder.Append(c);
+                        break;
+                }
+            }
+            return builder.ToString();
         }
 
         /// <summary>
@@ -444,6 +471,7 @@ namespace CBHK.CustomControl.Input
                 {
                     Text = run
                 }], true);
+                DataList[^1].IsDefault = true;
             }
 
             for (int i = 0; i < 10; i++)

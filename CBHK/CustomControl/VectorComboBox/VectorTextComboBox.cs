@@ -1,3 +1,4 @@
+using CBHK.CustomControl.Container;
 using CBHK.Model.Constant;
 using CBHK.Utility.Common;
 using CBHK.Utility.Data;
@@ -22,6 +23,14 @@ namespace CBHK.CustomControl.VectorComboBox
         private CollectionViewSource itemView = new();
         /// <summary>模板里的弹层：判断"焦点还在弹层里"要靠它，Popup 内容在独立窗口里，不是本控件的可视子树。</summary>
         private Popup popup;
+        /// <summary>最近一次真正的选中项：搜索过滤会把选中项顶成 null，过滤恢复后按它放回去。</summary>
+        private object rememberedSelection;
+        /// <summary>正在把选中项放回去：这时 SelectionChanged 不是用户点的，不能顺手把弹层收了。</summary>
+        private bool restoringSelection;
+        /// <summary>正在刷新过滤视图：WPF 的当前项同步会自动改选中项，这不是用户点选，不能覆盖记忆，也不能收弹层。</summary>
+        private bool refreshingView;
+        /// <summary>正在用方向键移动选中项：这时选中项变化不是用户点选，不能把弹层收了。</summary>
+        private bool navigatingSelection;
         #endregion
 
         #region Property
@@ -235,6 +244,15 @@ namespace CBHK.CustomControl.VectorComboBox
             return new VectorComboBoxItemContainer();
         }
 
+        protected override void PrepareContainerForItemOverride(DependencyObject element, object item)
+        {
+            base.PrepareContainerForItemOverride(element, item);
+            if (element is VectorComboBoxItemContainer container)
+            {
+                container.Focusable = SearchBoxVisibility != Visibility.Visible;
+            }
+        }
+
         protected override bool IsItemItsOwnContainerOverride(object item)
         {
             return item is VectorComboBoxItemContainer;
@@ -275,6 +293,8 @@ namespace CBHK.CustomControl.VectorComboBox
                 }
             }
             UpdateSearchBoxVisibility();
+            // 换了数据源，旧的选中项已经不属于当前列表，不能再作为过滤恢复的记忆。
+            rememberedSelection = null;
         }
 
         protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e)
@@ -289,7 +309,25 @@ namespace CBHK.CustomControl.VectorComboBox
         /// </summary>
         private void UpdateSearchBoxVisibility()
         {
-            SearchBoxVisibility = SourceItemCount() > 10 ? Visibility.Visible : Visibility.Collapsed;
+            Visibility visibility = SourceItemCount() > 10 ? Visibility.Visible : Visibility.Collapsed;
+            if (SearchBoxVisibility == visibility)
+            {
+                return;
+            }
+            SearchBoxVisibility = visibility;
+
+            // 搜索框可见时列表项不拿键盘焦点：WPF ComboBox 的 NotifyComboBoxItemEnter 在鼠标滑到列表项上时
+            // 会调 item.Focus()（ComboBoxItem.OnMouseEnter 触发），把弹层里搜索框的焦点抢走，继续打字就失效了。
+            // 没有搜索框（≤10 项）时照旧可聚焦，方向键导航不受影响。
+            // 只在可见性翻转时更新已实化的容器；之后新建的容器由 PrepareContainerForItemOverride 负责。
+            bool focusable = visibility != Visibility.Visible;
+            for (int i = 0; i < Items.Count; i++)
+            {
+                if (ItemContainerGenerator.ContainerFromIndex(i) is VectorComboBoxItemContainer container)
+                {
+                    container.Focusable = focusable;
+                }
+            }
         }
 
         private int SourceItemCount()
@@ -311,18 +349,57 @@ namespace CBHK.CustomControl.VectorComboBox
         /// <summary>刷新当前真正生效的那个视图（itemView 包装路径或绑定路径）。</summary>
         private void RefreshActiveView()
         {
-            if (ItemsSource == itemView.View)
+            refreshingView = true;
+            try
             {
-                itemView.View?.Refresh();
+                if (ItemsSource == itemView.View)
+                {
+                    itemView.View?.Refresh();
+                }
+                else if (ItemsSource is not null)
+                {
+                    CollectionViewSource.GetDefaultView(ItemsSource)?.Refresh();
+                }
+                RestoreRememberedSelection();
             }
-            else if (ItemsSource is not null)
+            finally
             {
-                CollectionViewSource.GetDefaultView(ItemsSource)?.Refresh();
+                refreshingView = false;
+            }
+        }
+
+        /// <summary>
+        /// 过滤刷新后把被顶掉的选中项放回去：原选中项重新出现在过滤后的列表里就选回它。
+        /// 不放回去的话 SelectedItem 一直是 null，绑定了选中项的视图模型会拿到空值（版本下拉就是这样丢掉版本的）。
+        /// </summary>
+        private void RestoreRememberedSelection()
+        {
+            if (rememberedSelection is null || ReferenceEquals(SelectedItem, rememberedSelection))
+            {
+                return;
+            }
+            if (!Items.Contains(rememberedSelection))
+            {
+                return;
+            }
+            restoringSelection = true;
+            try
+            {
+                SetCurrentValue(SelectedItemProperty, rememberedSelection);
+            }
+            finally
+            {
+                restoringSelection = false;
             }
         }
 
         private void VectorTextComboBox_DropDownClosed(object sender, System.EventArgs e)
         {
+            // 收起就清搜索词：再展开看到的应该是完整列表，搜索时被顶掉的选中项也能回到原位
+            if (!string.IsNullOrEmpty(SearchText))
+            {
+                SearchText = string.Empty;
+            }
             // 查找模板中的按钮
             var toggleButton = FindSomeThingByType.FindVisualChildByName<ToggleButton>(this, "toggleButton");
             if (toggleButton != null)
@@ -347,10 +424,17 @@ namespace CBHK.CustomControl.VectorComboBox
             }
         }
 
-        /// <summary>控件自己的回车也压住：基类的"回车提交"会把弹层一起收掉。</summary>
+        /// <summary>控件自己的回车也压住：基类的"回车提交"会把弹层一起收掉；展开时方向键在过滤后的列表里移动选中项。</summary>
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
             base.OnPreviewKeyDown(e);
+            if (!e.Handled && IsDropDownOpen && (e.Key == Key.Up || e.Key == Key.Down)
+                && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == ModifierKeys.None)
+            {
+                e.Handled = true;
+                NavigateSelection(e.Key == Key.Down ? 1 : -1);
+                return;
+            }
             if (e.Key is Key.Enter && IsDropDownOpen)
             {
                 e.Handled = true;
@@ -358,10 +442,67 @@ namespace CBHK.CustomControl.VectorComboBox
             }
         }
 
+        /// <summary>
+        /// 方向键在当前过滤后的 Items 里移动选中项：钳制在 0..Count-1，空列表不动；
+        /// 不收起弹层（navigatingSelection 让 OnSelectionChanged 跳过收起），并同步记忆与滚动位置。
+        /// </summary>
+        private void NavigateSelection(int delta)
+        {
+            int count = Items.Count;
+            if (count == 0)
+            {
+                return;
+            }
+            int current = SelectedIndex;
+            int target = current < 0 ? 0 : Math.Clamp(current + delta, 0, count - 1);
+            object targetItem = Items[target];
+            if (SelectedIndex != target)
+            {
+                navigatingSelection = true;
+                try
+                {
+                    SetCurrentValue(SelectedIndexProperty, target);
+                }
+                finally
+                {
+                    navigatingSelection = false;
+                }
+            }
+            rememberedSelection = targetItem;
+            ScrollSelectionIntoView(target);
+        }
+
+        /// <summary>逻辑滚动（CanContentScroll=True）下偏移量以项为单位：只在新选中项落在视口之外时滚动。</summary>
+        private void ScrollSelectionIntoView(int index)
+        {
+            if (GetTemplateChild("DropDownScrollViewer") is not VectorScrollViewer scroller)
+            {
+                return;
+            }
+            double top = scroller.VerticalOffset;
+            double bottom = top + scroller.ViewportHeight;
+            if (index < top)
+            {
+                scroller.ScrollToVerticalOffset(index);
+            }
+            else if (index >= bottom)
+            {
+                scroller.ScrollToVerticalOffset(Math.Max(0, index - scroller.ViewportHeight + 1));
+            }
+        }
+
         /// <summary>展开时把焦点送进搜索框：搜索框只在"有焦点且不丢焦点"时才可用。</summary>
         private void VectorTextComboBox_DropDownOpened(object sender, EventArgs e)
         {
             AttachPopupFocusHandler();
+            if (GetTemplateChild("DropDownScrollViewer") is VectorScrollViewer dropDownScroller && SelectedIndex >= 0)
+            {
+                dropDownScroller.BeginAutoNavigation(SelectedIndex);
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    dropDownScroller.EndAutoNavigation();
+                }), DispatcherPriority.Normal);
+            }
             if (SearchBoxVisibility != Visibility.Visible)
             {
                 return;
@@ -379,8 +520,15 @@ namespace CBHK.CustomControl.VectorComboBox
         protected override void OnSelectionChanged(SelectionChangedEventArgs e)
         {
             base.OnSelectionChanged(e);
+            // 过滤刷新期间 WPF 会把选中项同步成当前项（哪怕不是用户点的）：这不覆盖记忆，也不收弹层。
+            // 其余情况（含外部把选中项清成 null）记忆都跟随真正的选中项：
+            // 不能从 RemovedItems 把旧项捡回来，否则下一次过滤刷新/重开会把旧项重新选回去、反写到视图模型。
+            if (!refreshingView && !restoringSelection)
+            {
+                rememberedSelection = SelectedItem;
+            }
             // 用户在下方的列表里选中某个成员 → 收弹层（这条是唯一的"选中即收"入口）
-            if (IsDropDownOpen && e.AddedItems.Count > 0)
+            if (IsDropDownOpen && e.AddedItems.Count > 0 && !restoringSelection && !refreshingView && !navigatingSelection)
             {
                 IsDropDownOpen = false;
             }
@@ -485,5 +633,31 @@ namespace CBHK.CustomControl.VectorComboBox
             return null;
         }
         #endregion
+    }
+
+    /// <summary>
+    /// 下拉列表的虚拟化面板：展开时 WPF ComboBox 会用 NavigateToItem/MakeVisible 把选中项滚到页首，
+    /// 列表项不可聚焦时（搜索框可见）它找不到"当前页第一个可聚焦项"，只能一次次 LineDown 逐项滚到底，
+    /// 导致 1500+ 项全部实化、展开卡十几秒。展开瞬间把逐项 LineDown 改成一次跳到选中项，循环随即结束。
+    /// </summary>
+    public class VectorComboBoxItemsPanel : VirtualizingStackPanel
+    {
+        public override void LineDown()
+        {
+            if (ScrollOwner is VectorScrollViewer scroller && scroller.AutoNavigationTopIndex >= 0)
+            {
+                if (!scroller.AutoNavigationJumped)
+                {
+                    scroller.AutoNavigationJumped = true;
+                    int topIndex = scroller.AutoNavigationTopIndex;
+                    if (topIndex > 0)
+                    {
+                        SetVerticalOffset(topIndex);
+                    }
+                }
+                return;
+            }
+            base.LineDown();
+        }
     }
 }

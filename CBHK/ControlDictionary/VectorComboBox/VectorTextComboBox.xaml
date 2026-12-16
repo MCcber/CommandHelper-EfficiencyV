@@ -34,8 +34,8 @@
     <!--<CollectionViewSource x:Key="VectorTextComboBoxItemView" Source="{Binding DataList, RelativeSource={RelativeSource AncestorType=VectorComboBox:VectorTextComboBox}}" />-->
 
     <ItemsPanelTemplate x:Key="VectorComboBoxItemsPanelStyle">
-        <VirtualizingStackPanel
-            ScrollViewer.CanContentScroll="False"
+        <VectorComboBox:VectorComboBoxItemsPanel
+            ScrollViewer.CanContentScroll="True"
             VirtualizingPanel.CacheLengthUnit="Item"
             VirtualizingPanel.IsContainerVirtualizable="True"
             VirtualizingPanel.IsVirtualizing="True"
@@ -482,6 +482,7 @@
                                     Margin="2"
                                     FocusVisualStyle="{x:Null}"
                                     HorizontalScrollBarVisibility="Auto"
+                                    ScrollViewer.CanContentScroll="True"
                                     SnapsToDevicePixels="True"
                                     Style="{DynamicResource VectorScrollViewerStyle}"
                                     VerticalScrollBarVisibility="Auto">
@@ -533,7 +534,7 @@
                     <Condition Property="IsGrouping" Value="true" />
                     <Condition Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="false" />
                 </MultiTrigger.Conditions>
-                <Setter Property="ScrollViewer.CanContentScroll" Value="false" />
+                <Setter TargetName="DropDownScrollViewer" Property="ScrollViewer.CanContentScroll" Value="false" />
             </MultiTrigger>
             <!--<Trigger SourceName="DropDownScrollViewer" Property="VectorScrollViewer.CanContentScroll" Value="false">
                 <Setter TargetName="opaqueRect" Property="Canvas.Top" Value="{Binding VerticalOffset, ElementName=DropDownScrollViewer}" />

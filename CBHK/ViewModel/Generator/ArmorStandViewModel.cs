@@ -1,11 +1,18 @@
 using CBHK.CustomControl.Container;
 using CBHK.CustomControl.Input;
-using CBHK.CustomControl.VectorCheckBox;
 using CBHK.CustomControl.VectorComboBox;
+using CBHK.Domain;
 using CBHK.Interface.Data;
+using CBHK.Model.Constant;
 using CBHK.Model.Data;
+using CBHK.Model.Generator.ArmorStand;
+using CBHK.Model.Geo;
+using CBHK.Model.Preview;
+using CBHK.Utility;
 using CBHK.Utility.Common;
 using CBHK.Utility.Data;
+using CBHK.Utility.Data.Mcdoc;
+using CBHK.Utility.Visual;
 using CBHK.Utility.Visual.MessageTip;
 using CBHK.View;
 using CBHK.View.Component.Item;
@@ -14,15 +21,15 @@ using CBHK.ViewModel.Component.Item;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DryIoc;
-using HelixToolkit.Wpf;
 using Newtonsoft.Json.Linq;
 using Prism.Events;
 using Prism.Ioc;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
@@ -30,35 +37,22 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
-using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Generator
 {
     public partial class ArmorStandViewModel : ObservableObject
     {
         #region Field
+        /// <summary>撤销与重做。一步的边界全在它里面，界面只做投影与回填。</summary>
+        private readonly ArmorStandEditHistory editHistory = new();
         private MessagePopup messagePopup;
         /// <summary>
         /// 本生成器的图标路径
         /// </summary>
         string iconPath = "pack://application:,,,/CBHK;component/Resource/Common/Image/SpawnerIcon/IconArmorStand.png";
-        /// <summary>
-        /// 开始三轴合一
-        /// </summary>
-        private bool UsingThreeAxis = false;
-        private ArmorStandCameraMovementType armorStandCameraMovementType;
-        private ArmorStandCameraOverTheShoulderType armorStandCameraOverTheShoulderType;
-        private bool IsLeftShoulder = false;
         private bool isSelectedAll = false;
-        //右上角Gizimo中圆锥的底面半径
-        double ConeBaseRadius = 0.8;
-        //右上角Gizimo中圆锥的高
-        double ConeHeight = 2;
-        //右上角Gizimo中圆锥离原点的距离
-        double ConeDistance = 2.8;
         /// <summary>
         /// 主页引用
         /// </summary>
@@ -68,46 +62,21 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private VectorWindow currentWindow = null;
 
-        /// <summary>
-        /// 当前视图模型
-        /// </summary>
-        private Viewport3D ArmorStandViewer = null;
-        private ModelVisual3D ModelGroup = null;
         private TextStyleEditor textStyleEditor = null;
 
-        /// <summary>
-        /// ArmorStand的所有NBT项
-        /// </summary>
-        private List<string> ArmorStandNBTList = [];
-
-        /// <summary>
-        /// 超出三轴合一按钮范围
-        /// </summary>
-        private bool OutOfThreeAxis = false;
-        /// <summary>
-        /// 当前三轴合一按钮位置
-        /// </summary>
-        private Point CurrentButtonCenter;
         /// <summary>
         /// 布尔型NBT链表
         /// </summary>
         List<string> BoolTypeNBT = [];
         /// <summary>
-        /// 禁止移除或改变总值
+        /// 盔甲架的全部 NBT 声明，构造时读一次，切版本只做过滤
         /// </summary>
-        private int CannotTakeOrReplceSum;
+        ImmutableArray<NbtFieldDescriptor> armorStandNbtFields = ImmutableArray<NbtFieldDescriptor>.Empty;
+
         /// <summary>
-        /// 禁止添加或改变总值
+        /// 声明读不出来时的原因，原样显示在 NBT 页顶部
         /// </summary>
-        private int CannotPlaceOrReplaceSum;
-        /// <summary>
-        /// 禁止添加总值
-        /// </summary>
-        private int CannotPlaceSum;
-        /// <summary>
-        /// 布尔NBT集合
-        /// </summary>
-        StackPanel NBTList = null;
+        private string nbtDeclarationError = "";
 
         private readonly IContainerProvider container;
         /// <summary>
@@ -115,57 +84,8 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         TagRichTextBox tagRichTextBox = null;
 
-        private Uri stoneUri = new(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Image\smooth_stone.png");
-        private Uri stoneSideUri = new(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Image\stoneSide.png");
-        public BitmapImage axisRed = new(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Image\axisRed.png"));
-        public BitmapImage axisGreen = new(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Image\axisGreen.png"));
-        public BitmapImage axisBlue = new(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Image\axisBlue.png"));
-        public BitmapImage axisGray = new(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Image\axisGray.png"));
-
         //版本切换锁,防止属性之间无休止更新
         private bool permission_switch_lock = false;
-
-        #region 所有3D视图对象
-        public PerspectiveCamera MainCamera = new();
-        public PerspectiveCamera GizimoCamera = new();
-        public Viewport3D SceneGizmo = new();
-        public GeometryModel3D HeadModel = null;
-        public GeometryModel3D LeftLegModel = null;
-        public GeometryModel3D RightLegModel = null;
-        public GeometryModel3D TopModel = null;
-        public GeometryModel3D BottomModel = null;
-        public GeometryModel3D LeftModel = null;
-        public GeometryModel3D RightModel = null;
-
-        private double lastMousePosX = 0.0;
-
-        private double lastMousePosY = 0.0;
-
-        private double deltaMoveX;
-
-        private double deltaMoveY;
-        #endregion
-
-        /// <summary>
-        /// 记录上一次的鼠标位置
-        /// </summary>
-        private Point LastCursorPosition;
-
-        #region 控制右侧预览视图的双向旋转
-        private double horizontalAngleDelta = 0;
-        private double verticalAngleDelta = 0;
-        #endregion
-
-        #region 三轴合一数据更新载体
-        TextBlock XAxis = new();
-        TextBlock YAxis = new();
-        TextBlock ZAxis = new();
-
-        //用于自增和自减
-        float XAxisValue = 0f;
-        float YAxisValue = 0f;
-        float ZAxisValue = 0f;
-        #endregion
 
         #endregion
 
@@ -175,18 +95,6 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         [ObservableProperty]
         public string title = "盔甲架生成器";
-
-        /// <summary>
-        /// 预览文本
-        /// </summary>
-        [ObservableProperty]
-        public string previewModeText = "预览";
-
-        /// <summary>
-        /// 预览功能菜单可见性
-        /// </summary>
-        [ObservableProperty]
-        private Visibility previewMenuVisibility = Visibility.Visible;
 
         /// <summary>
         /// 显示结果
@@ -212,6 +120,12 @@ namespace CBHK.ViewModel.Generator
         [ObservableProperty]
         private float rotationX = 0f;
 
+        /// <summary>
+        /// 当前版本号。版本下拉的搜索过滤可能把选中项顶成 null（过滤恢复后控件会放回去），
+        /// 这期间按列表首项（默认最新版本）兜底，别让 F5 或换版本回调静默失效。
+        /// </summary>
+        private string SelectedVersionText => SelectedVersion?.Text ?? VersionSource[0].Text;
+
         #region 是否拥有副手权限
         private Visibility haveOffHandPermission = Visibility.Visible;
         public Visibility HaveOffHandPermission
@@ -223,7 +137,7 @@ namespace CBHK.ViewModel.Generator
                 if (!permission_switch_lock)
                 {
                     permission_switch_lock = !permission_switch_lock;
-                    UseMainHandPermission = SelectedVersion.Text == "1.9.0" ? Visibility.Collapsed : Visibility.Visible;
+                    UseMainHandPermission = SelectedVersionText == "1.9.0" ? Visibility.Collapsed : Visibility.Visible;
                     permission_switch_lock = false;
                 }
             }
@@ -241,92 +155,52 @@ namespace CBHK.ViewModel.Generator
                 if (!permission_switch_lock)
                 {
                     permission_switch_lock = !permission_switch_lock;
-                    HaveOffHandPermission = SelectedVersion.Text == "1.8.0" ? Visibility.Collapsed : Visibility.Visible;
+                    HaveOffHandPermission = SelectedVersionText == "1.8.0" ? Visibility.Collapsed : Visibility.Visible;
                     permission_switch_lock = false;
                 }
             }
         }
         #endregion
 
-        #region 为盔甲架和坐标轴映射纹理
-        [ObservableProperty]
-        public BitmapImage armImage = null;
-        /// <summary>
-        /// 木头纹理
-        /// </summary>
-        [ObservableProperty]
-        public BitmapImage woodenImage = new(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Image\oak_planks.png"));
-        [ObservableProperty]
-        public BitmapImage horizontalImage = new(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Image\HorizontalPlanks.png"));
-        [ObservableProperty]
-        public BitmapImage stone = new(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Image\smooth_stone.png"));
-        [ObservableProperty]
-        public BitmapImage stoneSide = new(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Image\stoneSide.png"));
-        #endregion
-
         #region 名称可见性
         [ObservableProperty]
         private bool customNameVisible = false;
-        private string CustomNameVisibleString
-        {
-            get => CustomNameVisible ? "CustomNameVisible:1b," : "";
-        }
         #endregion
 
-        #region BoolNBTList
-        private string BoolNBTList
-        {
-            get
-            {
-                string result = "";
-                foreach (string item in BoolTypeNBT)
-                {
-                    result += item + ":1b,";
-                }
-                return result;
-            }
-        }
-        #endregion
+        #region 权限位掩码
+        // 三个和都由十八个开关算出来，不再累加：累加式 setter 一旦被重复调用（回填、绑定重放）
+        // 就会多记一次或少减一次，而算出来的值永远与复选框一致。位值与 DisabledSlotsMask 逐位对应。
+        /// <summary>禁止"放入或更换"，低组。</summary>
+        private int CannotPlaceOrReplaceSum =>
+            (CannotPlaceOrReplaceMainHand ? (int)DisabledSlotsMask.AddOrChangeMainHand : 0)
+            | (CannotPlaceOrReplaceBoots ? (int)DisabledSlotsMask.AddOrChangeFeet : 0)
+            | (CannotPlaceOrReplaceLegs ? (int)DisabledSlotsMask.AddOrChangeLegs : 0)
+            | (CannotPlaceOrReplaceBody ? (int)DisabledSlotsMask.AddOrChangeChest : 0)
+            | (CannotPlaceOrReplaceHead ? (int)DisabledSlotsMask.AddOrChangeHead : 0)
+            | (CannotPlaceOrReplaceOffHand ? (int)DisabledSlotsMask.AddOrChangeOffHand : 0);
 
-        #region DisabledValue
-        private string DisabledValue
-        {
-            get
-            {
-                string result = CannotPlaceSum + CannotTakeOrReplceSum + CannotPlaceOrReplaceSum + "";
-                return int.Parse(result) > 0 ? "DisabledSlots:" + result + "," : "";
-            }
-        }
-        #endregion
+        /// <summary>禁止"取出或更换"，中组。</summary>
+        private int CannotTakeOrReplceSum =>
+            (CannotTakeOrReplaceMainHand ? (int)DisabledSlotsMask.RemoveOrChangeMainHand : 0)
+            | (CannotTakeOrReplaceBoots ? (int)DisabledSlotsMask.RemoveOrChangeFeet : 0)
+            | (CannotTakeOrReplaceLegs ? (int)DisabledSlotsMask.RemoveOrChangeLegs : 0)
+            | (CannotTakeOrReplaceBody ? (int)DisabledSlotsMask.RemoveOrChangeChest : 0)
+            | (CannotTakeOrReplaceHead ? (int)DisabledSlotsMask.RemoveOrChangeHead : 0)
+            | (CannotTakeOrReplaceOffHand ? (int)DisabledSlotsMask.RemoveOrChangeOffHand : 0);
 
-        #region PoseString
-        private string PoseString
-        {
-            get
-            {
-                string result = "";
-                bool haveValue = HeadXValue || HeadYValue || HeadZValue || BodyXValue || BodyYValue || BodyZValue || LArmXValue || LArmYValue || LArmZValue || RArmXValue || RArmYValue || RArmZValue || LLegXValue || LLegYValue || LLegZValue || RLegXValue || RLegYValue || RLegZValue;
-
-                result = haveValue ? (HeadXValue || HeadYValue || HeadZValue ? "Head:[" + HeadX + "f," + HeadY + "f," + HeadZ + "f]," : "") + (BodyXValue || BodyYValue || BodyZValue ? "Body:[" + BodyX + "f," + BodyY + "f," + BodyZ + "f]," : "")
-                      + (LArmXValue || LArmYValue || LArmZValue ? "LeftArm:[" + LArmX + "f," + LArmY + "f," + LArmZ + "f]," : "")
-                      + (RArmXValue || RArmYValue || RArmZValue ? "RightArm:[" + RArmX + "f," + RArmY + "f," + RArmZ + "f]," : "")
-                      + (LLegXValue || LLegYValue || LLegZValue ? "LeftLeg:[" + LLegX + "f," + LLegY + "f," + LLegZ + "f]," : "")
-                      + (RLegXValue || RLegYValue || RLegZValue ? "RightLeg:[" + RLegX + "f," + RLegY + "f," + RLegZ + "f]," : "") : "";
-
-                result = result.ToString() != "" ? "Pose:{" + result.TrimEnd(',') + "}" : "";
-                return result.ToString();
-            }
-        }
-        #endregion
-
-        #region 摄像机初始坐标和朝向
-        double initHorizontalAngle = 0;
-        double initVerticalAngle = 0;
+        /// <summary>禁止"放入"，高组。</summary>
+        private int CannotPlaceSum =>
+            (CannotPlaceMainHand ? (int)DisabledSlotsMask.AddMainHand : 0)
+            | (CannotPlaceBoots ? (int)DisabledSlotsMask.AddFeet : 0)
+            | (CannotPlaceLegs ? (int)DisabledSlotsMask.AddLegs : 0)
+            | (CannotPlaceBody ? (int)DisabledSlotsMask.AddChest : 0)
+            | (CannotPlaceHead ? (int)DisabledSlotsMask.AddHead : 0)
+            | (CannotPlaceOffHand ? (int)DisabledSlotsMask.AddOffHand : 0);
         #endregion
 
         #region 重置按钮属性
 
-        #region 是否可以重置所有动作
+        #region 是否可以重置所有姿态
         private bool canResetAllPose;
         public bool CanResetAllPose
         {
@@ -340,12 +214,12 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         /// <summary>
-        /// 重置所有动作的按钮前景
+        /// 重置所有姿态的按钮前景
         /// </summary>
         [ObservableProperty]
         private Brush resetAllPoseButtonForeground;
 
-        #region 是否可以重置头部动作
+        #region 是否可以重置头部姿态
         private bool canResetHeadPose;
         public bool CanResetHeadPose
         {
@@ -359,12 +233,12 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         /// <summary>
-        /// 重置头部动作的按钮前景
+        /// 重置头部姿态的按钮前景
         /// </summary>
         [ObservableProperty]
         private Brush resetHeadPoseButtonForeground;
 
-        #region 是否可以重置身体动作
+        #region 是否可以重置身体姿态
         private bool canResetBodyPose;
         public bool CanResetBodyPose
         {
@@ -377,12 +251,12 @@ namespace CBHK.ViewModel.Generator
         }
         #endregion
 
-        #region 重置身体动作的按钮前景
+        #region 重置身体姿态的按钮前景
         [ObservableProperty]
         private Brush resetBodyPoseButtonForeground;
         #endregion
 
-        #region 是否可以重置左臂动作
+        #region 是否可以重置左臂姿态
         private bool canResetLeftArmPose;
         public bool CanResetLeftArmPose
         {
@@ -396,12 +270,12 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         /// <summary>
-        /// 重置左臂动作的按钮前景
+        /// 重置左臂姿态的按钮前景
         /// </summary>
         [ObservableProperty]
         private Brush resetLeftArmPoseButtonForeground;
 
-        #region 是否可以重置右臂动作
+        #region 是否可以重置右臂姿态
         private bool canResetRightArmPose;
         public bool CanResetRightArmPose
         {
@@ -415,12 +289,12 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         /// <summary>
-        /// 重置右臂动作的按钮前景
+        /// 重置右臂姿态的按钮前景
         /// </summary>
         [ObservableProperty]
         private Brush resetRightArmPoseButtonForeground;
 
-        #region 是否可以重置左腿动作
+        #region 是否可以重置左腿姿态
         private bool canResetLeftLegPose;
         public bool CanResetLeftLegPose
         {
@@ -434,12 +308,12 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         /// <summary>
-        /// 重置左臂动作的按钮前景
+        /// 重置左臂姿态的按钮前景
         /// </summary>
         [ObservableProperty]
         private Brush resetLeftLegPoseButtonForeground;
 
-        #region 是否可以重置右腿动作
+        #region 是否可以重置右腿姿态
         private bool canResetRightLegPose;
         public bool CanResetRightLegPose
         {
@@ -453,320 +327,70 @@ namespace CBHK.ViewModel.Generator
         #endregion
         
         /// <summary>
-        /// 重置右臂动作的按钮前景
+        /// 重置右臂姿态的按钮前景
         /// </summary>
         [ObservableProperty]
         private Brush resetRightLegPoseButtonForeground;
         #endregion
 
-        #region 头部XYZ
-        private bool HeadXValue;
-        private float headX = 0f;
-        public float HeadX
-        {
-            get => headX;
-            set
-            {
-                SetProperty(ref headX, value);
-                HeadXValue = HeadX != 0f ? true : false;
-            }
-        }
-
-        private bool HeadYValue;
-        private float headY = 0f;
-        public float HeadY
-        {
-            get => headY;
-            set
-            {
-                SetProperty(ref headY, value);
-                HeadYValue = HeadY != 0f ? true : false;
-            }
-        }
-
-        private bool HeadZValue;
-        private float headZ = 0f;
-        public float HeadZ
-        {
-            get => headZ;
-            set
-            {
-                SetProperty(ref headZ, value);
-                HeadZValue = HeadZ != 0f ? true : false;
-            }
-        }
-        #endregion
-
-        #region 身体XYZ
-        private bool BodyXValue;
-        private float bodyX = 0f;
-        public float BodyX
-        {
-            get => bodyX;
-            set
-            {
-                SetProperty(ref bodyX, value);
-                BodyXValue = BodyX != 0f ? true : false;
-            }
-        }
-
-        private bool BodyYValue;
-        private float bodyY = 0f;
-        public float BodyY
-        {
-            get => bodyY;
-            set
-            {
-                SetProperty(ref bodyY, value);
-                BodyYValue = BodyY != 0f ? true : false;
-            }
-        }
-
-        private bool BodyZValue;
-        private float bodyZ = 0f;
-        public float BodyZ
-        {
-            get => bodyZ;
-            set
-            {
-                SetProperty(ref bodyZ, value);
-                BodyZValue = BodyZ != 0f ? true : false;
-            }
-        }
-        #endregion
-
-        #region 左臂XYZ
-        private bool LArmXValue;
-        private float larmX = 0f;
-        public float LArmX
-        {
-            get => larmX;
-            set
-            {
-                SetProperty(ref larmX, value);
-                LArmXValue = LArmX != 0f;
-            }
-        }
-
-        private bool LArmYValue;
-        private float larmY = 0f;
-        public float LArmY
-        {
-            get => larmY;
-            set
-            {
-                SetProperty(ref larmY, value);
-                LArmYValue = LArmY != 0f ? true : false;
-            }
-        }
-
-        private bool LArmZValue;
-        private float larmZ = 0f;
-        public float LArmZ
-        {
-            get => larmZ;
-            set
-            {
-                SetProperty(ref larmZ, value);
-                LArmZValue = LArmZ != 0f ? true : false;
-            }
-        }
-        #endregion
-
-        #region 右臂XYZ
-        private bool RArmXValue;
-        private float rarmX = 0f;
-        public float RArmX
-        {
-            get => rarmX;
-            set
-            {
-                SetProperty(ref rarmX, value);
-                RArmXValue = RArmX != 0f ? true : false;
-            }
-        }
-
-        private bool RArmYValue;
-        private float rarmY = 0f;
-        public float RArmY
-        {
-            get => rarmY;
-            set
-            {
-                SetProperty(ref rarmY, value);
-                RArmYValue = RArmY != 0f ? true : false;
-            }
-        }
-
-        private bool RArmZValue;
-        private float rarmZ = 0f;
-        public float RArmZ
-        {
-            get => rarmZ;
-            set
-            {
-                SetProperty(ref rarmZ, value);
-                RArmZValue = RArmZ != 0f ? true : false;
-            }
-        }
-        #endregion
-
-        #region 左腿XYZ
-        private bool LLegXValue;
-        private float llegX = 0f;
-        public float LLegX
-        {
-            get => llegX;
-            set
-            {
-                SetProperty(ref llegX, value);
-                LLegXValue = LLegX != 0f ? true : false;
-            }
-        }
-
-        private bool LLegYValue;
-        private float llegY = 0f;
-        public float LLegY
-        {
-            get => llegY;
-            set
-            {
-                SetProperty(ref llegY, value);
-                LLegYValue = LLegY != 0f ? true : false;
-            }
-        }
-
-        private bool LLegZValue;
-        private float llegZ = 0f;
-        public float LLegZ
-        {
-            get => llegZ;
-            set
-            {
-                SetProperty(ref llegZ, value);
-                LLegZValue = LLegZ != 0f ? true : false;
-            }
-        }
-        #endregion
-
-        #region 右腿XYZ
-        private bool RLegXValue;
-        private float rlegX = 0f;
-        public float RLegX
-        {
-            get => rlegX;
-            set
-            {
-                SetProperty(ref rlegX, value);
-                RLegXValue = RLegX != 0f ? true : false;
-            }
-        }
-
-        private bool RLegYValue;
-        private float rlegY = 0f;
-        public float RLegY
-        {
-            get => rlegY;
-            set
-            {
-                SetProperty(ref rlegY, value);
-                RLegYValue = RLegY != 0f ? true : false;
-            }
-        }
-
-        private bool RLegZValue;
-        private float rlegZ = 0f;
-        public float RLegZ
-        {
-            get => rlegZ;
-            set
-            {
-                SetProperty(ref rlegZ, value);
-                RLegZValue = RLegZ != 0f ? true : false;
-            }
-        }
-        #endregion
+        /// <summary>姿态编辑：十八根轴属性与 PreviewPose 的唯一归属。界面滑块、视口拖拽、撤销回填都从这里过。</summary>
+        public ArmorStandPoseEditor PoseEditor { get; } = new();
 
         #region 装备
 
-        #region 合并装备数据
-        private string EquipmentList
-        {
-            get
-            {
-                string result;
-                string ArmorItems = (HeadItem.Length + BodyItem.Length + LegItem.Length + FeetItem.Length) > 0 ? "ArmorItems:[" + (HeadItem + "," + BodyItem + "," + LegItem + "," + FeetItem).Trim(',') + "]," : "";
-                string HandItems = (LeftHandItem.Length + RightHandItem.Length) > 0 ? "HandItems:[" + (LeftHandItem + "," + RightHandItem).Trim(',') + "]," : "";
-                result = ArmorItems + HandItems;
-                return result;
-            }
-        }
+        /// <summary>
+        /// 六个槽位的唯一真相。界面行、纹饰页、命令写出都从这一份派生——
+        /// 以前是"六个字符串字段 + 一个拼接属性"，两处各说各话，整条 give 命令还会被当成物品塞进去。
+        /// </summary>
+        private EquipmentState equipment = EquipmentState.Empty;
+
+        /// <summary>
+        /// 六个槽位各自的纹饰。与装备分两份存：换同槽位的装备保留已选纹饰，
+        /// 撤销与重做也只回填纹饰，不必把装备一起拖进来。
+        /// </summary>
+        private TrimState trimState = TrimState.Empty;
+
+        /// <summary>装备页的行。顺序固定：头、胸、腿、脚、主手、副手。</summary>
+        public ObservableCollection<EquipmentSlotRow> EquipmentSlots { get; } = [];
+
+        /// <summary>纹饰页正在编辑的槽位。</summary>
+        [ObservableProperty]
+        private EquipmentSlotRow selectedEquipmentSlot;
+
+        /// <summary>装备页顶部的一句状态：放了什么、或者物品生成器给的文本为什么用不了。</summary>
+        [ObservableProperty]
+        private string equipmentNote = "";
+
+        /// <summary>纹饰花纹候选（trim_pattern 注册表）。</summary>
+        public ObservableCollection<VectorTextComboBoxItem> TrimPatterns { get; } = [];
+
+        /// <summary>纹饰材质候选（trim_material 注册表）。</summary>
+        public ObservableCollection<VectorTextComboBoxItem> TrimMaterials { get; } = [];
+
+        [ObservableProperty]
+        private VectorTextComboBoxItem selectedTrimPattern;
+
+        [ObservableProperty]
+        private VectorTextComboBoxItem selectedTrimMaterial;
+
+        /// <summary>纹饰页的一句状态：当前纹饰、为什么不能编辑。</summary>
+        [ObservableProperty]
+        private string trimNote = "";
+
+        /// <summary>纹饰编辑器可见性：版本支持纹饰，且选中的是吃纹饰的盔甲槽位。</summary>
+        [ObservableProperty]
+        private Visibility trimEditorVisibility = Visibility.Collapsed;
+
+        /// <summary>版本太早、根本没有纹饰时的说明。</summary>
+        [ObservableProperty]
+        private Visibility trimUnavailableVisibility = Visibility.Collapsed;
+
+        /// <summary>合成后的纹饰预览图（物品图标 + 着色遮罩）。</summary>
+        [ObservableProperty]
+        private ImageSource trimPreview;
+
         #endregion
 
-        /// <summary>
-        /// Head
-        /// </summary>
-        [ObservableProperty]
-        private string headItem = "";
-
-        /// <summary>
-        /// Body
-        /// </summary>
-        [ObservableProperty]
-        private string bodyItem = "";
-
-        /// <summary>
-        /// LeftHand
-        /// </summary>
-        [ObservableProperty]
-        private string leftHandItem = "";
-
-        /// <summary>
-        /// RightHand
-        /// </summary>
-        [ObservableProperty]
-        private string rightHandItem = "";
-
-        /// <summary>
-        /// Legs
-        /// </summary>
-        [ObservableProperty]
-        private string legItem = "";
-
-        /// <summary>
-        /// Boots
-        /// </summary>
-        [ObservableProperty]
-        private string feetItem = "";
-
-        #endregion
-
-        #region 控制注视旋转的旋转角度
-        [ObservableProperty]
-        private double horizontalAngle = 0;
-        [ObservableProperty]
-        private double verticalAngle = 0;
-        #endregion
-
-        #region 各部位装备图像源
-        [ObservableProperty]
-        private ImageSource leftHandItemImage;
-
-        [ObservableProperty]
-        private ImageSource rightHandItemImage;
-
-        [ObservableProperty]
-        private ImageSource headItemImage = new BitmapImage(new Uri("/CBHK;component/Resource/Data/Image/Helmet.png", UriKind.RelativeOrAbsolute));
-
-        [ObservableProperty]
-        private ImageSource chestItemImage = new BitmapImage(new Uri("/CBHK;component/Resource/Data/Image/Chestplate.png", UriKind.RelativeOrAbsolute));
-
-        [ObservableProperty]
-        private ImageSource legItemImage = new BitmapImage(new Uri("/CBHK;component/Resource/Data/Image/Leggings.png", UriKind.RelativeOrAbsolute));
-
-        [ObservableProperty]
-        private ImageSource feetItemImage = new BitmapImage(new Uri("/CBHK;component/Resource/Data/Image/Boots.png", UriKind.RelativeOrAbsolute));
-        #endregion
 
         #region 禁止移除或改变头部、身体、手部、腿部、脚部装备
         private bool cannotTakeOrReplaceHead;
@@ -776,7 +400,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotTakeOrReplaceHead, value);
-                CannotTakeOrReplceSum += cannotTakeOrReplaceHead ? 4096 : -4096;
             }
         }
 
@@ -787,7 +410,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotTakeOrReplaceBody, value);
-                CannotTakeOrReplceSum += cannotTakeOrReplaceBody ? 2048 : -2048;
             }
         }
 
@@ -798,7 +420,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotTakeOrReplaceMainhand, value);
-                CannotTakeOrReplceSum += cannotTakeOrReplaceMainhand ? 256 : -256;
             }
         }
 
@@ -809,7 +430,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotTakeOrReplaceOffHand, value);
-                CannotTakeOrReplceSum += HaveOffHandPermission == Visibility.Visible && cannotTakeOrReplaceOffHand ? 8192 : -8192;
             }
         }
 
@@ -820,7 +440,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotTakeOrReplaceLegs, value);
-                CannotTakeOrReplceSum += cannotTakeOrReplaceLegs ? 1024 : -1024;
             }
         }
 
@@ -831,7 +450,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotTakeOrReplaceBoots, value);
-                CannotTakeOrReplceSum += cannotTakeOrReplaceBoots ? 512 : -512;
             }
         }
         #endregion
@@ -844,7 +462,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceOrReplacehead, value);
-                CannotPlaceOrReplaceSum += cannotPlaceOrReplacehead ? 16 : -16;
             }
         }
 
@@ -855,7 +472,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceOrReplacebody, value);
-                CannotPlaceOrReplaceSum += cannotPlaceOrReplacebody ? 8 : -8;
             }
         }
 
@@ -866,7 +482,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceOrReplaceMainHand, value);
-                CannotPlaceOrReplaceSum += cannotPlaceOrReplaceMainHand ? 1 : -1;
             }
         }
 
@@ -877,7 +492,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceOrReplaceOffHand, value);
-                CannotPlaceOrReplaceSum += HaveOffHandPermission == Visibility.Visible && cannotPlaceOrReplaceOffHand ? 32 : -32;
             }
         }
 
@@ -888,7 +502,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceOrReplaceLegs, value);
-                CannotPlaceOrReplaceSum += cannotPlaceOrReplaceLegs ? 4 : -4;
             }
         }
 
@@ -899,7 +512,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceOrReplaceBoots, value);
-                CannotPlaceOrReplaceSum += cannotPlaceOrReplaceBoots ? 2 : -2;
             }
         }
         #endregion
@@ -912,7 +524,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceHead, value);
-                CannotPlaceSum += cannotPlaceHead ? 1048576 : -1048576;
             }
         }
 
@@ -923,7 +534,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceBody, value);
-                CannotPlaceSum += cannotPlaceBody ? 524288 : -524288;
             }
         }
 
@@ -934,7 +544,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceMainHand, value);
-                CannotPlaceSum += cannotPlaceMainHand ? 65536 : -65536;
             }
         }
 
@@ -945,7 +554,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceOffHand, value);
-                CannotPlaceSum += HaveOffHandPermission == Visibility.Visible && cannotPlaceOffHand ? 2097152 : -2097152;
             }
         }
 
@@ -956,7 +564,6 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceLegs, value);
-                CannotPlaceSum += cannotPlaceLegs ? 262144 : -262144;
             }
         }
 
@@ -967,20 +574,14 @@ namespace CBHK.ViewModel.Generator
             set
             {
                 SetProperty(ref cannotPlaceBoots, value);
-                CannotPlaceSum += cannotPlaceBoots ? 131072 : -131072;
             }
         }
         #endregion
 
         #region 版本数据源
         [ObservableProperty]
-        public ObservableCollection<VectorTextComboBoxItem> versionSource = [
-            new VectorTextComboBoxItem() { Text = "1.20.2"},
-            new VectorTextComboBoxItem() { Text = "1.13.0"},
-            new VectorTextComboBoxItem() { Text = "1.12.0"},
-            new VectorTextComboBoxItem() { Text = "1.9.0"},
-            new VectorTextComboBoxItem() { Text = "1.8.0"}
-            ];
+        public ObservableCollection<VectorTextComboBoxItem> versionSource =
+            CreateVersionSource(GameVersionList.Fallback);
         #endregion
 
         #region 已选择的版本
@@ -994,149 +595,50 @@ namespace CBHK.ViewModel.Generator
         #region Method
         public Resource Resource { get; }
 
+        public ImageSource LanternLightIcon { get; }
+        public ImageSource CandleLightIcon { get; }
+        public ImageSource TorchLightIcon { get; }
+        public ImageSource FireplaceLightIcon { get; }
+
         public ArmorStandViewModel(IContainerProvider container,MainView mainView, Resource resource)
         {
             Resource = resource;
-            //连接三个轴的上下文
-            XAxis.DataContext = this;
-            YAxis.DataContext = this;
-            ZAxis.DataContext = this;
-
+            LanternLightIcon = LoadImageSetIcon(Resource.ImageSetDirectoryPath + "lantern.png");
+            CandleLightIcon = LoadImageSetIcon(Resource.ImageSetDirectoryPath + "red_candle.png");
+            TorchLightIcon = LoadImageSetIcon(Resource.ImageSetDirectoryPath + "torch.png");
+            FireplaceLightIcon = LoadImageSetIcon(Resource.ImageSetDirectoryPath + "campfire.png");
             this.container = container;
             home = mainView;
 
             ResetAllPoseButtonForeground = ResetHeadPoseButtonForeground = ResetLeftArmPoseButtonForeground = ResetRightArmPoseButtonForeground = ResetBodyPoseButtonForeground = ResetLeftLegPoseButtonForeground = ResetRightLegPoseButtonForeground = Brushes.White;
+
+            // 版本清单与进度、维度这些 mcdoc 页面同源；NBT 字段再按选中的版本过滤。
+            // 撤销栈的变动统一从这一个出口刷新按钮可用性，界面上不另存一份。
+            editHistory.Changed += (_, _) => RefreshHistoryState();
+            PoseEditor.PropertyChanged += OnPoseEditorPropertyChanged;
+
+            LoadVersionSource();
+            LoadNbtDeclaration();
+            RebuildEquipmentSlots();
         }
 
-        private DependencyObject GetHitObject(Point mousePosition, Viewport3D visual3D)
+        private static ImageSource LoadImageSetIcon(string path)
         {
-            // 获取鼠标点击的东东视口坐标
-            PointHitTestParameters hitParams = new(mousePosition);
-            HitTestResult hitResult = VisualTreeHelper.HitTest(visual3D, mousePosition);
-
-            if (hitResult is not null && hitResult.VisualHit is not null)
+            if (!File.Exists(path)) return null;
+            try
             {
-                return hitResult.VisualHit;
+                BitmapImage image = new();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.UriSource = new Uri(path, UriKind.Absolute);
+                image.EndInit();
+                image.Freeze();
+                return image;
             }
-            return null;
-        }
-
-        /// <summary>
-        /// 移动摄像机与模型之间的相对距离
-        /// </summary>
-        /// <param name="d"></param>
-        public void Move(double d)
-        {
-            double scale = 0.05;
-            Vector3D lookDirection = MainCamera.LookDirection;
-            Point3D position = MainCamera.Position;
-            lookDirection.Normalize();
-            position += scale * lookDirection * d;
-            MainCamera.Position = position;
-        }
-
-        /// <summary>
-        /// 旋转模型
-        /// </summary>
-        /// <param name="center">旋转中心点</param>
-        /// <param name="model">旋转对象</param>
-        /// <param name="seconds">旋转持续时间</param>
-        /// <param name="axis">旋转轴</param>
-        /// <param name="X">x轴旋转角度</param>
-        /// <param name="Y">y轴旋转角度</param>
-        /// <param name="Z">z轴旋转角度</param>
-        public void TurnModel(Point3D center, GeometryModel3D model, double seconds, bool axis, float X, float Y, float Z)
-        {
-            Vector3D vector5 = new(0.0, 1.0, 0.0);
-            Vector3D vector4 = new(1.0, 0.0, 0.0);
-            Vector3D vector3 = new(0.0, 0.0, 1.0);
-            AxisAngleRotation3D rotation5 = new(vector5, 0.0);
-            AxisAngleRotation3D rotation4 = new(vector4, 0.0);
-            AxisAngleRotation3D rotation3 = new(vector3, 0.0);
-            RotateTransform3D rotateTransform5 = new(rotation5, center);
-            RotateTransform3D rotateTransform4 = new(rotation4, center);
-            RotateTransform3D rotateTransform3 = new(rotation3, center);
-            Transform3DGroup transformGroup = new();
-            transformGroup.Children.Add(rotateTransform5);
-            transformGroup.Children.Add(rotateTransform4);
-            transformGroup.Children.Add(rotateTransform3);
-            model.Transform = transformGroup;
-            if (axis)
+            catch (Exception)
             {
-                DoubleAnimation doubleAnimation5 = new(double.Parse(Y.ToString()), double.Parse(Y.ToString()), DurationTS(seconds))
-                {
-                    BeginTime = DurationTS(0.0)
-                };
-                rotation5.BeginAnimation(AxisAngleRotation3D.AngleProperty, doubleAnimation5);
-                DoubleAnimation doubleAnimation4 = new(double.Parse(X.ToString()), double.Parse(X.ToString()), DurationTS(seconds))
-                {
-                    BeginTime = DurationTS(0.0)
-                };
-                rotation4.BeginAnimation(AxisAngleRotation3D.AngleProperty, doubleAnimation4);
-                DoubleAnimation doubleAnimation3 = new(double.Parse(Z.ToString()), double.Parse(Z.ToString()), DurationTS(seconds))
-                {
-                    BeginTime = DurationTS(0.0)
-                };
-                rotation3.BeginAnimation(AxisAngleRotation3D.AngleProperty, doubleAnimation3);
+                return null;
             }
-        }
-
-        private int DurationM(double seconds)
-        {
-            return (int)(seconds * 1000.0);
-        }
-
-        public TimeSpan DurationTS(double seconds)
-        {
-            return new TimeSpan(0, 0, 0, 0, DurationM(seconds));
-        }
-
-        public void WatchMode()
-        {
-            initHorizontalAngle = initVerticalAngle = 0;
-            ArmorStandViewer.Cursor = Cursors.Arrow;
-            ResetCameraState();
-        }
-
-        public void FreeMode()
-        {
-            initHorizontalAngle = initVerticalAngle = 0;
-            ArmorStandViewer.Cursor = Cursors.Arrow;
-            ResetCameraState();
-        }
-
-        public void ThirdPersonMode()
-        {
-            initHorizontalAngle = initVerticalAngle = 0;
-            ArmorStandViewer.Cursor = Cursors.Arrow;
-            ResetCameraState();
-        }
-
-        public void OverTheShoulder()
-        {
-            initHorizontalAngle = initVerticalAngle = 0;
-            ArmorStandViewer.Cursor = Cursors.Arrow;
-            ResetCameraState();
-        }
-
-        /// <summary>
-        /// 获取摄像机视线朝向
-        /// </summary>
-        /// <param name="pitch"></param>
-        /// <param name="yaw"></param>
-        /// <returns></returns>
-        private Vector3D GetLookDirection(double pitch, double yaw)
-        {
-            // 将角度转换为弧度
-            double pitchRadians = pitch * (Math.PI / 180.0);
-            double yawRadians = yaw * (Math.PI / 180.0);
-
-            // 计算朝向向量
-            double x = Math.Cos(pitchRadians) * Math.Cos(yawRadians);
-            double y = Math.Sin(pitchRadians);
-            double z = Math.Cos(pitchRadians) * Math.Sin(yawRadians);
-
-            return new Vector3D(x, y, z);
         }
 
         public StringBuilder Create()
@@ -1152,165 +654,745 @@ namespace CBHK.ViewModel.Generator
         {
         }
 
-        /// <summary>   
-        /// 设置鼠标的坐标   
-        /// </summary>   
-        /// <param name="x">横坐标</param>   
-        /// <param name="y">纵坐标</param>   
-        [DllImport("User32")]
-        public extern static void SetCursorPos(int x, int y);
+        #region 装备与纹饰
+        /// <summary>槽位 → 界面标题。顺序就是 ArmorItems / HandItems 的书写顺序，只在 EquipmentSlots 里定义一份。</summary>
+        private static readonly (EquipmentSlot Slot, string Title)[] SlotTitles = BuildSlotTitles();
 
-        #endregion
-
-        #region Event
-        public void ArmorStandView_Loaded(object sender,RoutedEventArgs e)
+        private static (EquipmentSlot Slot, string Title)[] BuildSlotTitles()
         {
-            currentWindow = sender as VectorWindow;
-            messagePopup = new(currentWindow);
+            ImmutableArray<EquipmentSlot> order = CBHK.Model.Generator.ArmorStand.EquipmentSlots.CanonicalOrder;
+            (EquipmentSlot Slot, string Title)[] titles = new (EquipmentSlot, string)[order.Length];
+            for (int i = 0; i < order.Length; i++)
+            {
+                titles[i] = (order[i], CBHK.Model.Generator.ArmorStand.EquipmentSlots.TitleOf(order[i]));
+            }
+            return titles;
+        }
+
+        /// <summary>当前版本该用哪种纹饰写法。界面与命令写出共用这一条判断。</summary>
+        private TrimSyntax CurrentTrimSyntax => ArmorStandOutputProfile.TrimSyntaxFor(SelectedVersionText);
+
+        /// <summary>纹饰物品遮罩的目录（部署目录下，由 csproj 拷过去）。</summary>
+        private static string TrimMaskDirectory =>
+            System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resource", "Common", "Image", "Trims", "items");
+
+        private static string TitleOf(EquipmentSlot slot)
+        {
+            foreach ((EquipmentSlot each, string title) in SlotTitles)
+            {
+                if (each == slot) return title;
+            }
+            return slot.ToString();
         }
 
         /// <summary>
-        /// 载入并创建SceneGizmo
+        /// 按状态重建六行。图标走纹饰合成：有纹饰就叠遮罩，没有或读不到图就退回本体图标，
+        /// 连本体图标都没有就只留文字——界面不因为缺一张图而空掉。
         /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void Gizimo_Loaded(object sender, RoutedEventArgs e)
+        private void RebuildEquipmentSlots()
         {
-            SceneGizmo = sender as Viewport3D;
-            GizimoCamera = SceneGizmo.Camera as PerspectiveCamera;
+            EquipmentSlot previous = SelectedEquipmentSlot?.Slot ?? EquipmentSlot.Head;
+            TrimSyntax syntax = CurrentTrimSyntax;
 
-            #region z正半轴
-            MeshBuilder ZAxisPositiveBuilder = new MeshBuilder(false, false);
-            ZAxisPositiveBuilder.AddCone(new Point3D(0, 0, 0), new Vector3D(0, 1, 0), ConeBaseRadius, 0, ConeHeight, true, true, 32);
-            MeshGeometry3D ZAxisPositiveMesh = ZAxisPositiveBuilder.ToMesh();
-            Transform3DGroup ZAxisPositiveTransform3DGroup = new();
-            TranslateTransform3D ZAxisPositiveTranslateTransform3D = new(0, 0, ConeDistance);
-            RotateTransform3D ZAxisPositiveRotateTransform3D = new(new AxisAngleRotation3D(new Vector3D(-1, 0, 0), 90));
-            ZAxisPositiveTransform3DGroup.Children.Add(ZAxisPositiveRotateTransform3D);
-            ZAxisPositiveTransform3DGroup.Children.Add(ZAxisPositiveTranslateTransform3D);
-            GeometryModel3D ZAxisPositiveModel = new()
+            RebuildTrimOptions();
+            EquipmentSlots.Clear();
+            foreach ((EquipmentSlot slot, string title) in SlotTitles)
             {
-                Geometry = ZAxisPositiveMesh,
-                Material = new DiffuseMaterial(Brushes.Green),
-                Transform = ZAxisPositiveTransform3DGroup,
-            };
-            ModelVisual3D ZAxisPositiveVisual = new()
-            {
-                Content = ZAxisPositiveModel
-            };
-            ZAxisPositiveVisual.SetValue(UIElement.UidProperty, "ZAxisPositiveVisual");
-            SceneGizmo.Children.Add(ZAxisPositiveVisual);
-            #endregion
-            #region z负半轴
-            MeshBuilder ZAxisNegativeBuilder = new(false, false);
-            ZAxisNegativeBuilder.AddCone(new Point3D(0, 0, 0), new Vector3D(0, 1, 0), ConeBaseRadius, 0, ConeHeight, true, true, 32);
-            MeshGeometry3D ZAxisNegativeMesh = ZAxisNegativeBuilder.ToMesh();
-            Transform3DGroup ZAxisNegativeTransform3DGroup = new();
-            TranslateTransform3D ZAxisNegativeTranslateTransform3D = new(0, 0, -ConeDistance);
-            RotateTransform3D ZAxisNegativeRotateTransform3D = new(new AxisAngleRotation3D(new Vector3D(1, 0, 0), 90));
-            ZAxisNegativeTransform3DGroup.Children.Add(ZAxisNegativeRotateTransform3D);
-            ZAxisNegativeTransform3DGroup.Children.Add(ZAxisNegativeTranslateTransform3D);
-            GeometryModel3D ZAxisNegativeModel = new()
-            {
-                Geometry = ZAxisNegativeMesh,
-                Material = new DiffuseMaterial(Brushes.LightGray),
-                Transform = ZAxisNegativeTransform3DGroup
-            };
-            ModelVisual3D ZAxisNegativeVisual = new()
-            {
-                Content = ZAxisNegativeModel
-            };
-            ZAxisNegativeVisual.SetValue(UIElement.UidProperty, "ZAxisNegativeVisual");
-            SceneGizmo.Children.Add(ZAxisNegativeVisual);
-            #endregion
+                ItemStack item = equipment.Get(slot);
+                // 当前版本表达不了纹饰时只藏起来：状态里留着，切回支持的版本还在。
+                ArmorTrim trim = item is null || syntax == TrimSyntax.None ? null : trimState.Get(slot);
 
-            #region y正半轴
-            MeshBuilder YAxisPositiveBuilder = new(false, false);
-            YAxisPositiveBuilder.AddCone(new Point3D(0, 0, 0), new Vector3D(0, 1, 0), ConeBaseRadius, 0, ConeHeight, true, true, 32);
-            MeshGeometry3D YAxisPositiveMesh = YAxisPositiveBuilder.ToMesh();
-            Transform3DGroup YAxisPositiveTransform3DGroup = new();
-            TranslateTransform3D YAxisPositiveTranslateTransform3D = new(0, ConeDistance, 0);
-            RotateTransform3D YAxisPositiveRotateTransform3D = new(new AxisAngleRotation3D(new Vector3D(1, 0, 0), 180));
-            YAxisPositiveTransform3DGroup.Children.Add(YAxisPositiveRotateTransform3D);
-            YAxisPositiveTransform3DGroup.Children.Add(YAxisPositiveTranslateTransform3D);
-            GeometryModel3D YAxisPositiveModel = new()
-            {
-                Geometry = YAxisPositiveMesh,
-                Material = new DiffuseMaterial(Brushes.Blue),
-                Transform = YAxisPositiveTransform3DGroup
-            };
-            ModelVisual3D YAxisPositiveVisual = new()
-            {
-                Content = YAxisPositiveModel
-            };
-            YAxisPositiveVisual.SetValue(UIElement.UidProperty, "YAxisPositiveVisual");
-            SceneGizmo.Children.Add(YAxisPositiveVisual);
-            #endregion
-            #region y负半轴
-            MeshBuilder YAxisNegativeBuilder = new(false, false);
-            YAxisNegativeBuilder.AddCone(new Point3D(0, 0, 0), new Vector3D(0, 1, 0), ConeBaseRadius, 0, ConeHeight, true, true, 32);
-            MeshGeometry3D YAxisNegativeMesh = YAxisNegativeBuilder.ToMesh();
-            Transform3DGroup YAxisNegativeTransform3DGroup = new();
-            TranslateTransform3D YAxisNegativeTranslateTransform3D = new(0, -ConeDistance, 0);
-            YAxisNegativeTransform3DGroup.Children.Add(YAxisNegativeTranslateTransform3D);
-            GeometryModel3D YAxisNegativeModel = new()
-            {
-                Geometry = YAxisNegativeMesh,
-                Material = new DiffuseMaterial(Brushes.LightGray),
-                Transform = YAxisNegativeTransform3DGroup
-            };
-            ModelVisual3D YAxisNegativeVisual = new()
-            {
-                Content = YAxisNegativeModel
-            };
-            YAxisNegativeVisual.SetValue(UIElement.UidProperty, "YAxisNegativeVisual");
-            SceneGizmo.Children.Add(YAxisNegativeVisual);
-            #endregion
+                EquipmentSlots.Add(new EquipmentSlotRow(slot, title, item, trim,
+                    BuildSlotIcon(slot, item, trim, syntax)));
+            }
 
-            #region x正半轴
-            MeshBuilder XAxisPositiveBuilder = new(false, false);
-            XAxisPositiveBuilder.AddCone(new Point3D(0, 0, 0), new Vector3D(0, 1, 0), ConeBaseRadius, 0, ConeHeight, true, true, 32);
-            MeshGeometry3D XAxisPositiveMesh = XAxisPositiveBuilder.ToMesh();
-            Transform3DGroup XAxisPositiveTransform3DGroup = new();
-            TranslateTransform3D XAxisPositiveTranslateTransform3D = new(ConeDistance, 0, 0);
-            RotateTransform3D XAxisPositiveRotateTransform3D = new(new AxisAngleRotation3D(new Vector3D(0, 0, 1), 90));
-            XAxisPositiveTransform3DGroup.Children.Add(XAxisPositiveRotateTransform3D);
-            XAxisPositiveTransform3DGroup.Children.Add(XAxisPositiveTranslateTransform3D);
-            GeometryModel3D XAxisPositiveModel = new()
+            SelectedEquipmentSlot = FindRow(previous) ?? (EquipmentSlots.Count > 0 ? EquipmentSlots[0] : null);
+            RefreshTrimEditor();
+            RefreshArmorPreview();
+        }
+
+        private EquipmentSlotRow FindRow(EquipmentSlot slot)
+        {
+            foreach (EquipmentSlotRow row in EquipmentSlots)
             {
-                Geometry = XAxisPositiveMesh,
-                Material = new DiffuseMaterial(Brushes.Red),
-                Transform = XAxisPositiveTransform3DGroup
-            };
-            ModelVisual3D XAxisPositiveVisual = new()
+                if (row.Slot == slot) return row;
+            }
+            return null;
+        }
+
+        /// <summary>槽位图标：物品本体图标 + 纹饰遮罩。装备本体图标缺失时返回 null，界面显示占位。</summary>
+        private ImageSource BuildSlotIcon(EquipmentSlot slot, ItemStack item, ArmorTrim trim, TrimSyntax syntax)
+        {
+            if (item is null) return null;
+
+            string iconPath = ItemIconPathOf(item);
+            string maskFile = TrimIconComposer.MaskFileNameOf(slot);
+            if (trim is null || syntax == TrimSyntax.None || maskFile is null)
             {
-                Content = XAxisPositiveModel
-            };
-            XAxisPositiveVisual.SetValue(UIElement.UidProperty, "XAxisPositiveVisual");
-            SceneGizmo.Children.Add(XAxisPositiveVisual);
-            #endregion
-            #region x负半轴
-            MeshBuilder XAxisNegativeBuilder = new(false, false);
-            XAxisNegativeBuilder.AddCone(new Point3D(0, 0, 0), new Vector3D(0, 1, 0), ConeBaseRadius, 0, ConeHeight, true, true, 32);
-            MeshGeometry3D XAxisNegativeMesh = XAxisNegativeBuilder.ToMesh();
-            Transform3DGroup XAxisNegativeTransform3DGroup = new();
-            TranslateTransform3D XAxisNegativeTranslateTransform3D = new(-ConeDistance, 0, 0);
-            RotateTransform3D XAxisNegativeRotateTransform3D = new(new AxisAngleRotation3D(new Vector3D(0, 0, 1), -90));
-            XAxisNegativeTransform3DGroup.Children.Add(XAxisNegativeRotateTransform3D);
-            XAxisNegativeTransform3DGroup.Children.Add(XAxisNegativeTranslateTransform3D);
-            GeometryModel3D XAxisNegativeModel = new()
+                return iconPath is null ? null : LoadImage(iconPath);
+            }
+
+            return TrimIconComposer.Render(iconPath,
+                       System.IO.Path.Combine(TrimMaskDirectory, maskFile),
+                       TrimIconComposer.TintOf(trim.Material))
+                   ?? (iconPath is null ? null : LoadImage(iconPath));
+        }
+
+        /// <summary>物品本体图标的路径（ImageSet 下的 16×16 图）；没有这张图就返回 null。</summary>
+        private string ItemIconPathOf(ItemStack item)
+        {
+            if (item is null || string.IsNullOrEmpty(item.ItemId)) return null;
+
+            string id = item.ItemId;
+            int colon = id.IndexOf(':');
+            if (colon >= 0) id = id[(colon + 1)..];
+
+            string path = Resource.ImageSetDirectoryPath + id + ".png";
+            return File.Exists(path) ? path : null;
+        }
+
+        /// <summary>读一张本地图。OnLoad + Freeze：不锁文件，跨线程可显示。</summary>
+        private static ImageSource LoadImage(string path)
+        {
+            try
             {
-                Geometry = XAxisNegativeMesh,
-                Material = new DiffuseMaterial(Brushes.LightGray),
-                Transform = XAxisNegativeTransform3DGroup
-            };
-            ModelVisual3D XAxisNegativeVisual = new()
+                BitmapImage image = new();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.UriSource = new Uri(path, UriKind.Absolute);
+                image.EndInit();
+                image.Freeze();
+                return image;
+            }
+            catch (Exception)
             {
-                Content = XAxisNegativeModel
+                return null;
+            }
+        }
+
+        /// <summary>纹饰候选跟着版本走：注册表里没有这个版本的数据时，下拉是空的而不是旧的。</summary>
+        private void RebuildTrimOptions()
+        {
+            RegistryDataService registryData = container.Resolve<RegistryDataService>();
+            string version = SelectedVersionText;
+
+            FillOptions(TrimPatterns, registryData.GetIds("trim_pattern", version));
+            FillOptions(TrimMaterials, registryData.GetIds("trim_material", version));
+
+            SelectedTrimPattern = FindOption(TrimPatterns, SelectedTrimPattern?.Text)
+                ?? (TrimPatterns.Count > 0 ? TrimPatterns[0] : null);
+            SelectedTrimMaterial = FindOption(TrimMaterials, SelectedTrimMaterial?.Text)
+                ?? (TrimMaterials.Count > 0 ? TrimMaterials[0] : null);
+        }
+
+        private static void FillOptions(ObservableCollection<VectorTextComboBoxItem> options, IReadOnlyList<string> ids)
+        {
+            options.Clear();
+            if (ids is null) return;
+
+            foreach (string id in ids)
+            {
+                options.Add(new VectorTextComboBoxItem { ItemID = id, Text = id });
+            }
+        }
+
+        private static VectorTextComboBoxItem FindOption(ObservableCollection<VectorTextComboBoxItem> options, string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+
+            foreach (VectorTextComboBoxItem option in options)
+            {
+                if (option.Text == text) return option;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 纹饰页当前能做什么。三种情形分开说：版本太早、槽位不吃纹饰、槽位还空着——
+        /// 一律折叠编辑器，并在顶部说明为什么，而不是给一个点了没反应的界面。
+        /// </summary>
+        private void RefreshTrimEditor()
+        {
+            if (CurrentTrimSyntax == TrimSyntax.None)
+            {
+                TrimEditorVisibility = Visibility.Collapsed;
+                TrimUnavailableVisibility = Visibility.Visible;
+                TrimPreview = null;
+                TrimNote = "1.20 之前没有盔甲纹饰，这个版本只能写装备本体";
+                return;
+            }
+
+            TrimUnavailableVisibility = Visibility.Collapsed;
+            EquipmentSlotRow row = SelectedEquipmentSlot;
+            if (row is null)
+            {
+                TrimEditorVisibility = Visibility.Collapsed;
+                TrimPreview = null;
+                TrimNote = "先选一个槽位";
+                return;
+            }
+            if (!row.HasItem)
+            {
+                TrimEditorVisibility = Visibility.Collapsed;
+                TrimPreview = null;
+                TrimNote = row.Title + " 还空着，先到装备页放一件装备";
+                return;
+            }
+            if (!TrimIconComposer.SupportsTrim(row.Slot))
+            {
+                TrimEditorVisibility = Visibility.Collapsed;
+                TrimPreview = null;
+                TrimNote = row.Title + " 不吃纹饰：只有头盔、胸甲、护腿、靴子可以";
+                return;
+            }
+
+            TrimEditorVisibility = Visibility.Visible;
+            if (row.Trim is not null)
+            {
+                SelectedTrimPattern = FindOption(TrimPatterns, row.Trim.Pattern) ?? SelectedTrimPattern;
+                SelectedTrimMaterial = FindOption(TrimMaterials, row.Trim.Material) ?? SelectedTrimMaterial;
+            }
+
+            TrimPreview = TrimIconComposer.Render(ItemIconPathOf(row.Item),
+                System.IO.Path.Combine(TrimMaskDirectory, TrimIconComposer.MaskFileNameOf(row.Slot)),
+                TrimIconComposer.TintOf(SelectedTrimMaterial?.Text ?? row.Trim?.Material), 4);
+            TrimNote = row.Trim is null ? "这个槽位还没有纹饰" : "当前纹饰：" + row.Trim.Text;
+        }
+
+        /// <summary>
+        /// 换掉一个槽位（传 null 即清空），然后重建界面。所有写入都走这里。
+        /// <para>
+        /// 物品自带纹饰文本时读宽收进 <see cref="trimState"/>，随后把物品上的纹饰文本抹掉：
+        /// 纹饰只认状态这一份真相。换同槽位的装备而新物品没带纹饰时，已选纹饰保留；
+        /// 清空槽位则连纹饰一起清掉。
+        /// </para>
+        /// </summary>
+        private void SetSlotItem(EquipmentSlot slot, ItemStack item)
+        {
+            if (item is null)
+            {
+                equipment = equipment.Without(slot);
+                trimState = trimState.Without(slot);
+            }
+            else
+            {
+                if (ArmorTrimCodec.TryGetAny(item, out ArmorTrim carried))
+                {
+                    trimState = trimState.With(slot, carried);
+                }
+                equipment = equipment.With(slot, ArmorTrimCodec.Remove(item));
+            }
+            RebuildEquipmentSlots();
+            RecordState();
+        }
+
+        [RelayCommand]
+        /// <summary>选中某个槽位，纹饰页跟着换。</summary>
+        private void SelectEquipmentSlot(EquipmentSlotRow row)
+        {
+            if (row is not null) SelectedEquipmentSlot = row;
+        }
+
+        [RelayCommand]
+        /// <summary>清空某个槽位。</summary>
+        private void ClearEquipmentSlot(EquipmentSlotRow row)
+        {
+            if (row is null || !row.HasItem) return;
+
+            SetSlotItem(row.Slot, null);
+            EquipmentNote = TitleOf(row.Slot) + " 已清空";
+        }
+
+        [RelayCommand]
+        /// <summary>给当前槽位定一个纹饰。只改状态里的纹饰，不碰物品本体；算一步，可撤销。</summary>
+        private void ApplyTrim()
+        {
+            EquipmentSlotRow row = SelectedEquipmentSlot;
+            if (row?.Item is null) return;
+
+            ArmorTrim trim = new(SelectedTrimPattern?.Text, SelectedTrimMaterial?.Text);
+            if (!trim.IsComplete)
+            {
+                TrimNote = "花纹与材质都要选";
+                return;
+            }
+
+            trimState = trimState.With(row.Slot, trim);
+            RebuildEquipmentSlots();
+            RecordState();
+        }
+
+        [RelayCommand]
+        /// <summary>抹掉当前槽位的纹饰。同样算一步，可撤销。</summary>
+        private void RemoveTrim()
+        {
+            EquipmentSlotRow row = SelectedEquipmentSlot;
+            if (row?.Item is null || trimState.Get(row.Slot) is null) return;
+
+            trimState = trimState.Without(row.Slot);
+            RebuildEquipmentSlots();
+            RecordState();
+        }
+
+        partial void OnSelectedEquipmentSlotChanged(EquipmentSlotRow value) => RefreshTrimEditor();
+        #endregion
+
+        #region 版本清单
+        /// <summary>
+        /// 版本清单与进度、维度这些 mcdoc 页面同源：注册表目录 <c>Resource\Registries\*.json</c>
+        /// 的文件名即版本键，新的放前面，第一项就是默认版本。注册表一份都没读到时退回兜底清单，
+        /// 不能让下拉是空的。
+        /// </summary>
+        private void LoadVersionSource()
+        {
+            RegistryDataService registryData = container.Resolve<RegistryDataService>();
+            VersionSource = CreateVersionSource(GameVersionList.From(registryData.Versions));
+        }
+
+        /// <summary>版本名 → 下拉项。ItemID 一并填上，与告示牌页同一口径。</summary>
+        private static ObservableCollection<VectorTextComboBoxItem> CreateVersionSource(
+            ImmutableArray<string> versions)
+        {
+            ObservableCollection<VectorTextComboBoxItem> result = [];
+            foreach (string version in versions)
+            {
+                result.Add(new VectorTextComboBoxItem { ItemID = version, Text = version });
+            }
+            return result;
+        }
+        #endregion
+
+        #region NBT 声明
+        /// <summary>NBT 页的字段行。版本一换就整份重建，行内不缓存版本判断结果。</summary>
+        public ObservableCollection<NbtFieldItem> NbtFields { get; } = [];
+
+        private string nbtDeclarationNote = "";
+        /// <summary>
+        /// NBT 页顶部的说明：只在读不到声明、或当前版本没有可勾字段时出现；正常有字段时不显示来源/数量。
+        /// </summary>
+        public string NbtDeclarationNote
+        {
+            get => nbtDeclarationNote;
+            private set
+            {
+                SetProperty(ref nbtDeclarationNote, value);
+                OnPropertyChanged(nameof(NbtDeclarationNoteVisibility));
+            }
+        }
+
+        public Visibility NbtDeclarationNoteVisibility =>
+            string.IsNullOrEmpty(nbtDeclarationNote) ? Visibility.Collapsed : Visibility.Visible;
+
+        /// <summary>
+        /// 读一次盔甲架的 NBT 声明。读失败不抛：原因留在 <see cref="NbtDeclarationNote"/> 上，
+        /// 页面其余部分照常工作——缺语料是部署问题，不该让整页打不开。
+        /// </summary>
+        private void LoadNbtDeclaration()
+        {
+            if (ArmorStandNbtDeclaration.TryLoad(
+                    AppDomain.CurrentDomain.BaseDirectory,
+                    Resource.MCDocumentLeadingPath,
+                    out ImmutableArray<NbtFieldDescriptor> fields,
+                    out string error))
+            {
+                armorStandNbtFields = fields;
+                nbtDeclarationError = "";
+            }
+            else
+            {
+                armorStandNbtFields = ImmutableArray<NbtFieldDescriptor>.Empty;
+                nbtDeclarationError = error;
+            }
+
+            RebuildNbtFields();
+        }
+
+        /// <summary>
+        /// 按当前版本重建字段行。字段存不存在由声明里的 since/until 决定，界面不做二次判断。
+        /// <para>
+        /// 勾选初值取自 <see cref="BoolTypeNBT"/> 而不是"一眼看上去没勾"：切版本重建之后，
+        /// 已经勾上的字段仍然勾着，命令里有什么界面上就有什么。
+        /// </para>
+        /// </summary>
+        private void RebuildNbtFields()
+        {
+            string version = SelectedVersionText;
+
+            // 读不到声明时不做补齐：这时页面顶上已经写着原因，不该再摆两个来源不明的开关。
+            ImmutableArray<NbtFieldDescriptor> declared = armorStandNbtFields.IsDefaultOrEmpty
+                ? armorStandNbtFields
+                : ArmorStandNbtDeclaration.CompleteWithGeneratorFlags(armorStandNbtFields, EntityFlags.Names);
+
+            NbtFields.Clear();
+            foreach (NbtFieldDescriptor field in declared)
+            {
+                if (!field.IsAvailableAt(version)) continue;
+                // 继承链上的字段（血量、速度、药水效果……）不是盔甲架自己的，本页只留盔甲架自有字段与生成器那 11 个开关。
+                if (!field.IsOwn && !EntityFlags.CanWrite(field.Name)) continue;
+                // 控制部位交互的权限位由「姿态」页的开关维护，本页不列这一条。
+                if (field.Name == "DisabledSlots") continue;
+                // 本页只留复选框：Pose、equipment 这类由专用界面维护的字段没有可勾的东西，也不列。
+                if (!field.CanToggle) continue;
+
+                string hint = DescribeFor(field.Name);
+
+                NbtFields.Add(new NbtFieldItem(
+                    field,
+                    BoolTypeNBT.Contains(field.Name),
+                    hint,
+                    OnNbtFieldChecked));
+            }
+
+            if (!string.IsNullOrEmpty(nbtDeclarationError))
+            {
+                NbtDeclarationNote = nbtDeclarationError;
+            }
+            else if (NbtFields.Count == 0)
+            {
+                NbtDeclarationNote = "版本 " + version + " 下没有可显示的 NBT 字段";
+            }
+            else
+            {
+                NbtDeclarationNote = "";
+            }
+
+            PreviewLog.Write("[NBT] 版本=" + version + " 字段数=" + NbtFields.Count + " 说明=" + NbtDeclarationNote);
+        }
+
+        /// <summary>
+        /// 版本一变就重建 NBT 页。挂在属性变更上而不是下拉的 SelectionChanged 事件上：
+        /// 绑定写入、代码赋值都能触发，不依赖某个控件有没有把事件发出来。
+        /// </summary>
+        partial void OnSelectedVersionChanged(VectorTextComboBoxItem value)
+        {
+            // 切版本是重建而不是编辑：这期间的属性变动一律不入栈，
+            // 否则撤销会把界面退回另一个版本的样子。
+            using (editHistory.Restoring())
+            {
+                RebuildNbtFields();
+                // 装备行也依赖版本：纹饰写法（标签 / 组件）和候选清单都跟着版本走。
+                RebuildEquipmentSlots();
+            }
+
+            // 架体图集也分版本：1.14 换木纹，1.18 换底盘石纹。
+            RefreshStandTexture();
+        }
+
+        /// <summary>勾选回写：布尔型 NBT 的唯一写入点，写出层仍从这份集合取值。</summary>
+        private void OnNbtFieldChecked(string name, bool isChecked)
+        {
+            if (isChecked)
+            {
+                if (!BoolTypeNBT.Contains(name)) BoolTypeNBT.Add(name);
+            }
+            else
+            {
+                BoolTypeNBT.Remove(name);
+            }
+
+            // 勾一次 = 一步。全选与反选在外面套了 Batch，所以那两条命令仍只算一步。
+            RecordState();
+            RefreshPreviewFlags();
+        }
+
+        /// <summary>NBT 页只留复选框，字段名背后的含义放在悬停提示里说清。</summary>
+        private static string DescribeFor(string name)
+        {
+            return name switch
+            {
+                "Invisible" => "隐身：隐藏盔甲架，身上的装备照常渲染",
+                "Marker" => "碰撞箱标记：没有碰撞箱，不能被选中",
+                "NoBasePlate" => "不显示底盘",
+                "ShowArms" => "显示双臂（默认隐藏双臂，勾选后显示）",
+                "Small" => "小号盔甲架：架体和装备一起缩成小僵尸的尺寸（成人一半）",
+                "NoAI" => "禁用 AI：不会自己转身或移动",
+                "Silent" => "静音：不发出任何声音",
+                "Glowing" => "发光：盔甲架描边发白光",
+                "NoGravity" => "无重力：不会往下掉",
+                "Invulnerable" => "无敌：不受任何伤害",
+                "LeftHanded" => "左手持物：主手物品放到左手",
+                _ => "",
             };
-            XAxisNegativeVisual.SetValue(UIElement.UidProperty, "XAxisNegativeVisual");
-            SceneGizmo.Children.Add(XAxisNegativeVisual);
-            #endregion
+        }
+        #endregion
+
+        #region NBT 字段行
+        /// <summary>
+        /// NBT 页上的一行：字段名、类型与版本约束、维护入口提示，布尔字段带一个复选框。
+        /// <para>
+        /// 它只认识 <see cref="NbtFieldDescriptor"/>，不认识视图模型——勾选状态怎么落到命令里
+        /// 由构造时注入的回调决定，行本身不掺业务。
+        /// </para>
+        /// </summary>
+        public sealed class NbtFieldItem : ObservableObject
+        {
+            private readonly Action<string, bool> onCheckedChanged;
+            private bool isCheckedField;
+
+            public NbtFieldItem(NbtFieldDescriptor field, bool isChecked, string hint,
+                Action<string, bool> onCheckedChanged)
+            {
+                Field = field;
+                Hint = hint;
+                this.onCheckedChanged = onCheckedChanged;
+                isCheckedField = isChecked;
+            }
+
+            /// <summary>字段声明本体：需要类型文本或版本区间时直接问它。</summary>
+            public NbtFieldDescriptor Field { get; }
+
+            public string Name => Field.Name;
+
+            /// <summary>类型与版本约束合成的一行说明，跟语料逐字对得上。</summary>
+            public string TypeText => string.IsNullOrEmpty(Field.VersionText)
+                ? Field.TypeName
+                : Field.TypeName + " · " + Field.VersionText;
+
+            /// <summary>悬停提示里的中文解释；没有可说的内容时是空串。</summary>
+            public string Hint { get; }
+
+            /// <summary>悬停提示：一句中文解释，加上类型与版本约束；不可勾时补上原因。</summary>
+            public string ToolTipText
+            {
+                get
+                {
+                    string text = (string.IsNullOrEmpty(Hint) ? Name : Hint) + "\n" + TypeText;
+                    if (!IsWritable) text += "\n" + DisabledReason;
+                    return text;
+                }
+            }
+
+            /// <summary>
+            /// 布尔字段给复选框；名称那两行归页头，只列出来并指路。
+            /// 判定在描述符上：界面与门禁问的是同一个 <see cref="NbtFieldDescriptor.CanToggle"/>。
+            /// </summary>
+            public bool IsToggleable => Field.CanToggle;
+
+            public Visibility ToggleVisibility => IsToggleable ? Visibility.Visible : Visibility.Collapsed;
+
+            /// <summary>只读行要把字段名当作正文显示，布尔行由复选框自己带名字。</summary>
+            public Visibility ReadOnlyVisibility => IsToggleable ? Visibility.Collapsed : Visibility.Visible;
+
+            /// <summary>复选框能不能勾：写出层认得的名字才能勾，否则勾了命令也不会变。</summary>
+            public bool IsWritable => Field.IsWritable;
+
+            /// <summary>写不出的布尔字段给出的原因；能勾的行与只读行都是空串。</summary>
+            public string DisabledReason => IsToggleable && !IsWritable
+                ? "本生成器不写这个字段：勾选不会进入命令"
+                : "";
+
+            public Visibility DisabledReasonVisibility =>
+                string.IsNullOrEmpty(DisabledReason) ? Visibility.Collapsed : Visibility.Visible;
+
+            public Visibility HintVisibility => string.IsNullOrEmpty(Hint) ? Visibility.Collapsed : Visibility.Visible;
+
+            public bool IsChecked
+            {
+                get => isCheckedField;
+                set
+                {
+                    if (!SetProperty(ref isCheckedField, value)) return;
+                    if (IsWritable) onCheckedChanged?.Invoke(Name, value);
+                }
+            }
+        }
+        #endregion
+
+        #endregion
+
+        #region 撤销与重做
+        /// <summary>还能不能撤销。按钮可用性只读这一份，界面上不各算一次。</summary>
+        private bool canUndoEdit;
+        public bool CanUndoEdit
+        {
+            get => canUndoEdit;
+            private set => SetProperty(ref canUndoEdit, value);
+        }
+
+        /// <summary>还能不能重做。</summary>
+        private bool canRedoEdit;
+        public bool CanRedoEdit
+        {
+            get => canRedoEdit;
+            private set => SetProperty(ref canRedoEdit, value);
+        }
+
+        /// <summary>还能不能清空操作缓存：撤销栈、重做栈或尚未落地的编辑有一处就算。</summary>
+        public bool CanClearEditHistory => editHistory.CanUndo || editHistory.CanRedo || editHistory.HasPendingChange;
+
+        /// <summary>视口按下：这一整段拖拽算一步。控件只报按下与抬起，怎么记由这里说了算。</summary>
+        public void BeginPoseDrag()
+        {
+            editHistory.BeginDrag();
+            RefreshHistoryState();
+        }
+
+        /// <summary>视口抬起：先记下最后一帧，再收尾。拖了但值没变就什么都不压。</summary>
+        public void EndPoseDrag()
+        {
+            RecordState();
+            editHistory.EndDrag();
+            RefreshHistoryState();
+        }
+
+        [RelayCommand(CanExecute = nameof(CanUndoEdit))]
+        /// <summary>
+        /// 撤销一步。合并窗口里还没落地的那一步由栈自己先收尾：
+        /// 用户按下撤销，想撤掉的正是刚才那次编辑。
+        /// </summary>
+        private void UndoEdit()
+        {
+            if (!editHistory.Undo()) return;
+
+            ApplyHistoryState(editHistory.Current);
+        }
+
+        [RelayCommand(CanExecute = nameof(CanRedoEdit))]
+        /// <summary>重做一步。</summary>
+        private void RedoEdit()
+        {
+            if (!editHistory.Redo()) return;
+
+            ApplyHistoryState(editHistory.Current);
+        }
+
+        /// <summary>
+        /// Ctrl+Z 快捷键。文本框优先：焦点在文本输入框里时不碰盔甲架状态，让文本框自己撤销；
+        /// 焦点不在输入框里才等同于点一下「撤销」。
+        /// 按钮不走这里，免得点按钮时焦点还留在某个输入框里被误挡。
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanUndoEdit))]
+        private void UndoShortcut()
+        {
+            if (TextInputFocus.IsEditingCurrent) return;
+
+            UndoEdit();
+        }
+
+        /// <summary>Ctrl+Y 快捷键，规则同 <see cref="UndoShortcut"/>。</summary>
+        [RelayCommand(CanExecute = nameof(CanRedoEdit))]
+        private void RedoShortcut()
+        {
+            if (TextInputFocus.IsEditingCurrent) return;
+
+            RedoEdit();
+        }
+
+        /// <summary>
+        /// 清空操作缓存：撤销栈、重做栈与尚未落地的编辑一起丢掉，当前界面状态成为新的基线。
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanClearEditHistory))]
+        private void ClearEditHistory()
+        {
+            editHistory.Reset(BuildState());
+            ApplyHistoryState(editHistory.Current);
+            RefreshHistoryState();
+        }
+
+        /// <summary>离散编辑：一次调用一步。</summary>
+        private void RecordState()
+        {
+            if (editHistory.IsRestoring) return;
+
+            editHistory.Record(BuildState());
+            RefreshHistoryState();
+        }
+
+        /// <summary>连续编辑：同一个键在合并窗口内的连续改值算一步。键就是属性名。</summary>
+        private void RecordProperty(string key)
+        {
+            if (editHistory.IsRestoring) return;
+
+            editHistory.Record(BuildState(), key);
+            RefreshHistoryState();
+        }
+
+        private void RefreshHistoryState()
+        {
+            CanUndoEdit = editHistory.CanUndo;
+            CanRedoEdit = editHistory.CanRedo;
+            UndoEditCommand.NotifyCanExecuteChanged();
+            RedoEditCommand.NotifyCanExecuteChanged();
+            UndoShortcutCommand.NotifyCanExecuteChanged();
+            RedoShortcutCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(CanClearEditHistory));
+            ClearEditHistoryCommand.NotifyCanExecuteChanged();
+        }
+
+        /// <summary>
+        /// 把撤销/重做拿到的状态摊回界面。
+        /// <see cref="ArmorStandEditHistory.Restoring"/> 圈住的范围里属性变更不入栈，
+        /// 否则撤销自己会变成一步新的编辑，撤一次得按两下。
+        /// </summary>
+        private void ApplyHistoryState(ArmorStandState state)
+        {
+            using (editHistory.Restoring())
+            {
+                PoseEditor.Apply(state.Pose);
+                ApplyFlags(state.Flags);
+                ApplyDisabledSlots(state.Disabled);
+                // 装备与纹饰都进撤销：状态里的两份摊回字段，装备行、纹饰页与视口一起重建。
+                equipment = state.Equipment;
+                trimState = state.Trims;
+                RebuildEquipmentSlots();
+            }
+
+            RefreshHistoryState();
+        }
+
+        /// <summary>布尔开关摊回集合与 NBT 页复选框。两者是同一份值，只改一边就会出现"勾着但命令里没有"。</summary>
+        private void ApplyFlags(EntityFlags flags)
+        {
+            BoolTypeNBT.Clear();
+            foreach (string name in flags.Enabled()) BoolTypeNBT.Add(name);
+
+            foreach (NbtFieldItem item in NbtFields)
+            {
+                if (item.IsWritable) item.IsChecked = BoolTypeNBT.Contains(item.Name);
+            }
+
+            // 撤销/重做把开关摊回来之后，视口也要跟着回到当时的样子。
+            RefreshPreviewFlags();
+        }
+
+        /// <summary>位掩码摊回十八个开关。三个和是算出来的，所以只要把布尔值放对。</summary>
+        private void ApplyDisabledSlots(DisabledSlotsMask mask)
+        {
+            CannotPlaceOrReplaceMainHand = (mask & DisabledSlotsMask.AddOrChangeMainHand) != 0;
+            CannotPlaceOrReplaceBoots = (mask & DisabledSlotsMask.AddOrChangeFeet) != 0;
+            CannotPlaceOrReplaceLegs = (mask & DisabledSlotsMask.AddOrChangeLegs) != 0;
+            CannotPlaceOrReplaceBody = (mask & DisabledSlotsMask.AddOrChangeChest) != 0;
+            CannotPlaceOrReplaceHead = (mask & DisabledSlotsMask.AddOrChangeHead) != 0;
+            CannotPlaceOrReplaceOffHand = (mask & DisabledSlotsMask.AddOrChangeOffHand) != 0;
+
+            CannotTakeOrReplaceMainHand = (mask & DisabledSlotsMask.RemoveOrChangeMainHand) != 0;
+            CannotTakeOrReplaceBoots = (mask & DisabledSlotsMask.RemoveOrChangeFeet) != 0;
+            CannotTakeOrReplaceLegs = (mask & DisabledSlotsMask.RemoveOrChangeLegs) != 0;
+            CannotTakeOrReplaceBody = (mask & DisabledSlotsMask.RemoveOrChangeChest) != 0;
+            CannotTakeOrReplaceHead = (mask & DisabledSlotsMask.RemoveOrChangeHead) != 0;
+            CannotTakeOrReplaceOffHand = (mask & DisabledSlotsMask.RemoveOrChangeOffHand) != 0;
+
+            CannotPlaceMainHand = (mask & DisabledSlotsMask.AddMainHand) != 0;
+            CannotPlaceBoots = (mask & DisabledSlotsMask.AddFeet) != 0;
+            CannotPlaceLegs = (mask & DisabledSlotsMask.AddLegs) != 0;
+            CannotPlaceBody = (mask & DisabledSlotsMask.AddChest) != 0;
+            CannotPlaceHead = (mask & DisabledSlotsMask.AddHead) != 0;
+            CannotPlaceOffHand = (mask & DisabledSlotsMask.AddOffHand) != 0;
+        }
+        #endregion
+
+        #region Event
+        public async void ArmorStandView_Loaded(object sender,RoutedEventArgs e)
+        {
+            currentWindow = sender as VectorWindow;
+            messagePopup = new(currentWindow);
+            // 图集解码/混光/材质创建在后台进行，先载入盔甲架模型把窗口显示出来，完成后再把室内小景挂上。
+            EnsurePreviewStage();
+            LoadPreviewScene();
+            // 撤销栈必须先有一份基线：入栈时 Name/Tags 钉在基线上（装备与纹饰随状态一起进撤销），当前为空时 Covered 会空引用。
+            editHistory.Reset(BuildState());
+            RefreshHistoryState();
+            await ApplyPreviewStageAsync();
         }
 
         public void CustomNameBox_Loaded(object sender, RoutedEventArgs e)
@@ -1318,27 +1400,8 @@ namespace CBHK.ViewModel.Generator
             if(sender is TextStyleEditor editor)
             {
                 textStyleEditor = editor;
+                editor.Version = SelectedVersionText;
             }
-        }
-
-        /// <summary>
-        /// 切换运镜模式
-        /// </summary>
-        /// <param name="type"></param>
-        [RelayCommand]
-        public void UpdateCameraMovementType(ArmorStandCameraMovementType type)
-        {
-            armorStandCameraMovementType = type;
-            Action action = type switch
-            {
-                ArmorStandCameraMovementType.Watch => WatchMode,
-                ArmorStandCameraMovementType.Free => FreeMode,
-                ArmorStandCameraMovementType.ThirdPerson => ThirdPersonMode,
-                ArmorStandCameraMovementType.OverTheShoulder => OverTheShoulder,
-                _ => null
-            };
-            PreviewModeText = "预览-" + type.ToString();
-            action?.Invoke();
         }
 
         /// <summary>
@@ -1349,192 +1412,50 @@ namespace CBHK.ViewModel.Generator
         public void TagRichTextBox_Loaded(object sender, RoutedEventArgs e) => tagRichTextBox = sender as TagRichTextBox;
 
         /// <summary>
-        /// 载入基础NBT列表
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void NBTCheckboxList_Loaded(object sender, RoutedEventArgs e)
-        {
-            if (File.Exists(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Data\base_nbt.ini"))
-            {
-                ArmorStandNBTList = [.. File.ReadAllLines(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\ArmorStand\Data\base_nbt.ini", Encoding.UTF8)];
-            }
-            NBTList = sender as StackPanel;
-
-            if (ArmorStandNBTList.Count > 0)
-            {
-                foreach (string item in ArmorStandNBTList)
-                {
-                    VectorTextCheckBox textCheckBox = new()
-                    {
-                        Foreground = Brushes.White,
-                        Text = item,
-                        Margin = new Thickness(10, 0, 0, 10),
-                        FontSize = 15,
-                        HorizontalAlignment = HorizontalAlignment.Stretch,
-                        VerticalAlignment = VerticalAlignment.Center,
-                        Style = Application.Current.Resources["VectorTextCheckBoxStyle"] as Style
-                    };
-                    NBTList.Children.Add(textCheckBox);
-                    textCheckBox.Checked += NBTChecked;
-                    textCheckBox.Unchecked += NBTUnchecked;
-                    switch (item)
-                    {
-                        case "ShowArms":
-                            {
-                                textCheckBox.Checked += ShowArmsInModel;
-                                textCheckBox.Unchecked += HideArmsInModel;
-                                break;
-                            }
-                        case "NoBasePlate":
-                            {
-                                textCheckBox.Checked += NoBasePlateInModel;
-                                textCheckBox.Unchecked += HaveBasePlateInModel;
-                                break;
-                            }
-                    }
-                }
-            }
-        }
-
-        /// <summary>
         /// 版本更新事件
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
         public void Version_SelectionChanged(object sender, RoutedEventArgs e)
         {
-            textStyleEditor.Version = SelectedVersion.Text;
-        }
+            if (textStyleEditor is null) return;
 
-        [RelayCommand]
-        private void PreviewMenuVisibilitySwitcher()
-        {
-            if (PreviewMenuVisibility == Visibility.Visible)
-                PreviewMenuVisibility = Visibility.Collapsed;
-            else
-                PreviewMenuVisibility = Visibility.Visible;
-        }
-
-        /// <summary>
-        /// 检测点击了哪个Gizimo成员
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void Gizimo_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-        {
-            Point mousePos = e.GetPosition(sender as Viewport3D);
-            DependencyObject hitObject = GetHitObject(mousePos, sender as Viewport3D);
-            if (hitObject is ModelVisual3D modelVisual3D)
-            {
-                string uid = modelVisual3D.GetValue(UIElement.UidProperty) as string;
-            }
+            textStyleEditor.Version = SelectedVersionText;
         }
 
         [RelayCommand]
         /// <summary>
-        /// 重置摄像机状态
+        /// 给某个槽位换装备。
+        /// <para>
+        /// 物品生成器交出来的是一整条 give／summon 命令，这里只取物品本体（id、数量、物品数据）
+        /// 存进 <see cref="EquipmentState"/>；认不出就一件都不改，并在页顶说明。
+        /// 以前是把整条命令赋给槽位字段，写出时再拼进 ArmorItems——等于往 NBT 里塞了一张命令纸条。
+        /// </para>
         /// </summary>
-        private void ResetCameraState()
+        private void SetItem(EquipmentSlotRow row)
         {
-            HorizontalAngle = initHorizontalAngle;
-            VerticalAngle = initVerticalAngle;
-            lastMousePosX = lastMousePosY = deltaMoveX = deltaMoveY = horizontalAngleDelta = verticalAngleDelta = 0;
-            switch (armorStandCameraMovementType)
+            if (row is null) return;
+
+            ItemView item = new() { AsInternalTool = true };
+            if (item.ShowDialog() != true) return;
+
+            if (item.DataContext is not ItemViewModel itemContext
+                || itemContext.ItemPageList.Count == 0
+                || itemContext.ItemPageList[0].Content is not ItemPageView page
+                || page.DataContext is not ItemPageViewModel pageContext)
             {
-                case ArmorStandCameraMovementType.Watch:
-                    {
-                        MainCamera.LookDirection = new(-1, -1, -1);
-                        MainCamera.Position = new(0, 0, 0);
-                        break;
-                    }
-                //自由视角的重置和第三人称共用
-                case ArmorStandCameraMovementType.Free:
-                case ArmorStandCameraMovementType.ThirdPerson:
-                    {
-                        MainCamera.LookDirection = new(0, -0.4, 1);
-                        MainCamera.Position = new(-2.4, -1, -6);
-                        break;
-                    }
-                case ArmorStandCameraMovementType.OverTheShoulder:
-                    {
-                        IsLeftShoulder = !IsLeftShoulder;
-
-                        armorStandCameraOverTheShoulderType = IsLeftShoulder ? ArmorStandCameraOverTheShoulderType.Left : ArmorStandCameraOverTheShoulderType.Right;
-
-                        MainCamera.LookDirection = new(0, 0, 1);
-                        if (armorStandCameraOverTheShoulderType is ArmorStandCameraOverTheShoulderType.Left)
-                        {
-                            MainCamera.Position = new(-1.5, -1, -5.5);
-                        }
-                        else
-                        {
-                            MainCamera.Position = new(-3, -1, -5.5);
-                        }
-                        break;
-                    }
+                EquipmentNote = "物品生成器没有给出可用的页面，这次没有改动";
+                return;
             }
-        }
 
-        [RelayCommand]
-        /// <summary>
-        /// 设置盔甲架的装备
-        /// </summary>
-        private void SetItem(FrameworkElement element)
-        {
-            Button iconTextButtons = element as Button;
-            ItemView item = new();
-            ItemViewModel itemContext = item.DataContext as ItemViewModel;
-
-            #region 设置已生成的数据
-            string Result = "";
-            if (item.ShowDialog().Value)
+            if (!ItemStackTextParser.TryParse(pageContext.Result, out ItemStack stack))
             {
-                ItemPageViewModel pageContext = (itemContext.ItemPageList[0].Content as ItemPageView).DataContext as ItemPageViewModel;
-
-                #region 如果已有数据，则导入
-                #endregion
-
-                Result = pageContext.Result;
-                if (!ExternalCommandParser.TryGetItemNbt(Result, out string nbt, out _, out _) || nbt.Length == 0) return;
-                JObject data = JObject.Parse(nbt);
-                string itemID = data.SelectToken("oldID").ToString().Replace("minecraft:", "");
-                string filePath = Resource.ImageSetDirectoryPath + itemID + ".png";
-                switch (iconTextButtons.Uid)
-                {
-                    case "Head":
-                        if (File.Exists(filePath))
-                            HeadItemImage = new BitmapImage(new Uri(filePath, UriKind.Absolute));
-                        HeadItem = Result;
-                        break;
-                    case "Body":
-                        if (File.Exists(filePath))
-                            ChestItemImage = new BitmapImage(new Uri(filePath, UriKind.Absolute));
-                        BodyItem = Result;
-                        break;
-                    case "LeftHand":
-                        if (File.Exists(filePath))
-                            LeftHandItemImage = new BitmapImage(new Uri(filePath, UriKind.Absolute));
-                        LeftHandItem = Result;
-                        break;
-                    case "RightHand":
-                        if (File.Exists(filePath))
-                            RightHandItemImage = new BitmapImage(new Uri(filePath, UriKind.Absolute));
-                        RightHandItem = Result;
-                        break;
-                    case "Legs":
-                        if (File.Exists(filePath))
-                            LegItemImage = new BitmapImage(new Uri(filePath, UriKind.Absolute));
-                        LegItem = Result;
-                        break;
-                    case "Feet":
-                        if (File.Exists(filePath))
-                            FeetItemImage = new BitmapImage(new Uri(filePath, UriKind.Absolute));
-                        FeetItem = Result;
-                        break;
-                }
+                EquipmentNote = "物品生成器给的文本里找不到物品本体，这次没有改动";
+                return;
             }
-            #endregion
+
+            SetSlotItem(row.Slot, stack);
+            EquipmentNote = TitleOf(row.Slot) + " 换成了 " + stack.ItemId;
         }
 
         [RelayCommand]
@@ -1544,9 +1465,14 @@ namespace CBHK.ViewModel.Generator
         public void ReverseAllNBT()
         {
             isSelectedAll = false;
-            foreach (VectorTextCheckBox item in NBTList.Children)
+
+            // 一条命令 = 一步：反选一次改了十八个开关，历史里不该出现十八条。
+            using (editHistory.Batch())
             {
-                item.IsChecked = !item.IsChecked.Value;
+                foreach (NbtFieldItem item in NbtFields)
+                {
+                    if (item.IsWritable) item.IsChecked = !item.IsChecked;
+                }
             }
         }
 
@@ -1558,9 +1484,13 @@ namespace CBHK.ViewModel.Generator
         public void SelectAllNBT(FrameworkElement frameworkElement)
         {
             isSelectedAll = !isSelectedAll;
-            foreach (VectorTextCheckBox item in NBTList.Children)
+
+            using (editHistory.Batch())
             {
-                item.IsChecked = isSelectedAll;
+                foreach (NbtFieldItem item in NbtFields)
+                {
+                    if (item.IsWritable) item.IsChecked = isSelectedAll;
+                }
             }
         }
 
@@ -1570,32 +1500,13 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private async Task Run()
         {
-            StringBuilder Result;
-
             await tagRichTextBox.GetResult();
-            string CustomNameValue = textStyleEditor.GetCurrentItemJson();
-            bool isGreaterThan1_13 = VersionRangeChecker.IsGreaterThan(SelectedVersion.Text, "1.13.0") || SelectedVersion.Text == "1.13.0" || SelectedVersion.Text == "1.13";
-            if (CustomNameValue.Trim().Length > 0)
-            {
-                CustomName = "CustomName:" + (isGreaterThan1_13 ? "'[" : @"\\\\\\\""") + CustomNameValue + (isGreaterThan1_13 ? "]'" : @"\\\\\\\""") + ",";
-                CustomName = CustomName.Replace(@"\\n", "");
-            }
 
             #region 拼接指令数据
-
-            #region Animation
-            
-            #endregion
-
-            #region Result
-            string nbt = CustomName + BoolNBTList + EquipmentList + DisabledValue + CustomNameVisibleString + TagList + PoseString;
-            nbt = nbt.TrimEnd(',');
-            if (isGreaterThan1_13)
-                Result = new("summon armor_stand ~ ~ ~" + (nbt != "" ? " {" + nbt + "}" : ""));
-            else
-                Result = new(@"give @p minecraft:sign 1 0 {BlockEntityTag:{Text1:""{\""text\"":\""右击执行\"",\""clickEvent\"":{\""action\"":\""run_command\"",\""value\"":\""/setblock ~ ~ ~ minecraft:command_block 0 replace {Command:\\\""summon armor_stand ~ ~ ~ {" + nbt + @"}\\\""}\""}}""}}");
-            #endregion
-
+            // 字符串拼接到此为止：状态交给写出层，版本差异只剩"书写形态"这一个岔口。
+            ArmorStandState state = BuildState();
+            ArmorStandOutputProfile profile = ArmorStandOutputProfile.ForVersion(SelectedVersionText);
+            string Result = ArmorStandCommandWriter.Write(state, profile);
             #endregion
 
             #region 生成结果
@@ -1636,582 +1547,466 @@ namespace CBHK.ViewModel.Generator
 
         [RelayCommand]
         /// <summary>
-        /// 重置所有动作
+        /// 重置所有姿态
         /// </summary>
         private void ResetAllPose()
         {
-            if (CanResetAllPose)
+            if (!CanResetAllPose) return;
+
+            // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
+            using (editHistory.Batch())
             {
-                HeadX = HeadY = HeadZ = BodyX = BodyY = BodyZ = LArmX = LArmY = LArmZ = RArmX = RArmY = RArmZ = LLegX = LLegY = LLegZ = RLegX = RLegY = RLegZ = 0f;
+                PoseEditor.HeadX = PoseEditor.HeadY = PoseEditor.HeadZ = PoseEditor.BodyX = PoseEditor.BodyY = PoseEditor.BodyZ = PoseEditor.LArmX = PoseEditor.LArmY = PoseEditor.LArmZ = PoseEditor.RArmX = PoseEditor.RArmY = PoseEditor.RArmZ = PoseEditor.LLegX = PoseEditor.LLegY = PoseEditor.LLegZ = PoseEditor.RLegX = PoseEditor.RLegY = PoseEditor.RLegZ = 0f;
                 CanResetAllPose = false;
             }
         }
 
         [RelayCommand]
         /// <summary>
-        /// 重置头部动作
+        /// 重置头部姿态
         /// </summary>
         private void ResetHeadPose()
         {
-            if (CanResetHeadPose)
+            if (!CanResetHeadPose) return;
+
+            // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
+            using (editHistory.Batch())
             {
-                HeadX = HeadY = HeadZ = 0f;
+                PoseEditor.HeadX = PoseEditor.HeadY = PoseEditor.HeadZ = 0f;
                 CanResetHeadPose = false;
             }
         }
 
         [RelayCommand]
         /// <summary>
-        /// 重置身体动作
+        /// 重置身体姿态
         /// </summary>
         private void ResetBodyPose()
         {
-            if (CanResetBodyPose)
+            if (!CanResetBodyPose) return;
+
+            // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
+            using (editHistory.Batch())
             {
-                BodyX = BodyY = BodyZ = 0f;
+                PoseEditor.BodyX = PoseEditor.BodyY = PoseEditor.BodyZ = 0f;
                 CanResetBodyPose = false;
             }
         }
 
         [RelayCommand]
         /// <summary>
-        /// 重置左臂动作
+        /// 重置左臂姿态
         /// </summary>
         private void ResetLeftArmPose()
         {
-            if (CanResetLeftArmPose)
+            if (!CanResetLeftArmPose) return;
+
+            // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
+            using (editHistory.Batch())
             {
-                LArmX = LArmY = LArmZ = 0f;
+                PoseEditor.LArmX = PoseEditor.LArmY = PoseEditor.LArmZ = 0f;
                 CanResetLeftArmPose = false;
             }
         }
 
         [RelayCommand]
         /// <summary>
-        /// 重置右臂动作
+        /// 重置右臂姿态
         /// </summary>
         private void ResetRightArmPose()
         {
-            if (CanResetRightArmPose)
+            if (!CanResetRightArmPose) return;
+
+            // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
+            using (editHistory.Batch())
             {
-                RArmX = RArmY = RArmZ = 0f;
+                PoseEditor.RArmX = PoseEditor.RArmY = PoseEditor.RArmZ = 0f;
                 CanResetRightArmPose = false;
             }
         }
 
         [RelayCommand]
         /// <summary>
-        /// 重置左腿动作
+        /// 重置左腿姿态
         /// </summary>
         private void ResetLeftLegPose()
         {
-            if (CanResetLeftLegPose)
+            if (!CanResetLeftLegPose) return;
+
+            // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
+            using (editHistory.Batch())
             {
-                LLegX = LLegY = LLegZ = 0f;
+                PoseEditor.LLegX = PoseEditor.LLegY = PoseEditor.LLegZ = 0f;
                 CanResetLeftLegPose = false;
             }
         }
 
         [RelayCommand]
         /// <summary>
-        /// 重置右腿动作
+        /// 重置右腿姿态
         /// </summary>
         private void ResetRightLegPose()
         {
-            if (CanResetRightLegPose)
+            if (!CanResetRightLegPose) return;
+
+            // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
+            using (editHistory.Batch())
             {
-                RLegX = RLegY = RLegZ = 0f;
+                PoseEditor.RLegX = PoseEditor.RLegY = PoseEditor.RLegZ = 0f;
                 CanResetRightLegPose = false;
             }
         }
 
-        [RelayCommand]
+        #region 预览
+
         /// <summary>
-        /// 头部三轴合一
+        /// 预览用的模型场景。模型源由发布包携带（见 ADR-0002），仓库里只有一份占位夹具；
+        /// 拿不到就留一句提示，生成器的其他部分照常工作。
         /// </summary>
-        private void HeadThreeAxis(Button btn)
+        private ModelScene previewScene;
+        public ModelScene PreviewScene
         {
-            UsingThreeAxis = !UsingThreeAxis;
-            btn.Cursor = UsingThreeAxis ? Cursors.None : Cursors.Arrow;
-            if (UsingThreeAxis)
+            get => previewScene;
+            private set => SetProperty(ref previewScene, value);
+        }
+
+        private PreviewStage previewStage;
+
+        /// <summary>预览区底层的室内小景（只在载入预览时建一次；缺贴图时纯色回退并把提示并入场景提示）。</summary>
+        public PreviewStage PreviewStage
+        {
+            get => previewStage;
+            private set => SetProperty(ref previewStage, value);
+        }
+
+        /// <summary>小景的缺图提示；为空表示贴图齐全。每次写场景提示都会把它并进去。</summary>
+        private string stageNote = "";
+
+        /// <summary>后台准备中的室内小景任务（含缺图提示）；只启动一次，等待完成后挂到 <see cref="PreviewStage"/>。</summary>
+        private Task<(PreviewStage Stage, string Note)> previewStageTask;
+
+        /// <summary>视口角落那几行提示。三类来源各占一个槽位，见 <see cref="PreviewNotes"/>。</summary>
+        private readonly PreviewNotes previewNotes = new();
+
+        /// <summary>第一行：场景与资源目录的提示。模型缺失、解析失败、attachable 目录读不成，都落在这里。</summary>
+        public string PreviewSceneNote => previewNotes.ResourceText;
+
+        public Visibility PreviewSceneNoteVisibility =>
+            previewNotes.HasResourceText ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>第二行：装备自身的提示，比如某件盔甲的几何或图集不在资源包里。</summary>
+        public string PreviewArmorNote => previewNotes.ArmorText;
+
+        public Visibility PreviewArmorNoteVisibility =>
+            previewNotes.HasArmorText ? Visibility.Visible : Visibility.Collapsed;
+
+        private void SetSceneNote(string value)
+        {
+            previewNotes.SetScene(JoinNotes(value, stageNote));
+            RefreshNoteVisibility();
+        }
+
+        private static string JoinNotes(string first, string second)
+        {
+            if (string.IsNullOrEmpty(first)) return second ?? "";
+            if (string.IsNullOrEmpty(second)) return first;
+            return first + PreviewNotes.Separator + second;
+        }
+
+        /// <summary>首次载入预览时启动室内小景的后台准备；之后一直复用同一份任务与成景，不随版本、装备或姿态重建。</summary>
+        private void EnsurePreviewStage()
+        {
+            previewStageTask ??= CBHK.Model.Preview.PreviewStage.CreateBakedDefaultAsync();
+        }
+
+        /// <summary>等后台图集/混光/材质准备完成，回到 UI 线程挂上小景并记下缺图提示。</summary>
+        private async Task ApplyPreviewStageAsync()
+        {
+            if (previewStage is not null) return;
+
+            EnsurePreviewStage();
+            (PreviewStage stage, string note) = await previewStageTask;
+            if (previewStage is not null) return;
+
+            PreviewStage = stage;
+            stageNote = note;
+            if (string.IsNullOrEmpty(stageNote)) return;
+
+            previewNotes.SetScene(JoinNotes(previewNotes.Scene, stageNote));
+            RefreshNoteVisibility();
+            PreviewLog.Write("[场景] 小景 提示=" + stageNote);
+        }
+
+        /// <summary>
+        /// 资源包与 attachable 目录的提示。与装备提示分开写：
+        /// 两件事同时成立时要都看得见，挤在一个槽位里就会被后写的那条顶掉。
+        /// </summary>
+        private void SetCatalogNote(string value)
+        {
+            previewNotes.SetCatalog(value);
+            RefreshNoteVisibility();
+        }
+
+        private void SetArmorNote(string value)
+        {
+            previewNotes.SetArmor(value);
+            RefreshNoteVisibility();
+        }
+
+        private void RefreshNoteVisibility()
+        {
+            OnPropertyChanged(nameof(PreviewSceneNote));
+            OnPropertyChanged(nameof(PreviewSceneNoteVisibility));
+            OnPropertyChanged(nameof(PreviewArmorNote));
+            OnPropertyChanged(nameof(PreviewArmorNoteVisibility));
+        }
+
+        /// <summary>换版本时把架体格子的材质换成该版本对应的图集（木纹 1.14 起、底盘石纹 1.18 起）。</summary>
+        private void RefreshStandTexture()
+        {
+            if (PreviewScene is null) return;
+
+            string version = SelectedVersionText;
+            Material material = ArmorStandPreviewAssets.LoadStandMaterial(version, out string textureNote);
+            PreviewScene.SetStandMaterial(material);
+            string sceneNote = string.Join("；", PreviewScene.Notes);
+            SetSceneNote(string.IsNullOrEmpty(textureNote) ? sceneNote : textureNote + "；" + sceneNote);
+            PreviewLog.Write("[场景] 架体贴图 版本=" + version + " 样式=" + ArmorStandTextureSet.FileNameFor(version)
+                + " 贴图=" + (string.IsNullOrEmpty(textureNote) ? "已加载" : textureNote));
+        }
+
+        /// <summary>预览素材：架体模型、架体贴图与盔甲渲染器。资源路径与读取都在它里面。</summary>
+        private readonly ArmorStandPreviewAssets previewAssets = new();
+
+        /// <summary>载入预览模型。失败只记账，不抛：模型是辅助视图，命令写出不依赖它。</summary>
+        private void LoadPreviewScene()
+        {
+            // 模型源优先用渲染资源包自带的架体：它与玩家形态的盔甲同比例（身体 12–24、头 24–32），
+            // 换成别处的架体时盔甲会整体错位。资源包缺失时退回旧位置，视口至少还有裸架体。
+            try
             {
-                Binding x_binder = new()
+                if (!ArmorStandPreviewAssets.TryLoadModel(out GeoModel model, out string relative, out string error))
                 {
-                    Path = new PropertyPath("HeadX"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding y_binder = new()
-                {
-                    Path = new PropertyPath("HeadY"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding z_binder = new()
-                {
-                    Path = new PropertyPath("HeadZ"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                XAxis.SetBinding(FrameworkElement.TagProperty, x_binder);
-                YAxis.SetBinding(FrameworkElement.TagProperty, y_binder);
-                ZAxis.SetBinding(FrameworkElement.TagProperty, z_binder);
-            }
-        }
-
-        [RelayCommand]
-        /// <summary>
-        /// 身体三轴合一
-        /// </summary>
-        private void BodyThreeAxis(Button btn)
-        {
-            UsingThreeAxis = !UsingThreeAxis;
-            btn.Cursor = UsingThreeAxis ? Cursors.None : Cursors.Arrow;
-            if (UsingThreeAxis)
-            {
-                Binding x_binder = new()
-                {
-                    Path = new PropertyPath("BodyX"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding y_binder = new()
-                {
-                    Path = new PropertyPath("BodyY"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding z_binder = new()
-                {
-                    Path = new PropertyPath("BodyZ"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                XAxis.SetBinding(FrameworkElement.TagProperty, x_binder);
-                YAxis.SetBinding(FrameworkElement.TagProperty, y_binder);
-                ZAxis.SetBinding(FrameworkElement.TagProperty, z_binder);
-            }
-        }
-
-        [RelayCommand]
-        /// <summary>
-        /// 左臂三轴合一
-        /// </summary>
-        private void LeftArmThreeAxis(Button btn)
-        {
-            UsingThreeAxis = !UsingThreeAxis;
-            btn.Cursor = UsingThreeAxis ? Cursors.None : Cursors.Arrow;
-            if (UsingThreeAxis)
-            {
-                Binding x_binder = new()
-                {
-                    Path = new PropertyPath("LArmX"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding y_binder = new()
-                {
-                    Path = new PropertyPath("LArmY"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding z_binder = new()
-                {
-                    Path = new PropertyPath("LArmZ"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                XAxis.SetBinding(FrameworkElement.TagProperty, x_binder);
-                YAxis.SetBinding(FrameworkElement.TagProperty, y_binder);
-                ZAxis.SetBinding(FrameworkElement.TagProperty, z_binder);
-            }
-        }
-
-        [RelayCommand]
-        /// <summary>
-        /// 右臂三轴合一
-        /// </summary>
-        private void RightArmThreeAxis(Button btn)
-        {
-            UsingThreeAxis = !UsingThreeAxis;
-            btn.Cursor = UsingThreeAxis ? Cursors.None : Cursors.Arrow;
-            if (UsingThreeAxis)
-            {
-                Binding x_binder = new()
-                {
-                    Path = new PropertyPath("RArmX"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding y_binder = new()
-                {
-                    Path = new PropertyPath("RArmY"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding z_binder = new()
-                {
-                    Path = new PropertyPath("RArmZ"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                XAxis.SetBinding(FrameworkElement.TagProperty, x_binder);
-                YAxis.SetBinding(FrameworkElement.TagProperty, y_binder);
-                ZAxis.SetBinding(FrameworkElement.TagProperty, z_binder);
-            }
-        }
-
-        [RelayCommand]
-        /// <summary>
-        /// 左腿三轴合一
-        /// </summary>
-        private void LeftLegThreeAxis(Button btn)
-        {
-            UsingThreeAxis = !UsingThreeAxis;
-            btn.Cursor = UsingThreeAxis ? Cursors.None : Cursors.Arrow;
-
-            if (UsingThreeAxis)
-            {
-                Binding x_binder = new()
-                {
-                    Path = new PropertyPath("LLegX"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding y_binder = new()
-                {
-                    Path = new PropertyPath("LLegY"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding z_binder = new()
-                {
-                    Path = new PropertyPath("LLegZ"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                XAxis.SetBinding(FrameworkElement.TagProperty, x_binder);
-                YAxis.SetBinding(FrameworkElement.TagProperty, y_binder);
-                ZAxis.SetBinding(FrameworkElement.TagProperty, z_binder);
-            }
-        }
-
-        [RelayCommand]
-        /// <summary>
-        /// 右腿三轴合一
-        /// </summary>
-        private void RightLegThreeAxis(Button btn)
-        {
-            UsingThreeAxis = !UsingThreeAxis;
-            btn.Cursor = UsingThreeAxis ? Cursors.None : Cursors.Arrow;
-
-            if (UsingThreeAxis)
-            {
-                Binding x_binder = new()
-                {
-                    Path = new PropertyPath("RLegX"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding y_binder = new()
-                {
-                    Path = new PropertyPath("RLegY"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                Binding z_binder = new()
-                {
-                    Path = new PropertyPath("RLegZ"),
-                    Mode = BindingMode.TwoWay,
-                    UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
-                };
-
-                XAxis.SetBinding(FrameworkElement.TagProperty, x_binder);
-                YAxis.SetBinding(FrameworkElement.TagProperty, y_binder);
-                ZAxis.SetBinding(FrameworkElement.TagProperty, z_binder);
-            }
-        }
-
-        public void ThreeAxisMouseMove(object sender, MouseEventArgs e)
-        {
-            if (UsingThreeAxis)
-            {
-                Button btn = sender as Button;
-                CurrentButtonCenter = Mouse.GetPosition(btn);
-                LastCursorPosition = new Point(LastCursorPosition.X - CurrentButtonCenter.X, LastCursorPosition.Y - CurrentButtonCenter.Y);
-
-                if (LastCursorPosition.X > 0)
-                    XAxisValue += -1;
-                else
-                    if (LastCursorPosition.X < 0)
-                    XAxisValue += 1;
-                else
-                    if (LastCursorPosition.Y > 0)
-                    ZAxisValue += -1;
-                else
-                if (LastCursorPosition.Y < 0)
-                    ZAxisValue += 1;
-
-                XAxisValue = XAxisValue > 180 ? 180 : (XAxisValue < -180) ? -180 : XAxisValue;
-                ZAxisValue = ZAxisValue > 180 ? 180 : (ZAxisValue < -180) ? -180 : ZAxisValue;
-
-                XAxis.Tag = XAxisValue;
-                ZAxis.Tag = ZAxisValue;
-
-                //值复位
-                if (!OutOfThreeAxis)
-                    LastCursorPosition = CurrentButtonCenter;
-            }
-            OutOfThreeAxis = false;
-        }
-
-        public void ThreeAxisMouseLeave(object sender, MouseEventArgs e)
-        {
-            if (UsingThreeAxis)
-            {
-                OutOfThreeAxis = true;
-                Button btn = sender as Button;
-                CurrentButtonCenter = btn.PointToScreen(new Point(0, 0));
-                CurrentButtonCenter.X += btn.Width / 2;
-                CurrentButtonCenter.Y += btn.Height / 2;
-                int point_x = (int)CurrentButtonCenter.X;
-                int point_y = (int)CurrentButtonCenter.Y;
-                SetCursorPos(point_x, point_y);
-            }
-        }
-
-        public void ThreeAxisMouseWheel(object sender, MouseWheelEventArgs e)
-        {
-            YAxisValue += e.Delta > 0 ? 2.5f : (-2.5f);
-            YAxisValue = YAxisValue > 180 ? 180 : (YAxisValue < -180) ? -180 : YAxisValue;
-            YAxis.Tag = YAxisValue;
-        }
-
-        /// <summary>
-        /// 隐藏盔甲架手臂
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void HideArmsInModel(object sender, RoutedEventArgs e)
-        {
-            //把纹理设置为空
-            ArmImage = null;
-        }
-
-        /// <summary>
-        /// 显示盔甲架的手臂
-        /// </summary>
-        public void ShowArmsInModel(object sender, RoutedEventArgs e)
-        {
-            //把纹理设置回来
-            ArmImage = WoodenImage;
-        }
-
-        /// <summary>
-        /// 显示盔甲架底座
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void HaveBasePlateInModel(object sender, RoutedEventArgs e)
-        {
-            Stone = new BitmapImage(stoneUri);
-            StoneSide = new BitmapImage(stoneSideUri);
-        }
-
-        /// <summary>
-        /// 不显示盔甲架的底座
-        /// </summary>
-        public void NoBasePlateInModel(object sender, RoutedEventArgs e)
-        {
-            Stone = null;
-            StoneSide = null;
-        }
-
-        /// <summary>
-        /// NBT未勾选
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void NBTUnchecked(object sender, RoutedEventArgs e)
-        {
-            VectorTextCheckBox current = sender as VectorTextCheckBox;
-            BoolTypeNBT.Remove(current.Text);
-        }
-
-        /// <summary>
-        /// NBT已勾选
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void NBTChecked(object sender, RoutedEventArgs e)
-        {
-            VectorTextCheckBox current = sender as VectorTextCheckBox;
-            BoolTypeNBT.Add(current.Text);
-        }
-
-        #region 处理3D模型
-
-        /// <summary>
-        /// 载入盔甲架模型
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void ArmorStandViewer_Loaded(object sender, RoutedEventArgs e)
-        {
-            #region 载入盔甲架
-            ArmorStandViewer = sender as Viewport3D;
-            //载入盔甲架整体容器，用于旋转
-            ModelGroup = ArmorStandViewer.Children[2] as ModelVisual3D;
-            MainCamera = ArmorStandViewer.Camera as PerspectiveCamera;
-            #endregion
-
-            #region 载入初始坐标和朝向
-            initHorizontalAngle = HorizontalAngle;
-            initVerticalAngle = VerticalAngle;
-            #endregion
-        }
-
-        public void ArmorStandViewer_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (armorStandCameraMovementType is ArmorStandCameraMovementType.Free)
-            {
-                #region 前后左右
-                if (e.Key is Key.A || e.Key is Key.D)
-                {
-                    Vector3D lookDirection = MainCamera.LookDirection;
-                    lookDirection.Normalize();
-                    lookDirection *= -0.25;
-                    if (e.Key is Key.A)
-                        lookDirection = new(-lookDirection.Z, 0, lookDirection.X);
-                    else
-                        lookDirection = new(lookDirection.Z, 0, -lookDirection.X);
-                    double posX = MainCamera.Position.X;
-                    double posY = MainCamera.Position.Y;
-                    double posZ = MainCamera.Position.Z;
-                    MainCamera.Position = new(posX + lookDirection.X, posY, posZ + lookDirection.Z);
+                    SetSceneNote(error);
+                    return;
                 }
 
-                if (e.Key is Key.W || e.Key is Key.S)
-                {
-                    Vector3D lookDirection = MainCamera.LookDirection;
-                    lookDirection.Normalize();
-                    lookDirection *= 0.25;
-                    double posX = MainCamera.Position.X;
-                    double posY = MainCamera.Position.Y;
-                    double posZ = MainCamera.Position.Z;
-                    MainCamera.Position = new(posX + lookDirection.X * (e.Key is Key.W ? 1 : -1), posY, posZ + lookDirection.Z * (e.Key is Key.W ? 1 : -1));
-                }
-                #endregion
-                #region 上下
-                if (e.Key is Key.Space || e.Key is Key.LeftShift)
-                {
-                    MainCamera.Position = new(MainCamera.Position.X, MainCamera.Position.Y + (e.Key is Key.Space ? 0.25 : -0.25), MainCamera.Position.Z);
-                }
-                #endregion
+                GeoMeshSet meshes = GeoMeshBuilder.Build(model);
+                ArmorStandPartBinding binding = ArmorStandPartBinding.Bind(meshes);
+                PoseEditor.PreviewPose = PoseEditor.BuildPose();
+                string standVersion = SelectedVersionText;
+                Material standMaterial = ArmorStandPreviewAssets.LoadStandMaterial(standVersion, out string textureNote);
+                PreviewScene = new ModelScene(meshes, binding, standMaterial, model);
+                string sceneNote = string.Join("；", PreviewScene.Notes);
+                SetSceneNote(string.IsNullOrEmpty(textureNote) ? sceneNote : textureNote + "；" + sceneNote);
+                PreviewLog.Write("[场景] 模型=" + relative + " 部位=" + PreviewScene.Parts.Length
+                    + " 包围盒=" + PreviewLog.Number(PreviewScene.Bounds.SizeX) + "x" + PreviewLog.Number(PreviewScene.Bounds.SizeY)
+                    + "x" + PreviewLog.Number(PreviewScene.Bounds.SizeZ)
+                    + " 提示=" + (sceneNote.Length == 0 ? "无" : sceneNote)
+                    + " 贴图=" + (string.IsNullOrEmpty(textureNote) ? "已加载" : textureNote)
+                    + " 样式=" + ArmorStandTextureSet.FileNameFor(standVersion));
+
+                LoadArmorRenderer();
+                RefreshArmorPreview();
+                RefreshPreviewFlags();
+            }
+            catch (Exception exception)
+            {
+                SetSceneNote("预览模型载入失败：" + exception.Message);
+                PreviewLog.Write("[场景] 载入失败：" + exception.Message);
             }
         }
 
-        /// <summary>
-        /// 处理模型视图中鼠标按下
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void ModelViewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        /// <summary>读盔甲渲染包。失败只记账：没有它也能编辑与写出命令，只是视口没有盔甲。</summary>
+        private void LoadArmorRenderer()
         {
-            lastMousePosX = e.GetPosition(ArmorStandViewer).X;
-            lastMousePosY = e.GetPosition(ArmorStandViewer).Y;
-
-            if(sender is TabControl tabControl)
+            if (!previewAssets.TryCreateRenderer(out string note))
             {
-                (tabControl.Items[0] as TabItem).Focus();
-            }
-        }
-
-        /// <summary>
-        /// 处理模型视图中鼠标移动
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void ModelViewMouseMove(object sender, MouseEventArgs e)
-        {
-            if (e.LeftButton == MouseButtonState.Pressed && armorStandCameraMovementType is ArmorStandCameraMovementType.Watch)
-            {
-                deltaMoveX = 0.5 * (e.GetPosition(ArmorStandViewer).X - lastMousePosX);
-                deltaMoveY = 0.5 * (e.GetPosition(ArmorStandViewer).Y - lastMousePosY);
-
-                horizontalAngleDelta += deltaMoveX;
-                if (horizontalAngleDelta > 360)
-                    horizontalAngleDelta = 0;
-                if (horizontalAngleDelta < -360)
-                    horizontalAngleDelta = 0;
-                HorizontalAngle = -horizontalAngleDelta;
-
-                verticalAngleDelta += deltaMoveY;
-                if (verticalAngleDelta > 45)
-                    verticalAngleDelta = 45;
-                if (verticalAngleDelta < -135)
-                    verticalAngleDelta = -135;
-
-                VerticalAngle = -verticalAngleDelta;
-                lastMousePosX = e.GetPosition(ArmorStandViewer).X;
-                lastMousePosY = e.GetPosition(ArmorStandViewer).Y;
-            }
-
-            if (e.LeftButton == MouseButtonState.Pressed && armorStandCameraMovementType is ArmorStandCameraMovementType.Free)
-            {
-                deltaMoveX = e.GetPosition(ArmorStandViewer).X - lastMousePosX;
-                deltaMoveY = e.GetPosition(ArmorStandViewer).Y - lastMousePosY;
-
-                Vector3D lookDirection = MainCamera.LookDirection;
-                lookDirection.Normalize();
-                double pitch = Math.Asin(lookDirection.Y) * (180 / Math.PI);
-                double yaw = Math.Atan2(lookDirection.Z, lookDirection.X) * (180 / Math.PI);
-                Vector3D result = GetLookDirection(pitch + (0.1 * (deltaMoveY > 0 ? 1 : -1)), yaw + (0.1 * (deltaMoveX > 0 ? -1 : 1)));
-
-                result.X = Math.Clamp(result.X, -89, 89);
-
-                MainCamera.LookDirection = result;
-
-                lastMousePosX = e.GetPosition(ArmorStandViewer).X;
-                lastMousePosY = e.GetPosition(ArmorStandViewer).Y;
-            }
-        }
-
-        /// <summary>
-        /// 处理模型视图中鼠标滚轮的滚动
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void ModelViewMouseWheel(object sender, MouseWheelEventArgs e)
-        {
-            if(armorStandCameraMovementType is not ArmorStandCameraMovementType.Watch)
-            {
+                SetCatalogNote(note);
                 return;
             }
-            if (e.Delta > 0)
-                Move(2);
-            else if (e.Delta < 0)
-                Move(-2);
+
+            SetCatalogNote(note);
+            PreviewLog.Write("[盔甲] 渲染器就绪 提示=" + (string.IsNullOrEmpty(note) ? "无" : note));
+        }
+
+        /// <summary>
+        /// 装备或纹饰一变，视口里那身盔甲就整份换掉。没有装备时清空。
+        /// 只在预览场景建好之后才动手：构造函数里那次重建还没有场景。
+        /// </summary>
+        private void RefreshArmorPreview()
+        {
+            if (PreviewScene is null) return;
+
+            if (previewAssets.Renderer is null)
+            {
+                PreviewScene.SetArmor(ImmutableArray<ArmorPiece>.Empty);
+                // 没有渲染器时装备这一条不成立，清掉；资源包为什么没读成由目录那条说明。
+                SetArmorNote("");
+                PreviewLog.Write("[盔甲] 没有渲染器，视口只显示架体");
+                return;
+            }
+
+            ImmutableArray<ArmorPiece> pieces = previewAssets.BuildArmor(equipment, trimState, CurrentTrimSyntax,
+                out ImmutableArray<string> notes);
+            PreviewScene.SetArmor(pieces);
+            SetArmorNote(string.Join("；", notes));
+            PreviewLog.Write("[盔甲] 件数=" + pieces.Length + " 纹饰=" + CurrentTrimSyntax
+                + " 提示=" + (notes.Length == 0 ? "无" : string.Join("；", notes)));
+        }
+
+        /// <summary>
+        /// 把 NBT 页的开关落到视口上：ShowArms 控制双臂、NoBasePlate 控制底盘、Invisible 只隐藏架体
+        /// （装备挂在部位节点下面，照常渲染）、Small 把架体和装备一起缩成小僵尸的尺寸（成人一半）、
+        /// Glowing 给架体套一圈白色描边。勾选、撤销/重做、载入都从这里过。
+        /// </summary>
+        private void RefreshPreviewFlags()
+        {
+            if (PreviewScene is null) return;
+
+            EntityFlags flags = BuildFlags();
+            StandAppearance appearance = StandAppearance.From(flags);
+            PreviewScene.SetAppearance(appearance);
+            PreviewLog.Write("[旗标] ShowArms=" + appearance.ShowArms + " ShowBasePlate=" + appearance.ShowBasePlate
+                + " HideStand=" + appearance.HideStand + " Small=" + appearance.Small + " Glowing=" + appearance.Glowing);
+        }
+
+        /// <summary>十八个 DisabledSlots 开关的名字。它们在撤销里与姿态同级：改一下就一步。</summary>
+        private static readonly HashSet<string> DisabledSlotNames =
+        [
+            "CannotTakeOrReplaceHead", "CannotTakeOrReplaceBody", "CannotTakeOrReplaceMainHand",
+            "CannotTakeOrReplaceOffHand", "CannotTakeOrReplaceLegs", "CannotTakeOrReplaceBoots",
+            "CannotPlaceOrReplaceHead", "CannotPlaceOrReplaceBody", "CannotPlaceOrReplaceMainHand",
+            "CannotPlaceOrReplaceOffHand", "CannotPlaceOrReplaceLegs", "CannotPlaceOrReplaceBoots",
+            "CannotPlaceHead", "CannotPlaceBody", "CannotPlaceMainHand",
+            "CannotPlaceOffHand", "CannotPlaceLegs", "CannotPlaceBoots",
+        ];
+
+        /// <summary>界面滑块改了姿态轴：按部位合并记一步。同步回填（视口拖拽写 PreviewPose、撤销回填）不算用户编辑。</summary>
+        private void OnPoseEditorPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is null || PoseEditor.IsSyncing) return;
+            if (ArmorStandPoseEditor.PoseAxisNames.Contains(e.PropertyName))
+            {
+                RecordProperty(ArmorStandPoseEditor.PartKeyOf(e.PropertyName));
+            }
+        }
+
+        protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+            if (e.PropertyName is null) return;
+
+            if (DisabledSlotNames.Contains(e.PropertyName)) RecordState();
+        }
+
+        /// <summary>
+        /// 界面上的一堆值收拢成一份状态。控件、动态复选框、位置算式都止步于此：
+        /// 往下走的是域模型，不再随界面结构变。
+        /// </summary>
+        private ArmorStandState BuildState()
+        {
+            string nameJson = textStyleEditor is null || textStyleEditor.IsCurrentItemDefault ? "" : textStyleEditor.GetCurrentItemJson().Trim();
+
+            return new ArmorStandState(
+                PoseEditor.BuildPose(),
+                BuildEquipment(),
+                trimState,
+                BuildFlags(),
+                new NameState(nameJson, CustomNameVisible),
+                ParseTags(TagList),
+                (DisabledSlotsMask)(CannotPlaceOrReplaceSum | CannotTakeOrReplceSum | CannotPlaceSum));
+        }
+
+        /// <summary>装备直接取自状态。唯一真相就在 <c>equipment</c> 里，这里不再反解析任何文本。</summary>
+        private EquipmentState BuildEquipment() => equipment;
+
+        /// <summary>布尔开关按名字映射。名字与记录参数的对应关系只此一份，在 <see cref="EntityFlags"/> 里。</summary>
+        private EntityFlags BuildFlags() => EntityFlags.From(BoolTypeNBT);
+
+        /// <summary>
+        /// 标签框给出的是一整段 <c>Tags:["a","b"],</c> 文本，这里拆回一个个标签。
+        /// 写法由 <see cref="TagRichTextBox"/> 决定：标签里不允许出现裸引号。
+        /// </summary>
+        private static ImmutableArray<string> ParseTags(string fragment)
+        {
+            const string Head = "Tags:[";
+            if (string.IsNullOrWhiteSpace(fragment)) return ImmutableArray<string>.Empty;
+
+            string text = fragment.Trim().TrimEnd(',');
+            if (!text.StartsWith(Head, StringComparison.Ordinal) || !text.EndsWith(']'))
+            {
+                return ImmutableArray<string>.Empty;
+            }
+
+            string inner = text[Head.Length..^1];
+            if (inner.Length == 0) return ImmutableArray<string>.Empty;
+
+            ImmutableArray<string>.Builder builder = ImmutableArray.CreateBuilder<string>();
+            foreach (string part in inner.Split("\",\""))
+            {
+                string tag = part.Trim('"');
+                if (tag.Length > 0) builder.Add(tag);
+            }
+            return builder.ToImmutable();
+        }
+
+        #endregion
+        #region 装备行
+        /// <summary>
+        /// 装备页与纹饰页共用的一行：槽位、里面有什么、纹饰与合成后的图标。
+        /// <para>
+        /// 行是快照：状态一变就整份重建，行内不持有可变状态——界面不会出现
+        /// "文字说换了、图标还是旧的那张"。
+        /// </para>
+        /// </summary>
+        public sealed class EquipmentSlotRow
+        {
+            public EquipmentSlotRow(EquipmentSlot slot, string title, ItemStack item, ArmorTrim trim, ImageSource icon)
+            {
+                Slot = slot;
+                Title = title;
+                Item = item;
+                Trim = trim;
+                Icon = icon;
+            }
+
+            public EquipmentSlot Slot { get; }
+
+            /// <summary>界面上的部位名：头部 / 身体 / 主手……</summary>
+            public string Title { get; }
+
+            public ItemStack Item { get; }
+
+            /// <summary>这件装备上的纹饰；没有就是 <c>null</c>。</summary>
+            public ArmorTrim Trim { get; }
+
+            /// <summary>合成好的图标（本体 + 纹饰），缺图时是 <c>null</c>。</summary>
+            public ImageSource Icon { get; }
+
+            public bool HasItem => Item is not null;
+
+            /// <summary>一行文字：物品 id，数量大于 1 时带上数量。</summary>
+            public string ItemText => Item is null
+                ? "空"
+                : ShortId(Item.ItemId) + (Item.Count > 1 ? " ×" + Item.Count : "");
+
+            public string TrimText => Trim?.Text ?? "";
+
+            public Visibility IconVisibility => Icon is null ? Visibility.Collapsed : Visibility.Visible;
+
+            public Visibility PlaceholderVisibility => Icon is null ? Visibility.Visible : Visibility.Collapsed;
+
+            public Visibility TrimVisibility => Trim is null ? Visibility.Collapsed : Visibility.Visible;
+
+            public Visibility ClearVisibility => HasItem ? Visibility.Visible : Visibility.Collapsed;
+
+            private static string ShortId(string itemId)
+            {
+                return MinecraftId.StripNamespace(itemId);
+            }
         }
         #endregion
-
         #endregion
     }
 }

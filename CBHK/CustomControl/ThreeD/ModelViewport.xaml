@@ -1,0 +1,54 @@
+<UserControl
+    x:Class="CBHK.CustomControl.ThreeD.ModelViewport"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:hx="http://helix-toolkit.org/wpf"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="#2F2F2F"
+    mc:Ignorable="d">
+    <!--  只剩注视与自由视角两种机位；ModelUpDirection 必须与场景的 Y 向上一致，
+          否则右下角视角立方体的灰色圆环会竖起来、标签也转到侧面。
+          模型正面现在是 +X，因此四个侧面的标签按“前=+X”重排，点击“前”才会转到盔甲架正面。
+          坐标轴（XYZ 罗盘）放右上角，机位按钮面板在 ArmorStandView 里排到它下面；右下角视角立方体
+          的面点击由代码接管（注视模式插值转到对应面，自由视角不响应）。
+          光照关掉 Helix 头灯：环境光 + 六方向平行光由 ModelLighting 挂到 Viewport.Lights，与 Blockbench 预览一致。  -->
+    <!--  三层从下到上：StageViewport（室内小景的纯 Viewport3D，IsHitTestVisible=False，与主视口共用同一台相机）→
+          OutlinePath（整架统一 2D 白色轮廓）→ Viewport（盔甲架，背景透明）。
+          小景不需要视角立方体/坐标轴/相机控制器，用纯 Viewport3D 不会干扰按视觉树找 Helix 主视口的门禁与辅助代码；
+          实际叠放顺序由 Panel.ZIndex 决定（StageViewport -2 < OutlinePath -1 < Viewport 0）。  -->
+    <Grid Background="#2F2F2F">
+        <hx:HelixViewport3D
+            x:Name="Viewport"
+            Panel.ZIndex="0"
+            Background="Transparent"
+            CoordinateSystemHorizontalPosition="Right"
+            CoordinateSystemVerticalPosition="Top"
+            IsHeadLightEnabled="False"
+            ModelUpDirection="0,1,0"
+            RotateAroundMouseDownPoint="False"
+            ShowCoordinateSystem="True"
+            ShowViewCube="True"
+            ViewCubeBackText="左"
+            ViewCubeBottomText="下"
+            ViewCubeFrontText="右"
+            ViewCubeLeftText="前"
+            ViewCubeRightText="后"
+            ViewCubeTopText="上"
+            ZoomExtentsWhenLoaded="False" />
+        <Path
+            x:Name="OutlinePath"
+            Panel.ZIndex="-1"
+            Fill="White"
+            HorizontalAlignment="Stretch"
+            IsHitTestVisible="False"
+            Stretch="None"
+            VerticalAlignment="Stretch"
+            Visibility="Collapsed" />
+        <Viewport3D
+            x:Name="StageViewport"
+            Panel.ZIndex="-2"
+            ClipToBounds="True"
+            IsHitTestVisible="False" />
+    </Grid>
+</UserControl>

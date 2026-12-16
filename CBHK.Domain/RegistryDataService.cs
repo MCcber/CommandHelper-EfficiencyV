@@ -81,7 +81,10 @@ namespace CBHK.Domain
             }
 
             Versions = [.. versions.Keys.OrderBy(ParseVersionKey)];
-            LatestVersion = Versions is not null && Versions.Count > 0 ? null : Versions[^1];
+            // 这个三元以前写反了：读到版本时反而给 null，一份都没有时去索引空数组（越界）。
+            // 后果是所有"版本键缺失就回落到最高可用版本"的路径一律回落到 null，
+            // 不带版本号的取数永远拿到空列表——界面上就是一堆只剩 "- unset -" 的下拉框。
+            LatestVersion = Versions is { Count: > 0 } ? Versions[^1] : null;
         }
 
         private static Version ParseVersionKey(string key)

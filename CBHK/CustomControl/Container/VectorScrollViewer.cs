@@ -1,4 +1,4 @@
-﻿using CBHK.Model.Constant;
+using CBHK.Model.Constant;
 using CBHK.Utility.Common;
 using CBHK.Utility.Visual;
 using System;
@@ -114,6 +114,23 @@ namespace CBHK.CustomControl.Container
                 BorderCornerBrush = new SolidColorBrush(ColorTool.Lighten(themeBrush.Color, 0.4f));
                 BottomBorderBrush = new SolidColorBrush(ColorTool.Darken(themeBrush.Color, 0.4f));
             }
+        }
+        #endregion
+
+        #region AutoNavigation
+        internal int AutoNavigationTopIndex { get; set; } = -1;
+        internal bool AutoNavigationJumped { get; set; }
+
+        internal void BeginAutoNavigation(int topIndex)
+        {
+            AutoNavigationTopIndex = topIndex;
+            AutoNavigationJumped = false;
+        }
+
+        internal void EndAutoNavigation()
+        {
+            AutoNavigationTopIndex = -1;
+            AutoNavigationJumped = false;
         }
         #endregion
 

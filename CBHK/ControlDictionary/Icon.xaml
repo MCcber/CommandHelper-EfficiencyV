@@ -656,24 +656,6 @@
             </ImageDrawing>
         </DrawingImage.Drawing>
     </DrawingImage>
-    <DrawingImage x:Key="IconShouder">
-        <DrawingImage.Drawing>
-            <ImageDrawing Rect="0 0 25 25">
-                <ImageDrawing.ImageSource>
-                    <BitmapImage UriSource="/CBHK;component/Resource/Common/Image/IconShouder.png" />
-                </ImageDrawing.ImageSource>
-            </ImageDrawing>
-        </DrawingImage.Drawing>
-    </DrawingImage>
-    <DrawingImage x:Key="IconThirdPerson">
-        <DrawingImage.Drawing>
-            <ImageDrawing Rect="0 0 25 25">
-                <ImageDrawing.ImageSource>
-                    <BitmapImage UriSource="/CBHK;component/Resource/Common/Image/IconThirdPerson.png" />
-                </ImageDrawing.ImageSource>
-            </ImageDrawing>
-        </DrawingImage.Drawing>
-    </DrawingImage>
     <DrawingImage x:Key="IconVisible">
         <DrawingImage.Drawing>
             <ImageDrawing Rect="0 0 25 25">
@@ -776,4 +758,47 @@
     <BitmapImage x:Key="PasteIcon" UriSource="/CBHK;component/Resource/Common/Image/Paste.png" />
     <BitmapImage x:Key="RevokeIcon" UriSource="/CBHK;component/Resource/Common/Image/Revoke.png" />
     <BitmapImage x:Key="SubmitIcon" UriSource="/CBHK;component/Resource/Common/Image/Submit.png" />
+
+    <!--  预览自然光开关：简约太阳（中心圆盘 + 八条放射光芒，纯矢量）  -->
+    <DrawingImage x:Key="IconSun">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#FFD45E">
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="12,12" RadiusX="4.4" RadiusY="4.4" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#FFD45E">
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup FillRule="Nonzero">
+                            <RectangleGeometry Rect="11,1.2,2,3.4" />
+                            <RectangleGeometry Rect="11,19.4,2,3.4" />
+                            <RectangleGeometry Rect="1.2,11,3.4,2" />
+                            <RectangleGeometry Rect="19.4,11,3.4,2" />
+                            <RectangleGeometry Rect="11,1.2,2,3.4">
+                                <RectangleGeometry.Transform>
+                                    <RotateTransform Angle="45" CenterX="12" CenterY="12" />
+                                </RectangleGeometry.Transform>
+                            </RectangleGeometry>
+                            <RectangleGeometry Rect="11,1.2,2,3.4">
+                                <RectangleGeometry.Transform>
+                                    <RotateTransform Angle="-45" CenterX="12" CenterY="12" />
+                                </RectangleGeometry.Transform>
+                            </RectangleGeometry>
+                            <RectangleGeometry Rect="11,1.2,2,3.4">
+                                <RectangleGeometry.Transform>
+                                    <RotateTransform Angle="135" CenterX="12" CenterY="12" />
+                                </RectangleGeometry.Transform>
+                            </RectangleGeometry>
+                            <RectangleGeometry Rect="11,1.2,2,3.4">
+                                <RectangleGeometry.Transform>
+                                    <RotateTransform Angle="-135" CenterX="12" CenterY="12" />
+                                </RectangleGeometry.Transform>
+                            </RectangleGeometry>
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
 </ResourceDictionary>

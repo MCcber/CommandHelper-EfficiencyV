@@ -360,19 +360,19 @@ namespace CBHK.ViewModel.Component.Item
         }
 
         [RelayCommand]
-        private void Run() => _ = Run(ShowGeneratorResult);
+        private void Run() => _ = Run(ShowGeneratorResult ? ItemOutputMode.ShowResult : ItemOutputMode.CopyToClipboard);
 
         /// <summary>
-        /// 生成：把当前文档包成命令并按"显示结果"分流；同时把命令留在 <see cref="Result"/> 上，
+        /// 生成：把当前文档包成命令并按输出方式分流；同时把命令留在 <see cref="Result"/> 上，
         /// 供 ItemViewModel / ArmorStandViewModel 这些旧调用方直接取用。
         /// </summary>
-        public Task<string> Run(bool showResult)
+        public Task<string> Run(ItemOutputMode mode)
         {
             var buffer = Create();
             CollectionData(buffer);
             BuildResult(buffer);
             Result = buffer.ToString();
-            if (showResult)
+            if (mode == ItemOutputMode.ShowResult)
             {
                 DisplayerView displayer = container.Resolve<DisplayerView>();
                 if (displayer is not null && displayer.DataContext is DisplayerViewModel displayerViewModel)
@@ -381,7 +381,7 @@ namespace CBHK.ViewModel.Component.Item
                     displayerViewModel.GeneratorResult(Result, "物品", iconPath);
                 }
             }
-            else
+            else if (mode == ItemOutputMode.CopyToClipboard)
             {
                 Clipboard.SetText(Result);
                 MessagePopup.PushMessage(new GeneratorMessage
@@ -390,7 +390,7 @@ namespace CBHK.ViewModel.Component.Item
                     MessageBrush = Brushes.Red,
                     SubMessage = "物品生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(resource.ImageSetDirectoryPath + "item_frame.png", UriKind.RelativeOrAbsolute))
+                    Icon = new BitmapImage(new Uri("pack://application:,,,/CBHK;component/Resource/CBHK/Image/Generator/Item.png", UriKind.RelativeOrAbsolute))
                 });
             }
             return Task.FromResult(Result);
