@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using CBHK.Model.Generator.ArmorStand;
 using CBHK.Model.Geo;
+using CBHK.Utility.Data;
 
 namespace CBHK.Model.Preview
 {
@@ -36,6 +37,7 @@ namespace CBHK.Model.Preview
     /// </summary>
     public sealed class ModelScene
     {
+        #region Field
         /// <summary>正常尺寸（成人盔甲架）。</summary>
         public const double NormalScale = 1.0;
 
@@ -44,11 +46,15 @@ namespace CBHK.Model.Preview
 
         /// <summary>轮廓取投影前每个立方体往外胀的像素数（geo.json 的 16 像素 = 1 格）；让相邻部位投出来的轮廓互相叠住。</summary>
         public const double GlowInflatePixels = 1.0;
+        #endregion
 
+        #region 嵌套类型
         private sealed record StandModel(GeometryModel3D Model, StandLayer Layer, ArmorStandPart? Part);
 
         private sealed record OutlinePart(GeoBoneMesh Mesh, ModelVisual3D Host, StandLayer Layer);
+        #endregion
 
+        #region Field
         private readonly Dictionary<ArmorStandPart, PartVisual> byPart = [];
         private readonly List<ModelVisual3D> armorVisuals = [];
         private readonly Dictionary<Model3D, ArmorStandPart> armorModels = [];
@@ -57,6 +63,7 @@ namespace CBHK.Model.Preview
         private StandAppearance appearance = StandAppearance.Default;
         private ArmorStandPart? highlightedPart;
         private Material highlightMaterial;
+        #endregion
 
         /// <summary>
         /// 建一份场景。<paramref name="glowSource"/> 传原始 <see cref="GeoModel"/> 时顺带按同一套骨骼备一份膨胀网格，
@@ -65,7 +72,10 @@ namespace CBHK.Model.Preview
         /// </summary>
         public ModelScene(GeoMeshSet meshes, ArmorStandPartBinding binding, Material material, GeoModel glowSource = null)
         {
-            if (meshes is null) throw new ArgumentNullException(nameof(meshes));
+            if (meshes is null)
+            {
+                throw new ArgumentNullException(nameof(meshes));
+            }
             if (binding is null || binding.Parts.IsDefaultOrEmpty)
             {
                 throw new ArgumentException("部位绑定是空的", nameof(binding));
@@ -83,13 +93,19 @@ namespace CBHK.Model.Preview
             HashSet<GeoBoneMesh> bound = [];
             foreach (PartBinding partBinding in binding.Parts)
             {
-                if (!partBinding.HasBone) continue;
+                if (!partBinding.HasBone)
+                {
+                    continue;
+                }
 
                 bound.Add(partBinding.Mesh);
                 StandLayer layer = LayerOf(partBinding.Part);
                 ModelVisual3D visual = partBinding.Mesh.CreateVisual(BaseMaterial);
                 GeometryModel3D model = visual.Content as GeometryModel3D;
-                if (model is not null) standModels.Add(new StandModel(model, layer, partBinding.Part));
+                if (model is not null)
+                {
+                    standModels.Add(new StandModel(model, layer, partBinding.Part));
+                }
                 AddOutlinePart(visual, partBinding.BoneName, layer, glowMeshes);
                 PartVisual part = new(partBinding.Part, partBinding.BoneName, visual, model);
                 parts.Add(part);
@@ -103,10 +119,19 @@ namespace CBHK.Model.Preview
             {
                 foreach (GeoBoneMesh bone in meshes.Bones)
                 {
-                    if (!bone.HasGeometry || bound.Contains(bone)) continue;
-                    if (ArmorPartMap.PartOf(bone.Name) is not null) continue;
+                    if (!bone.HasGeometry || bound.Contains(bone))
+                    {
+                        continue;
+                    }
+                    if (ArmorPartMap.PartOf(bone.Name) is not null)
+                    {
+                        continue;
+                    }
                     ModelVisual3D rest = bone.CreateVisual(BaseMaterial);
-                    if (rest.Content is GeometryModel3D restModel) standModels.Add(new StandModel(restModel, StandLayer.BasePlate, null));
+                    if (rest.Content is GeometryModel3D restModel)
+                    {
+                        standModels.Add(new StandModel(restModel, StandLayer.BasePlate, null));
+                    }
                     AddOutlinePart(rest, bone.Name, StandLayer.BasePlate, glowMeshes);
                     Root.Children.Add(rest);
                 }
@@ -117,12 +142,15 @@ namespace CBHK.Model.Preview
             ApplyStandAppearance();
         }
 
+        #region 事件
         /// <summary>每换一次尺寸（Small 开关）报一次，视口据此重算旋转环的中心与半径。</summary>
         public event EventHandler LayoutChanged;
 
         /// <summary>影响发光轮廓的开关或姿态变了报一声，视口据此在下一帧重投轮廓。</summary>
         public event EventHandler OutlineChanged;
+        #endregion
 
+        #region Property
         public GeoMeshSet Meshes { get; }
 
         public ArmorStandPartBinding Binding { get; }
@@ -132,7 +160,9 @@ namespace CBHK.Model.Preview
 
         /// <summary>当前架体缩放：正常 1.0，勾 Small 是 <see cref="SmallScale"/>（0.5，小僵尸的尺寸）。</summary>
         public double Scale => appearance.Small ? SmallScale : NormalScale;
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 换架体图集（版本切换时木纹/底盘石纹会变）。各部位与底盘一起换，几何、姿态与盔甲都不动；
         /// 已隐藏的层保持隐藏，不会被这一下重新点亮。
@@ -150,13 +180,22 @@ namespace CBHK.Model.Preview
         /// </summary>
         public void SetAppearance(StandAppearance next)
         {
-            if (appearance == next) return;
+            if (appearance == next)
+            {
+                return;
+            }
 
             bool scaleChanged = appearance.Small != next.Small;
             appearance = next;
-            if (scaleChanged) Root.Transform = CreateRootTransform();
+            if (scaleChanged)
+            {
+                Root.Transform = CreateRootTransform();
+            }
             ApplyStandAppearance();
-            if (scaleChanged) LayoutChanged?.Invoke(this, EventArgs.Empty);
+            if (scaleChanged)
+            {
+                LayoutChanged?.Invoke(this, EventArgs.Empty);
+            }
             OutlineChanged?.Invoke(this, EventArgs.Empty);
         }
 
@@ -166,13 +205,18 @@ namespace CBHK.Model.Preview
         /// </summary>
         public void Highlight(ArmorStandPart? part, Material highlight)
         {
-            if (highlightedPart == part && ReferenceEquals(highlightMaterial, highlight)) return;
+            if (highlightedPart == part && ReferenceEquals(highlightMaterial, highlight))
+            {
+                return;
+            }
 
             highlightedPart = part;
             highlightMaterial = highlight;
             ApplyStandAppearance();
         }
+        #endregion
 
+        #region Property
         /// <summary>可以直接挂进 <c>HelixViewport3D.Children</c> 的根节点。</summary>
         public ModelVisual3D Root { get; }
 
@@ -181,18 +225,26 @@ namespace CBHK.Model.Preview
 
         /// <summary>绑定与构建时攒下的提示，界面要显示出来（例如骨骼名对不上、多了没用的骨骼）。</summary>
         public ImmutableArray<string> Notes { get; }
+        #endregion
 
+        #region 方法
         public PartVisual Find(ArmorStandPart part)
             => byPart.TryGetValue(part, out PartVisual visual) ? visual : null;
 
         /// <summary>命中测试拿到的是 <see cref="Model3D"/>，这里换回是哪个部位。认不出或是当前隐藏的架体就是 null。</summary>
         public PartVisual Locate(Model3D model)
         {
-            if (model is null) return null;
+            if (model is null)
+            {
+                return null;
+            }
 
             foreach (PartVisual part in Parts)
             {
-                if (!ReferenceEquals(part.Model, model)) continue;
+                if (!ReferenceEquals(part.Model, model))
+                {
+                    continue;
+                }
 
                 // 隐藏的架体（没勾 ShowArms 的双臂、Invisible 的整架等）画面上没有，点不中。
                 return part.Model is null || part.Model.Material is null ? null : part;
@@ -215,27 +267,41 @@ namespace CBHK.Model.Preview
             {
                 foreach (PartVisual part in Parts)
                 {
-                    if (part.Visual.Children.Remove(visual)) break;
+                    if (part.Visual.Children.Remove(visual))
+                    {
+                        break;
+                    }
                 }
             }
             armorVisuals.Clear();
             armorModels.Clear();
 
-            if (pieces.IsDefaultOrEmpty) return;
+            if (pieces.IsDefaultOrEmpty)
+            {
+                return;
+            }
 
             foreach (ArmorPiece piece in pieces)
             {
                 PartVisual host = Find(piece.Part);
-                if (host is null) continue;
+                if (host is null)
+                {
+                    continue;
+                }
 
                 ModelVisual3D visual = piece.CreateVisual();
                 host.Visual.Children.Add(visual);
                 armorVisuals.Add(visual);
 
-                if (visual.Content is Model3D model) armorModels[model] = piece.Part;
+                if (visual.Content is Model3D model)
+                {
+                    armorModels[model] = piece.Part;
+                }
             }
         }
+        #endregion
 
+        #region Property
         /// <summary>当前挂着的盔甲块数。门禁与界面提示都按它判断有没有真的画出来。</summary>
         public int ArmorCount => armorVisuals.Count;
 
@@ -250,16 +316,24 @@ namespace CBHK.Model.Preview
                 Rect3D bounds = ModelOrientation.ToWorld(Meshes.Bounds);
                 foreach (ModelVisual3D visual in armorVisuals)
                 {
-                    if (visual.Content is Model3D model) bounds.Union(ModelOrientation.ToWorld(model.Bounds));
+                    if (visual.Content is Model3D model)
+                    {
+                        bounds.Union(ModelOrientation.ToWorld(model.Bounds));
+                    }
                 }
 
                 double scale = Scale;
-                if (Math.Abs(scale - NormalScale) < 1e-12) return bounds;
+                if (Math.Abs(scale - NormalScale) < 1e-12)
+                {
+                    return bounds;
+                }
                 return new Rect3D(bounds.X * scale, bounds.Y * scale, bounds.Z * scale,
                     bounds.SizeX * scale, bounds.SizeY * scale, bounds.SizeZ * scale);
             }
         }
+        #endregion
 
+        #region 方法
         /// <summary>把一份姿态套到各个部位上。网格是冻结的，这里只换节点上的变换。</summary>
         public void ApplyPose(PoseState pose)
         {
@@ -280,7 +354,10 @@ namespace CBHK.Model.Preview
         /// </summary>
         public Geometry BuildOutline(PerspectiveCamera camera, double width, double height)
         {
-            if (camera is null || width <= 0 || height <= 0 || !appearance.Glowing || outlineParts.Count == 0) return null;
+            if (camera is null || width <= 0 || height <= 0 || !appearance.Glowing || outlineParts.Count == 0)
+            {
+                return null;
+            }
 
             // GeoMeshBuilder 按立方体顺序追加顶点：每个立方体 6 个面 × 4 个顶点 = 24 个，顶点不共享。
             // 一个立方体的投影是凸的，所以逐 24 个顶点求凸包就是该立方体的准确投影，再对整架所有立方体求并集：
@@ -291,7 +368,10 @@ namespace CBHK.Model.Preview
             List<Point> points = [];
             foreach (OutlinePart part in outlineParts)
             {
-                if (!IsLayerVisible(part.Layer) || !part.Mesh.HasGeometry) continue;
+                if (!IsLayerVisible(part.Layer) || !part.Mesh.HasGeometry)
+                {
+                    continue;
+                }
 
                 Matrix3D world = Matrix3D.Multiply(part.Host.Transform is null ? Matrix3D.Identity : part.Host.Transform.Value, root);
                 Point3DCollection positions = part.Mesh.Geometry.Positions;
@@ -303,11 +383,17 @@ namespace CBHK.Model.Preview
                     int end = Math.Min(start + step, positions.Count);
                     for (int index = start; index < end; index++)
                     {
-                        if (ModelOutline.TryProject(world.Transform(positions[index]), camera, width, height, out Point screen)) points.Add(screen);
+                        if (ModelOutline.TryProject(world.Transform(positions[index]), camera, width, height, out Point screen))
+                        {
+                            points.Add(screen);
+                        }
                     }
 
                     Geometry polygon = ModelOutline.CreatePolygon(ModelOutline.ConvexHull(points));
-                    if (polygon is not null) pieces.Add(polygon);
+                    if (polygon is not null)
+                    {
+                        pieces.Add(polygon);
+                    }
                 }
             }
             return ModelOutline.Union(pieces);
@@ -318,7 +404,10 @@ namespace CBHK.Model.Preview
 
         private bool IsLayerVisible(StandLayer layer)
         {
-            if (appearance.HideStand) return false;
+            if (appearance.HideStand)
+            {
+                return false;
+            }
             return layer switch
             {
                 StandLayer.Arm => appearance.ShowArms,
@@ -347,7 +436,10 @@ namespace CBHK.Model.Preview
         private Transform3D CreateRootTransform()
         {
             double scale = Scale;
-            if (Math.Abs(scale - NormalScale) < 1e-12) return ModelOrientation.Rotation;
+            if (Math.Abs(scale - NormalScale) < 1e-12)
+            {
+                return ModelOrientation.Rotation;
+            }
 
             Transform3DGroup group = new();
             group.Children.Add(ModelOrientation.Rotation);
@@ -359,9 +451,13 @@ namespace CBHK.Model.Preview
         private void AddOutlinePart(ModelVisual3D host, string boneName, StandLayer layer, GeoMeshSet meshes)
         {
             GeoBoneMesh bone = meshes?.Find(boneName);
-            if (host is null || bone is null || !bone.HasGeometry) return;
+            if (host is null || bone is null || !bone.HasGeometry)
+            {
+                return;
+            }
 
             outlineParts.Add(new OutlinePart(bone, host, layer));
         }
+        #endregion
     }
 }

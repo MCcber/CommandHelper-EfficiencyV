@@ -52,6 +52,7 @@ namespace CBHK.Model.Generator.ArmorStand
             ("LeftHanded", ArmorStandFlag.LeftHanded),
         ];
 
+        #region Property
         public static EntityFlags None => default;
 
         /// <summary>十一个开关全开。</summary>
@@ -63,7 +64,9 @@ namespace CBHK.Model.Generator.ArmorStand
         /// 从 <see cref="Entries"/> 派生，不再手抄第二份名单。
         /// </summary>
         public static ImmutableArray<string> Names { get; } = [.. Entries.Select(entry => entry.Name)];
+        #endregion
 
+        #region 方法
         /// <summary>这个位开着没有。</summary>
         public bool Has(ArmorStandFlag flag) => (Mask & flag) != 0;
 
@@ -97,7 +100,10 @@ namespace CBHK.Model.Generator.ArmorStand
             ImmutableArray<string>.Builder builder = ImmutableArray.CreateBuilder<string>();
             foreach ((string name, ArmorStandFlag flag) in Entries)
             {
-                if (Has(flag)) builder.Add(name);
+                if (Has(flag))
+                {
+                    builder.Add(name);
+                }
             }
             return builder.ToImmutable();
         }
@@ -112,7 +118,10 @@ namespace CBHK.Model.Generator.ArmorStand
             ArmorStandFlag mask = ArmorStandFlag.None;
             foreach ((string name, ArmorStandFlag flag) in Entries)
             {
-                if (on.Contains(name)) mask |= flag;
+                if (on.Contains(name))
+                {
+                    mask |= flag;
+                }
             }
             return new EntityFlags(mask);
         }
@@ -120,14 +129,21 @@ namespace CBHK.Model.Generator.ArmorStand
         private static bool TryFlagOf(string name, out ArmorStandFlag flag)
         {
             flag = ArmorStandFlag.None;
-            if (string.IsNullOrEmpty(name)) return false;
+            if (string.IsNullOrEmpty(name))
+            {
+                return false;
+            }
             foreach ((string entryName, ArmorStandFlag entryFlag) in Entries)
             {
-                if (!string.Equals(entryName, name, StringComparison.Ordinal)) continue;
+                if (!string.Equals(entryName, name, StringComparison.Ordinal))
+                {
+                    continue;
+                }
                 flag = entryFlag;
                 return true;
             }
             return false;
         }
+        #endregion
     }
 }

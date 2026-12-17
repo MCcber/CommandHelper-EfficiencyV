@@ -12,12 +12,16 @@ namespace CBHK.Utility.Data.Mcdoc
 {
     public static class McdocBridge
     {
+        #region 方法
         /// <summary>MetaType → mcdoc 类型。Generic 近似映射为 Concrete（形参/实参按位置对应）。</summary>
         public static McdocType FromMetaType(MetaType type) => FromMetaType(type, false);
 
         private static McdocType FromMetaType(MetaType type, bool ignoreTypeParams)
         {
-            if (type == null) return McdocType.Any();
+            if (type == null)
+            {
+                return McdocType.Any();
+            }
 
             // 带形参的定义（`type IntProvider<T> = (...)`、`dispatch ...<T> to ...`）在 mcdoc 里是 template：
             // 泛型应用（IntProvider<int @ 0..15>）靠它做形参替换。语言服务器只留了形参表，
@@ -109,7 +113,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     result.EnumValues = [];
                     foreach (var member in type.EnumMemberList ?? [])
                     {
-                        if (member == null) continue;
+                        if (member == null)
+                        {
+                            continue;
+                        }
                         result.EnumValues.Add(new McdocEnumValue
                         {
                             Identifier = member.Name ?? "",
@@ -128,7 +135,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     result.Fields = [];
                     foreach (var field in type.FieldList ?? [])
                     {
-                        if (field == null) continue;
+                        if (field == null)
+                        {
+                            continue;
+                        }
                         var mapped = new McdocStructField
                         {
                             Name = string.IsNullOrEmpty(field.Name) ? null : field.Name,
@@ -151,7 +161,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     result.Members = [];
                     foreach (var member in type.UnionOptionList ?? [])
                     {
-                        if (member != null) result.Members.Add(FromMetaType(member));
+                        if (member != null)
+                        {
+                            result.Members.Add(FromMetaType(member));
+                        }
                     }
                     result.Attributes = FromAttributeList(type.AttributeList, type.BareAttributeList);
                     return result;
@@ -193,7 +206,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     result.Items = [];
                     foreach (var item in type.TupleElementTypeList ?? [])
                     {
-                        if (item != null) result.Items.Add(FromMetaType(item));
+                        if (item != null)
+                        {
+                            result.Items.Add(FromMetaType(item));
+                        }
                     }
                     result.Attributes = FromAttributeList(type.AttributeList, type.BareAttributeList);
                     return result;
@@ -237,7 +253,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     result.Items = [];
                     foreach (var argument in type.TypeArgumentList ?? [])
                     {
-                        if (argument != null) result.Items.Add(FromMetaType(argument));
+                        if (argument != null)
+                        {
+                            result.Items.Add(FromMetaType(argument));
+                        }
                     }
                     result.Attributes = MergeAttributes(type.AttributeList, type.BaseType?.AttributeList, type.BareAttributeList, type.BaseType?.BareAttributeList);
                     return result;
@@ -247,6 +266,7 @@ namespace CBHK.Utility.Data.Mcdoc
                     return McdocType.Any();
             }
         }
+        #endregion
 
         /// <summary>
         /// 裸属性（#[id] 这种没写值的形态）是否参与求值。
@@ -255,13 +275,17 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static bool UseBareAttributes = true;
 
+        #region 方法
         public static List<McdocAttribute> FromAttributeList(Dictionary<string, MetaValue> attributes,
             List<string> bareAttributes = null)
         {
             var bare = UseBareAttributes ? bareAttributes : null;
             var hasValues = attributes is { Count: > 0 };
             var hasBare = bare is { Count: > 0 };
-            if (!hasValues && !hasBare) return null;
+            if (!hasValues && !hasBare)
+            {
+                return null;
+            }
 
             var result = new List<McdocAttribute>((attributes?.Count ?? 0) + (bare?.Count ?? 0));
             if (hasValues)
@@ -275,9 +299,15 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 foreach (var name in bare)
                 {
-                    if (string.IsNullOrEmpty(name)) continue;
+                    if (string.IsNullOrEmpty(name))
+                    {
+                        continue;
+                    }
                     // 同名既有有值形态时不重复（有值的那条信息更多）
-                    if (result.Any(item => item?.Name == name)) continue;
+                    if (result.Any(item => item?.Name == name))
+                    {
+                        continue;
+                    }
                     result.Add(new McdocAttribute { Name = name });
                 }
             }
@@ -286,7 +316,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static McdocAttrValue FromMetaValue(MetaValue value)
         {
-            if (value == null) return null;
+            if (value == null)
+            {
+                return null;
+            }
             switch (value.Kind)
             {
                 case MetaValueKind.List:
@@ -303,7 +336,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     var tree = new Dictionary<string, McdocAttrValue>(StringComparer.Ordinal);
                     foreach (var member in value.Members ?? [])
                     {
-                        if (member?.Name == null) continue;
+                        if (member?.Name == null)
+                        {
+                            continue;
+                        }
                         tree[member.Name] = FromMetaValue(member.Value);
                     }
                     return new McdocAttrValue { Tree = tree };
@@ -334,12 +370,21 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var fromOuter = FromAttributeList(outer, outerBare) ?? [];
             var fromInner = FromAttributeList(inner, innerBare);
-            if (fromInner == null || fromInner.Count == 0) return fromOuter.Count == 0 ? null : fromOuter;
+            if (fromInner == null || fromInner.Count == 0)
+            {
+                return fromOuter.Count == 0 ? null : fromOuter;
+            }
             var result = new List<McdocAttribute>(fromOuter);
             foreach (var attribute in fromInner)
             {
-                if (attribute == null) continue;
-                if (result.Any(existing => existing != null && existing.Name == attribute.Name)) continue;
+                if (attribute == null)
+                {
+                    continue;
+                }
+                if (result.Any(existing => existing != null && existing.Name == attribute.Name))
+                {
+                    continue;
+                }
                 result.Add(attribute);
             }
             return result;
@@ -353,17 +398,27 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         internal static McdocType ApplyDispatchAttributes(McdocType target, Dictionary<string, MetaValue> attributes)
         {
-            if (target == null || attributes == null || attributes.Count == 0) return target;
+            if (target == null || attributes == null || attributes.Count == 0)
+            {
+                return target;
+            }
             var merged = FromAttributeList(attributes);
-            if (merged == null) return target;
+            if (merged == null)
+            {
+                return target;
+            }
             merged = merged.Where(attribute => attribute != null && !SyntheticAttributeNames.Contains(attribute.Name)).ToList();
-            if (merged.Count == 0) return target;
+            if (merged.Count == 0)
+            {
+                return target;
+            }
             var clone = target.Clone();
             var list = target.Attributes == null ? new List<McdocAttribute>() : new List<McdocAttribute>(target.Attributes);
             list.AddRange(merged);
             clone.Attributes = list;
             return clone;
         }
+        #endregion
 
         private static readonly HashSet<string> SyntheticAttributeNames = new(StringComparer.Ordinal)
         {
@@ -371,12 +426,19 @@ namespace CBHK.Utility.Data.Mcdoc
             "LengthFrom", "LengthTo", "ValueFrom", "ValueTo",
         };
 
+        #region 方法
         /// <summary>从 AttributeList 读区间端点（空串表示该侧开区间）。</summary>
         private static decimal? ReadRangeValue(Dictionary<string, MetaValue> features, string key)
         {
-            if (features == null || !features.TryGetValue(key, out var value) || value == null) return null;
+            if (features == null || !features.TryGetValue(key, out var value) || value == null)
+            {
+                return null;
+            }
             var text = Convert.ToString(UnwrapLiteral(value.LiteralValue));
-            if (string.IsNullOrWhiteSpace(text)) return null;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return null;
+            }
             return decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
         }
 
@@ -400,8 +462,14 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 return null;
             }
-            if (typed is null) return annotated;
-            if (annotated is null) return typed;
+            if (typed is null)
+            {
+                return annotated;
+            }
+            if (annotated is null)
+            {
+                return typed;
+            }
             // 两侧一致（真 @ ..N）：保留属性读法，它带着开闭区间语义
             return annotated.Min == typed.Min && annotated.Max == typed.Max ? annotated : typed;
         }
@@ -410,7 +478,10 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var from = ReadRangeValue(features, prefix + "From");
             var to = ReadRangeValue(features, prefix + "To");
-            if (from == null && to == null) return null;
+            if (from == null && to == null)
+            {
+                return null;
+            }
             // 只有上限的 @ ..N：服务器编成"仅 LengthFrom=N、连 LengthTo 键都不写"；只有下限的 @ N..
             // 反而会写一个空串 LengthTo。照字面当 Min 取，上限就成了下限 —— biome.features 的 @ ..11
             // 曾报"列表长度 0 < 下限 11"，代数默认值还按这条假下限种出 11 个空项。
@@ -433,7 +504,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static McdocRange ToRange(int? min, int? max)
         {
-            if (!min.HasValue && !max.HasValue) return null;
+            if (!min.HasValue && !max.HasValue)
+            {
+                return null;
+            }
             return new McdocRange
             {
                 Min = min.HasValue ? min.Value : null,
@@ -443,7 +517,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static McdocTypeKind? ToKind(MetaTypeKind? kind)
         {
-            if (!kind.HasValue) return null;
+            if (!kind.HasValue)
+            {
+                return null;
+            }
             return kind.Value switch
             {
                 MetaTypeKind.Byte => McdocTypeKind.Byte,
@@ -486,10 +563,16 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static object UnwrapLiteral(object value)
         {
-            if (value is ValueTuple<decimal, char> pair) return pair.Item1;
+            if (value is ValueTuple<decimal, char> pair)
+            {
+                return pair.Item1;
+            }
             // 值类型可空装箱只能用 as 判，不能写成模式匹配
             var nullablePair = value as ValueTuple<decimal, char>?;
-            if (nullablePair.HasValue) return nullablePair.Value.Item1;
+            if (nullablePair.HasValue)
+            {
+                return nullablePair.Value.Item1;
+            }
             if (value is JsonElement element)
             {
                 switch (element.ValueKind)
@@ -513,7 +596,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static string ReadFeatureString(Dictionary<string, MetaValue> features, string key)
         {
-            if (features == null || !features.TryGetValue(key, out var value) || value == null) return null;
+            if (features == null || !features.TryGetValue(key, out var value) || value == null)
+            {
+                return null;
+            }
             var literal = UnwrapLiteral(value.LiteralValue);
             return literal == null ? null : Convert.ToString(literal);
         }
@@ -521,20 +607,29 @@ namespace CBHK.Utility.Data.Mcdoc
         private static List<McdocIndex> ReadIndices(Dictionary<string, MetaValue> features)
         {
             var result = new List<McdocIndex>();
-            if (features == null || !features.TryGetValue("Index", out var value) || value == null) return result;
+            if (features == null || !features.TryGetValue("Index", out var value) || value == null)
+            {
+                return result;
+            }
             if (value.Kind == MetaValueKind.List)
             {
                 foreach (var item in value.Items ?? [])
                 {
                     var text = item == null ? null : Convert.ToString(UnwrapLiteral(item.LiteralValue));
-                    if (text == null) continue;
+                    if (text == null)
+                    {
+                        continue;
+                    }
                     result.Add(IsDynamicAccessor(text) ? ToDynamicIndex(text) : McdocIndex.Static(text));
                 }
             }
             else
             {
                 var text = Convert.ToString(UnwrapLiteral(value.LiteralValue));
-                if (text != null) result.Add(IsDynamicAccessor(text) ? ToDynamicIndex(text) : McdocIndex.Static(text));
+                if (text != null)
+                {
+                    result.Add(IsDynamicAccessor(text) ? ToDynamicIndex(text) : McdocIndex.Static(text));
+                }
             }
             return result;
         }
@@ -556,10 +651,14 @@ namespace CBHK.Utility.Data.Mcdoc
             foreach (var part in inner.Split('.'))
             {
                 var trimmed = part.Trim();
-                if (trimmed.Length > 0) accessor.Add(trimmed);
+                if (trimmed.Length > 0)
+                {
+                    accessor.Add(trimmed);
+                }
             }
             return McdocIndex.Dynamic(accessor);
         }
+        #endregion
     }
 
     /// <summary>
@@ -568,13 +667,16 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public sealed class McdocTypeIndex : IMcdocSymbols
     {
+        #region Field
         private readonly Dictionary<string, McdocType> typeDefs = new(StringComparer.Ordinal);
         private readonly Dictionary<string, Dictionary<string, McdocType>> dispatchers = new(StringComparer.Ordinal);
         /// <summary>模块 → 该模块的 use 路径列表。</summary>
         private readonly Dictionary<string, List<string>> usePaths = new(StringComparer.Ordinal);
         /// <summary>注册发生在 Resource.Init 的并行循环里，读写都必须串行化。</summary>
         private readonly object gate = new();
+        #endregion
 
+        #region Property
         public int TypeDefCount { get { lock (gate) return typeDefs.Count; } }
 
         /// <summary>已登记的类型定义路径（扫描/诊断用）。</summary>
@@ -588,10 +690,15 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             get { lock (gate) return dispatchers.Keys.OrderBy(name => name, StringComparer.Ordinal).ToList(); }
         }
+        #endregion
 
+        #region 方法
         public void RegisterTypeDef(string path, McdocType type)
         {
-            if (string.IsNullOrEmpty(path) || type == null) return;
+            if (string.IsNullOrEmpty(path) || type == null)
+            {
+                return;
+            }
             lock (gate)
             {
                 // 记住声明模块：相对名解析要以"定义所在的模块"为基准
@@ -610,8 +717,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>把声明模块递归盖到所有嵌套的类型/引用上（只填空值，不覆盖已有模块）。</summary>
         private static void StampModule(McdocType type, string module, int depth)
         {
-            if (type == null || string.IsNullOrEmpty(module) || depth > 64) return;
-            if (string.IsNullOrEmpty(type.Module)) type.Module = module;
+            if (type == null || string.IsNullOrEmpty(module) || depth > 64)
+            {
+                return;
+            }
+            if (string.IsNullOrEmpty(type.Module))
+            {
+                type.Module = module;
+            }
             foreach (var field in type.Fields ?? []) StampModule(field?.Type, module, depth + 1);
             foreach (var member in type.Members ?? []) StampModule(member, module, depth + 1);
             StampModule(type.Item, module, depth + 1);
@@ -625,7 +738,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>登记某个模块的 use 列表（引用解析的第二优先级）。</summary>
         public void RegisterUsePaths(string modulePath, IEnumerable<string> paths)
         {
-            if (modulePath == null || paths == null) return;
+            if (modulePath == null || paths == null)
+            {
+                return;
+            }
             lock (gate)
             {
                 // 同一个模块下可能有多个文件（mod.mcdoc + 同名 .mcdoc），use 列表必须合并，
@@ -637,14 +753,20 @@ namespace CBHK.Utility.Data.Mcdoc
                 }
                 foreach (var path in paths)
                 {
-                    if (!string.IsNullOrEmpty(path) && !existing.Contains(path)) existing.Add(path);
+                    if (!string.IsNullOrEmpty(path) && !existing.Contains(path))
+                    {
+                        existing.Add(path);
+                    }
                 }
             }
         }
 
         public void RegisterDispatch(string registry, string memberIndex, McdocType type)
         {
-            if (string.IsNullOrEmpty(registry) || string.IsNullOrEmpty(memberIndex) || type == null) return;
+            if (string.IsNullOrEmpty(registry) || string.IsNullOrEmpty(memberIndex) || type == null)
+            {
+                return;
+            }
             lock (gate)
             {
                 if (!dispatchers.TryGetValue(registry, out var members))
@@ -659,7 +781,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>摘掉某个 dispatch 成员（只摘调用方自己注册的；schema 里的 dispatch 成员用不到这个口子）。</summary>
         public bool UnregisterDispatch(string registry, string memberIndex)
         {
-            if (string.IsNullOrEmpty(registry) || string.IsNullOrEmpty(memberIndex)) return false;
+            if (string.IsNullOrEmpty(registry) || string.IsNullOrEmpty(memberIndex))
+            {
+                return false;
+            }
             lock (gate)
             {
                 return dispatchers.TryGetValue(registry, out var members) && members.Remove(memberIndex);
@@ -671,7 +796,10 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             foreach (var entry in entries)
             {
-                if (entry.Type == null) continue;
+                if (entry.Type == null)
+                {
+                    continue;
+                }
                 if (entry.Type.Kind == MetaTypeKind.Dispatch)
                 {
                     var registry = ReadResource(entry.Type);
@@ -702,13 +830,17 @@ namespace CBHK.Utility.Data.Mcdoc
                     {
                         var pathPrefix = entry.Path ?? "";
                         var splitIndex = pathPrefix.LastIndexOf("::", StringComparison.Ordinal);
-                        if (splitIndex > 0) RegisterTypeDef(pathPrefix.Substring(0, splitIndex) + "::" + targetName, target);
+                        if (splitIndex > 0)
+                        {
+                            RegisterTypeDef(pathPrefix.Substring(0, splitIndex) + "::" + targetName, target);
+                        }
                     }
                     continue;
                 }
                 RegisterTypeDef(entry.Path, McdocBridge.FromMetaType(entry.Type));
             }
         }
+        #endregion
 
         /// <summary>
         /// 解析类型名，优先级对齐 spyglass 的符号解析：
@@ -721,6 +853,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>最近一次构建里"查不到"的类型名（诊断用，界面会显示）。</summary>
         public HashSet<string> MissedReferences { get; } = new(StringComparer.Ordinal);
 
+        #region 方法
         public McdocType GetTypeDef(string path, string documentUri, string modulePath = null)
         {
             var resolved = ResolveTypeDef(path, documentUri, modulePath);
@@ -728,7 +861,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 lock (gate)
                 {
-                    if (MissedReferences.Count < 100) MissedReferences.Add(path);
+                    if (MissedReferences.Count < 100)
+                    {
+                        MissedReferences.Add(path);
+                    }
                 }
             }
             return resolved;
@@ -742,13 +878,19 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private McdocType ResolveTypeDef(string path, string documentUri, string modulePath = null)
         {
-            if (string.IsNullOrEmpty(path)) return null;
+            if (string.IsNullOrEmpty(path))
+            {
+                return null;
+            }
             lock (gate)
             {
                 if (path.StartsWith("::", StringComparison.Ordinal))
                 {
                     var absolute = path.TrimEnd(':');
-                    if (typeDefs.TryGetValue(absolute, out var exactAbsolute)) return exactAbsolute;
+                    if (typeDefs.TryGetValue(absolute, out var exactAbsolute))
+                    {
+                        return exactAbsolute;
+                    }
                     return LastSegmentFallback(absolute, modulePath);
                 }
 
@@ -764,8 +906,14 @@ namespace CBHK.Utility.Data.Mcdoc
                 for (var walker = baseModule; ; walker = ParentModule(walker))
                 {
                     var candidate = walker.Length > 0 ? walker + "::" + rest : "::" + rest;
-                    if (typeDefs.TryGetValue(candidate, out var found)) return found;
-                    if (walker.Length == 0) break;
+                    if (typeDefs.TryGetValue(candidate, out var found))
+                    {
+                        return found;
+                    }
+                    if (walker.Length == 0)
+                    {
+                        break;
+                    }
                 }
 
                 // 3) use 别名：先查当前模块，再逐级向上（与第 2 步的相对名回退一致）
@@ -779,12 +927,21 @@ namespace CBHK.Utility.Data.Mcdoc
                             // use 语句支持 `use a::b as Alias`：匹配名用别名，解析路径用 as 左边
                             var (usePath, useName) = SplitUseAlias(use);
                             if (useName != wanted && usePath != wanted
-                                && !usePath.EndsWith("::" + wanted, StringComparison.Ordinal)) continue;
+                                && !usePath.EndsWith("::" + wanted, StringComparison.Ordinal))
+                            {
+                                continue;
+                            }
                             var resolved = ResolveUsePath(usePath, walker);
-                            if (resolved != null && typeDefs.TryGetValue(resolved, out var byUse)) return byUse;
+                            if (resolved != null && typeDefs.TryGetValue(resolved, out var byUse))
+                            {
+                                return byUse;
+                            }
                         }
                     }
-                    if (walker.Length == 0) break;
+                    if (walker.Length == 0)
+                    {
+                        break;
+                    }
                 }
 
                 // 5) 兜底：按"声明模块越接近越优先"挑；并列则判为未解析（宁可报诊断，也不静默选错同名类型）
@@ -795,7 +952,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>把一次名字解析的过程打印出来（探针 --resolve 与界面诊断共用）：候选、命中的步骤、最终选中。</summary>
         public string ExplainResolve(string path, string modulePath)
         {
-            if (string.IsNullOrEmpty(path)) return "path 为空";
+            if (string.IsNullOrEmpty(path))
+            {
+                return "path 为空";
+            }
             lock (gate)
             {
                 var trace = new System.Text.StringBuilder();
@@ -819,7 +979,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 {
                     var candidate = walker.Length > 0 ? walker + "::" + rest : "::" + rest;
                     trace.Append(candidate + (typeDefs.ContainsKey(candidate) ? " ✓ " : " ✗ "));
-                    if (walker.Length == 0) break;
+                    if (walker.Length == 0)
+                    {
+                        break;
+                    }
                 }
                 trace.AppendLine();
 
@@ -829,7 +992,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 {
                     var found = usePaths.TryGetValue(walker, out var uses);
                     trace.Append(walker + (found ? "(" + uses.Count + ")" : "✗") + " ");
-                    if (walker.Length == 0) break;
+                    if (walker.Length == 0)
+                    {
+                        break;
+                    }
                 }
                 trace.AppendLine("  目标名=" + name);
 
@@ -853,9 +1019,15 @@ namespace CBHK.Utility.Data.Mcdoc
             var bestScore = -1;
             foreach (var pair in typeDefs)
             {
-                if (LastSegment(pair.Key) != target) continue;
+                if (LastSegment(pair.Key) != target)
+                {
+                    continue;
+                }
                 var score = SharedModuleSegments(pair.Value?.Module, module);
-                if (score <= bestScore) continue;
+                if (score <= bestScore)
+                {
+                    continue;
+                }
                 bestScore = score;
                 best = pair.Value;
             }
@@ -877,9 +1049,15 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>拆分 `use X as Y`：返回（路径, 生效名）；没有 as 时名字取路径末段。</summary>
         private static (string Path, string Name) SplitUseAlias(string use)
         {
-            if (string.IsNullOrEmpty(use)) return (use, null);
+            if (string.IsNullOrEmpty(use))
+            {
+                return (use, null);
+            }
             var index = use.LastIndexOf(" as ", StringComparison.Ordinal);
-            if (index < 0) return (use, LastSegment(use));
+            if (index < 0)
+            {
+                return (use, LastSegment(use));
+            }
             var path = use.Substring(0, index).Trim();
             var alias = use.Substring(index + 4).Trim();
             return (path, alias.Length > 0 ? alias : LastSegment(path));
@@ -890,8 +1068,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static string ResolveUsePath(string use, string module)
         {
-            if (string.IsNullOrEmpty(use)) return null;
-            if (use.StartsWith("::", StringComparison.Ordinal)) return use.TrimEnd(':');
+            if (string.IsNullOrEmpty(use))
+            {
+                return null;
+            }
+            if (use.StartsWith("::", StringComparison.Ordinal))
+            {
+                return use.TrimEnd(':');
+            }
             var segments = use.Split("::", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var current = module ?? "";
             var index = 0;
@@ -901,13 +1085,19 @@ namespace CBHK.Utility.Data.Mcdoc
                 index++;
             }
             var rest = string.Join("::", segments.Skip(index));
-            if (rest.Length == 0) return current.Length > 0 ? current : null;
+            if (rest.Length == 0)
+            {
+                return current.Length > 0 ? current : null;
+            }
             return current.Length > 0 ? current + "::" + rest : "::" + rest;
         }
 
         private static string ParentModule(string modulePath)
         {
-            if (string.IsNullOrEmpty(modulePath)) return "";
+            if (string.IsNullOrEmpty(modulePath))
+            {
+                return "";
+            }
             var index = modulePath.LastIndexOf("::", StringComparison.Ordinal);
             return index <= 0 ? "" : modulePath.Substring(0, index);
         }
@@ -921,7 +1111,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public IReadOnlyDictionary<string, McdocType> GetDispatcherMembers(string registry, string documentUri, string gameVersion = null)
         {
-            if (string.IsNullOrEmpty(registry)) return null;
+            if (string.IsNullOrEmpty(registry))
+            {
+                return null;
+            }
             // 返回快照：调用方（求值器）会枚举它，不能和并行注册共用同一份可变字典。
             // 合并两层：schema 自己的成员（%unknown/%none 这类，通用）+ 该版本的资产表（同名时版本表赢）。
             lock (gate)
@@ -943,14 +1136,20 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static string LastSegment(string path)
         {
-            if (string.IsNullOrEmpty(path)) return "";
+            if (string.IsNullOrEmpty(path))
+            {
+                return "";
+            }
             var index = path.LastIndexOf("::", StringComparison.Ordinal);
             return index < 0 ? path : path.Substring(index + 2);
         }
 
         private static string ReadResource(MetaType dispatch)
         {
-            if (dispatch.AttributeList == null) return null;
+            if (dispatch.AttributeList == null)
+            {
+                return null;
+            }
             return dispatch.AttributeList.TryGetValue("Resource", out var value) && value != null
                 ? Convert.ToString(value.LiteralValue)
                 : null;
@@ -968,15 +1167,22 @@ namespace CBHK.Utility.Data.Mcdoc
                 foreach (var item in value.Items ?? [])
                 {
                     var text = item?.LiteralValue?.ToString();
-                    if (text != null) result.Add(text);
+                    if (text != null)
+                    {
+                        result.Add(text);
+                    }
                 }
             }
             else
             {
                 var text = value.LiteralValue?.ToString();
-                if (text != null) result.Add(text);
+                if (text != null)
+                {
+                    result.Add(text);
+                }
             }
             return result;
         }
+        #endregion
     }
 }

@@ -10,6 +10,7 @@ namespace CBHK.Interface.Component.Recipe
     /// </summary>
     public interface IRecipeStrategy
     {
+        #region Property
         RecipeType Kind { get; }
 
         /// <summary>
@@ -23,6 +24,7 @@ namespace CBHK.Interface.Component.Recipe
         /// 导入时识别的 minecraft 配方类型串
         /// </summary>
         IReadOnlyList<string> JsonTypes { get; }
+        #endregion
 
         RecipeEditorViewModelBase CreateEditor(IContainerProvider container);
     }

@@ -7,10 +7,12 @@ namespace CBHK.ViewModel.Component.Recipe.Strategy
 {
     public sealed class BlastFurnaceStrategy : IRecipeStrategy
     {
+        #region Property
         public RecipeType Kind => RecipeType.BlastFurnace;
         public string Uid => "blast_furnace";
         public string Title => "高炉";
         public IReadOnlyList<string> JsonTypes { get; } = ["blasting"];
+        #endregion
 
         public RecipeEditorViewModelBase CreateEditor(IContainerProvider container)
         {

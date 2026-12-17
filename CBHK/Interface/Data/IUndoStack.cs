@@ -18,6 +18,7 @@ namespace CBHK.Interface.Data
     /// </typeparam>
     public interface IUndoStack<T>
     {
+        #region Property
         /// <summary>当前值。界面上所有投影都从它读。</summary>
         T Current { get; }
 
@@ -31,10 +32,12 @@ namespace CBHK.Interface.Data
         int RedoCount { get; }
 
         bool IsInTransaction { get; }
+        #endregion
 
         /// <summary>当前值或历史发生变化。界面据此刷新按钮与画面。</summary>
         event EventHandler Changed;
 
+        #region 方法
         /// <summary>换成一份新状态并清空历史。载入模型或预设时用。</summary>
         void Reset(T state);
 
@@ -55,5 +58,6 @@ namespace CBHK.Interface.Data
 
         /// <summary>放弃这次拖拽：回到 <see cref="Begin"/> 时的值，不产生历史，重做分支保持可用。</summary>
         void Cancel();
+        #endregion
     }
 }

@@ -29,6 +29,7 @@ namespace CBHK.Utility.Common
             (nameof(Colors.White), Colors.White),
         ];
 
+        #region 方法
         public static Color ToNearestPredefinedColor(this Color color) => GetNearestPreset(color).Value;
 
         /// <summary>
@@ -64,5 +65,6 @@ namespace CBHK.Utility.Common
 
             return Math.Sqrt(rDiff * rDiff + gDiff * gDiff + bDiff * bDiff + aDiff * aDiff);
         }
+        #endregion
     }
 }

@@ -81,12 +81,16 @@ namespace CBHK.ViewModel.Component.Recipe
                 {
                     RecipeSlotViewModel slot = Slots[i];
                     if (slot.Key.Trim() == "")
+                    {
                         slot.Key = EnumKeys[i];
+                    }
                     patternData += (slot.Items.Count > 0 && !string.IsNullOrEmpty(slot.Items[0].IDAndName) ? slot.Key : "") + " ";
                     if ((i + 1) % 3 == 0 && i < (Slots.Count - 1))
                     {
                         if (patternData.EndsWith(' '))
+                        {
                             patternData = patternData[..(patternData.Length - 1)];
+                        }
                         patternData += "\",\r\n\"";
                     }
                     if (i == (Slots.Count - 1))
@@ -117,7 +121,9 @@ namespace CBHK.ViewModel.Component.Recipe
                             return Format.Ingredient(itemID, tags.Count > 0 && tagIndex < tags.Count ? tags[tagIndex] : "");
                         }));
                         if (itemData.Length > 0)
+                        {
                             keyData.Append("\"" + Slots[index].Key + "\":[" + itemData + "],");
+                        }
                     }
                     else
                     if (itemStructureList.Count > 0)
@@ -125,12 +131,16 @@ namespace CBHK.ViewModel.Component.Recipe
                         itemID = RecipeSlotViewModel.GetItemId(itemStructureList[0]);
                         itemData = Format.Ingredient(itemID, tags.Count > 0 ? tags[0] : "");
                         if (itemData.Length > 0)
+                        {
                             keyData.Append("\"" + Slots[index].Key + "\":" + itemData + ",");
+                        }
                     }
                 }
                 //去除末尾逗号并追加闭中括号
                 if (keyData.ToString().EndsWith(","))
+                {
                     keyData.Remove(keyData.ToString().Length - 1, 1);
+                }
                 keyData.Append("},");
                 #endregion
             }
@@ -159,13 +169,17 @@ namespace CBHK.ViewModel.Component.Recipe
                         }
                         //去除末尾逗号并追加闭中括号
                         if (keyData.ToString().EndsWith(","))
+                        {
                             keyData.Remove(keyData.ToString().Length - 1, 1);
+                        }
                         keyData.Append("],");
                     }
                 }
                 //去除末尾逗号并追加闭中括号
                 if (keyData.ToString().EndsWith(","))
+                {
                     keyData.Remove(keyData.ToString().Length - 1, 1);
+                }
                 keyData.Append("],");
                 #endregion
             }
@@ -189,7 +203,9 @@ namespace CBHK.ViewModel.Component.Recipe
         public override string ResolveSlotKey(RecipeSlotViewModel slot)
         {
             if (!string.IsNullOrEmpty(slot.Key))
+            {
                 return slot.Key;
+            }
 
             slot.Key = EnumKeys[EnumKeyIndex];
             EnumKeyIndex++;
@@ -211,11 +227,17 @@ namespace CBHK.ViewModel.Component.Recipe
                     for (int i = 0; i < Slots.Count; i++)
                     {
                         if (i < 3)
+                        {
                             Slots[i].Key = OneToThree[i];
+                        }
                         if (i >= 3 && i < 6)
+                        {
                             Slots[i].Key = FourToSix[i - 3];
+                        }
                         if (i >= 6 && i < 9)
+                        {
                             Slots[i].Key = SevenToNine[i - 6];
+                        }
                     }
                 }
                 if (json.SelectToken("Key") is JObject keyObj)
@@ -228,9 +250,13 @@ namespace CBHK.ViewModel.Component.Recipe
                             if (keyObj[slot.Key] is JObject keyMean)
                             {
                                 if (keyMean["item"] is JToken item)
+                                {
                                     AddItem(slot, item);
+                                }
                                 if (keyMean["tag"] is JToken tag)
+                                {
                                     slot.Tags.Add(tag.ToString());
+                                }
                             }
                             else
                                 if (keyObj[slot.Key] is JArray keyMeans)
@@ -239,9 +265,13 @@ namespace CBHK.ViewModel.Component.Recipe
                                 foreach (JToken itemObj in keyMeans)
                                 {
                                     if (itemObj["item"] is JToken item)
+                                    {
                                         AddItem(slot, item);
+                                    }
                                     if (itemObj["tag"] is JToken tag)
+                                    {
                                         slot.Tags.Add(tag.ToString());
+                                    }
                                 }
                             }
                         }
@@ -261,9 +291,13 @@ namespace CBHK.ViewModel.Component.Recipe
                             foreach (JToken itemObj in items)
                             {
                                 if (itemObj["item"] is JToken item)
+                                {
                                     AddItem(slot, item);
+                                }
                                 if (itemObj["tag"] is JToken tag)
+                                {
                                     slot.Tags.Add(tag.ToString());
+                                }
                             }
                         }
                         else
@@ -275,7 +309,9 @@ namespace CBHK.ViewModel.Component.Recipe
                             {
                                 AddItem(slot, itemIDObj);
                                 if (itemTagObj is not null)
+                                {
                                     slot.Tags.Add(itemTagObj.ToString());
+                                }
                             }
                         }
                     }
@@ -294,7 +330,9 @@ namespace CBHK.ViewModel.Component.Recipe
                     IDAndName = itemID
                 });
                 if (itemCountObj is not null)
+                {
                     Count = int.Parse(itemCountObj.ToString());
+                }
             }
             #endregion
 

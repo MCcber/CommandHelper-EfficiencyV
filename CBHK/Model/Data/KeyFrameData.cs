@@ -7,6 +7,7 @@ namespace CBHK.Model.Data
         : IKeyFrameData
         where T : struct
     {
+        #region Property
         public object TargetName { get; set; } = targetName;
         public T RightValue { get; set; } = value;
         public T LeftValue { get; set; }
@@ -32,6 +33,7 @@ namespace CBHK.Model.Data
             get => RightValue;
             set => RightValue = (T)value;
         }
+        #endregion
 
         public readonly IKeyFrameData Clone() => new KeyFrameData<T>(targetName,RightValue,RightDeltaValue, RightEasing);
     }

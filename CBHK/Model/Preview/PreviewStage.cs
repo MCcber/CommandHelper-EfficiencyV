@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
@@ -75,6 +76,7 @@ namespace CBHK.Model.Preview
     /// </summary>
     public sealed class PreviewStage
     {
+        #region Field
         /// <summary>相对于运行目录的方块贴图目录。</summary>
         public const string TextureDirectory = @"Resource\Common\Image\Block";
 
@@ -107,12 +109,15 @@ namespace CBHK.Model.Preview
         private int lanternLightLevel = LanternMaxLightLevel;
         private int candleLightLevel = CandleMaxLightLevel;
         private int fireplaceLightLevel = FireplaceMaxLightLevel;
+        private int lightVersion;
+        private readonly SemaphoreSlim lightGate = new(1, 1);
 
         /// <summary>蜡烛默认的红色（没有红色时用 <see cref="CandleBlueColor"/>，当前仓库无 candle 贴图，红色总是可选）。</summary>
         public static readonly Color CandleRedColor = Color.FromRgb(0xC0, 0x39, 0x2B);
 
         /// <summary>没有红色蜡烛时的蓝色回退。</summary>
         public static readonly Color CandleBlueColor = Color.FromRgb(0x2E, 0x6F, 0xDB);
+        #endregion
 
         /// <summary>选蜡烛颜色：有红用红，没有红用蓝。</summary>
         public static Color ChooseCandleColor(bool redAvailable) => redAvailable ? CandleRedColor : CandleBlueColor;
@@ -139,6 +144,7 @@ namespace CBHK.Model.Preview
             this.glows = glows;
         }
 
+        #region Property
         /// <summary>小景根节点（只提供给视口的小景层，不进 <see cref="ModelScene"/>）。</summary>
         public ModelVisual3D Root { get; }
 
@@ -171,11 +177,16 @@ namespace CBHK.Model.Preview
 
         /// <summary>篝火光照等级（0..<see cref="FireplaceMaxLightLevel"/>，默认满级）。</summary>
         public int FireplaceLightLevel => fireplaceLightLevel;
+        #endregion
 
+        #region 方法
         /// <summary>把 0..maxLevel 的等级换算成线性光增益：感知亮度占比的 <see cref="LightLevelGamma"/> 次方。</summary>
         public static double LightLevelGain(int level, int maxLevel)
         {
-            if (maxLevel <= 0) return 1.0;
+            if (maxLevel <= 0)
+            {
+                return 1.0;
+            }
             double ratio = Math.Clamp(level, 0, maxLevel) / (double)maxLevel;
             return Math.Pow(ratio, LightLevelGamma);
         }
@@ -187,6 +198,74 @@ namespace CBHK.Model.Preview
         /// </summary>
         public void SetLightLevels(int torch, int lantern, int candle, int fireplace)
         {
+            if (!UpdateLightLevels(torch, lantern, candle, fireplace))
+            {
+                return;
+            }
+            if (bake is null)
+            {
+                ApplyGlowMaterials();
+                return;
+            }
+            lightVersion++;
+            BakeState current = bake;
+            (Material day, Material night) = ComposeBakedMaterials(current.Images,
+                LightLevelGain(torchLightLevel, TorchMaxLightLevel),
+                LightLevelGain(lanternLightLevel, LanternMaxLightLevel),
+                LightLevelGain(candleLightLevel, CandleMaxLightLevel),
+                LightLevelGain(fireplaceLightLevel, FireplaceMaxLightLevel));
+            current.DayMaterial = day;
+            current.NightMaterial = night;
+            ApplyBakedMaterials();
+        }
+
+        /// <summary>
+        /// 与 <see cref="SetLightLevels"/> 语义相同，但把两张 4096² 图集的混光与材质创建放到线程池；
+        /// 回到调用线程（UI 线程）后只在版本仍是最新时换上结果，拖动滑块期间旧结果不会覆盖新等级。
+        /// </summary>
+        public async Task SetLightLevelsAsync(int torch, int lantern, int candle, int fireplace)
+        {
+            if (!UpdateLightLevels(torch, lantern, candle, fireplace))
+            {
+                return;
+            }
+            if (bake is null)
+            {
+                ApplyGlowMaterials();
+                return;
+            }
+            int version = ++lightVersion;
+            BakeState current = bake;
+            StageBakeImages images = current.Images;
+            double torchGain = LightLevelGain(torchLightLevel, TorchMaxLightLevel);
+            double lanternGain = LightLevelGain(lanternLightLevel, LanternMaxLightLevel);
+            double candleGain = LightLevelGain(candleLightLevel, CandleMaxLightLevel);
+            double fireplaceGain = LightLevelGain(fireplaceLightLevel, FireplaceMaxLightLevel);
+            await lightGate.WaitAsync();
+            try
+            {
+                if (version != lightVersion)
+                {
+                    return;
+                }
+                (Material Day, Material Night) materials = await Task.Run(
+                    () => ComposeBakedMaterials(images, torchGain, lanternGain, candleGain, fireplaceGain));
+                if (version != lightVersion)
+                {
+                    return;
+                }
+                current.DayMaterial = materials.Day;
+                current.NightMaterial = materials.Night;
+                ApplyBakedMaterials();
+            }
+            finally
+            {
+                lightGate.Release();
+            }
+        }
+
+        private bool UpdateLightLevels(int torch, int lantern, int candle, int fireplace)
+        {
             int nextTorch = Math.Clamp(torch, 0, TorchMaxLightLevel);
             int nextLantern = Math.Clamp(lantern, 0, LanternMaxLightLevel);
             int nextCandle = Math.Clamp(candle, 0, CandleMaxLightLevel);
@@ -194,23 +273,26 @@ namespace CBHK.Model.Preview
             if (nextTorch == torchLightLevel && nextLantern == lanternLightLevel && nextCandle == candleLightLevel
                 && nextFireplace == fireplaceLightLevel)
             {
-                return;
+                return false;
             }
             torchLightLevel = nextTorch;
             lanternLightLevel = nextLantern;
             candleLightLevel = nextCandle;
             fireplaceLightLevel = nextFireplace;
-            if (bake is null)
-            {
-                ApplyGlowMaterials();
-                return;
-            }
-            bake.Recompose(
-                LightLevelGain(torchLightLevel, TorchMaxLightLevel),
-                LightLevelGain(lanternLightLevel, LanternMaxLightLevel),
-                LightLevelGain(candleLightLevel, CandleMaxLightLevel),
-                LightLevelGain(fireplaceLightLevel, FireplaceMaxLightLevel));
-            ApplyBakedMaterials();
+            return true;
+        }
+
+        private static (Material Day, Material Night) ComposeBakedMaterials(StageBakeImages images,
+            double torchGain, double lanternGain, double candleGain, double fireplaceGain)
+        {
+            const double dayScale = ModelLighting.DaylightStageLightScale;
+            (byte[] dayPixels, byte[] nightPixels) = StageBakeComposer.ComposeDayNight(
+                images.DayBase, images.NightBase, images.Torch, images.Lantern, images.Candle, images.Fireplace,
+                dayScale * torchGain, dayScale * lanternGain, dayScale * candleGain, dayScale * fireplaceGain,
+                torchGain, lanternGain, candleGain, fireplaceGain);
+            Material day = CreateBakedMaterial(dayPixels, images.Width, images.Height);
+            Material night = CreateBakedMaterial(nightPixels, images.Width, images.Height);
+            return (day, night);
         }
 
         private int LightLevelFor(PreviewLightKind kind) => kind switch
@@ -236,14 +318,20 @@ namespace CBHK.Model.Preview
         /// <summary>烘焙模式下切换日/夜图集；实时模式下不做事（实时模式由 <see cref="ModelLighting"/> 与视口灯光负责）。</summary>
         public void SetNaturalLight(bool naturalLight)
         {
-            if (bake is null) return;
+            if (bake is null)
+            {
+                return;
+            }
             bake.NaturalLight = naturalLight;
             ApplyBakedMaterials();
         }
 
         private void ApplyBakedMaterials()
         {
-            if (bake is null) return;
+            if (bake is null)
+            {
+                return;
+            }
             bool naturalLight = bake.NaturalLight;
             Material material = naturalLight ? bake.DayMaterial : bake.NightMaterial;
             foreach (GeometryModel3D model in bake.Models)
@@ -259,7 +347,9 @@ namespace CBHK.Model.Preview
             }
             ApplyGlowMaterials();
         }
+        #endregion
 
+        #region 嵌套类型
         private sealed record CutoutModel(GeometryModel3D Model, Material Day, Material Night);
 
         private sealed record SwitchableGlow(GeometryModel3D Model, Material Lit, Material Unlit, PreviewLightKind Kind);
@@ -298,20 +388,10 @@ namespace CBHK.Model.Preview
             public bool NaturalLight { get; set; } = true;
 
             public int NextRect { get; set; }
-
-            public void Recompose(double torchGain, double lanternGain, double candleGain, double fireplaceGain)
-            {
-                const double dayScale = ModelLighting.DaylightStageLightScale;
-                StageBakeImages images = Images;
-                (byte[] dayPixels, byte[] nightPixels) = StageBakeComposer.ComposeDayNight(
-                    images.DayBase, images.NightBase, images.Torch, images.Lantern, images.Candle, images.Fireplace,
-                    dayScale * torchGain, dayScale * lanternGain, dayScale * candleGain, dayScale * fireplaceGain,
-                    torchGain, lanternGain, candleGain, fireplaceGain);
-                DayMaterial = CreateBakedMaterial(dayPixels, images.Width, images.Height);
-                NightMaterial = CreateBakedMaterial(nightPixels, images.Width, images.Height);
-            }
         }
+        #endregion
 
+        #region 方法
         /// <summary>按当前小景灯具新建点光源实例（不能把同一 Model3D 实例同时挂到两个视口，所以每次调用都新建）。
         /// <paramref name="intensityScale"/> 给颜色通道整体缩放，关闭自然光时传 1，白天传 <see cref="ModelLighting.DaylightStageLightScale"/>。</summary>
         public IReadOnlyList<Light> CreateLights(double intensityScale = 1.0)
@@ -375,7 +455,7 @@ namespace CBHK.Model.Preview
                 }
             }
             catch (Exception exception) when (exception is IOException or NotSupportedException or InvalidOperationException
-                or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+                or ArgumentException or IndexOutOfRangeException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
             {
             }
             return CreateLiveFallback(blockDirectory, out note);
@@ -399,7 +479,7 @@ namespace CBHK.Model.Preview
                 }
             }
             catch (Exception exception) when (exception is IOException or NotSupportedException or InvalidOperationException
-                or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+                or ArgumentException or IndexOutOfRangeException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
             {
             }
             PreviewStage live = CreateLiveFallback(blockDirectory, out string liveNote);
@@ -419,15 +499,20 @@ namespace CBHK.Model.Preview
                 Path.Combine(bakeDirectory, "stage_light_fireplace.png"),
             ];
         }
+        #endregion
 
         /// <summary>后台线程可完成的图集准备结果：解码后的六层像素与已合成的日/夜冻结材质。</summary>
         private sealed record BakedAtlasPreparation(StageBakeImages Images, Material DayMaterial, Material NightMaterial);
 
+        #region 方法
         private static bool AllBakedAtlasesExist(string[] files)
         {
             foreach (string file in files)
             {
-                if (!File.Exists(file)) return false;
+                if (!File.Exists(file))
+                {
+                    return false;
+                }
             }
             return true;
         }
@@ -534,9 +619,11 @@ namespace CBHK.Model.Preview
             note = builder.Note;
             return stage;
         }
+        #endregion
 
         private sealed class Builder
         {
+            #region Field
             private readonly string textureDirectory;
             private readonly BakeState bake;
             private readonly List<GeometryModel3D> models = [];
@@ -550,6 +637,7 @@ namespace CBHK.Model.Preview
             private readonly List<SwitchableGlow> glows = [];
             private readonly Model3DGroup group = new();
             private Rect3D bounds = Rect3D.Empty;
+            #endregion
 
             public Builder(string textureDirectory, BakeState bake = null)
             {
@@ -559,6 +647,7 @@ namespace CBHK.Model.Preview
 
             public string Note => missing.Count == 0 ? "" : "缺少小景贴图：" + string.Join("、", missing) + "，已改用纯色代替";
 
+            #region 方法
             public PreviewStage Build()
             {
                 BuildRoom();
@@ -825,7 +914,7 @@ namespace CBHK.Model.Preview
                 TrapdoorHorizontal(-3, 1, 0, true, "trapdoor");
                 TrapdoorHorizontal(-2, 1, 0, true, "trapdoor");
                 AddCandleCluster(-2.6, 1.0 + 3.0 / 16.0, 0.45,
-                    new (double, double, int)[] { (-0.09, -0.06, 6), (0.10, -0.07, 5), (0.01, 0.11, 4) });
+                    [(-0.09, -0.06, 6), (0.10, -0.07, 5), (0.01, 0.11, 4)]);
                 AddCandleLight(-2.6, 1.62, 0.45, 0.35);
                 BuildFlowerPot(-1.5, 1.0 + 3.0 / 16.0, 0.5, null, false);
             }
@@ -842,7 +931,7 @@ namespace CBHK.Model.Preview
                 B(2, 3, 0, 1, -5, -4, planks);
                 TrapdoorHorizontal(2, 1, -5, true, "trapdoor");
                 AddCandleCluster(2.5, 1.0 + 3.0 / 16.0, -4.5,
-                    new (double, double, int)[] { (-0.07, 0.08, 5), (0.09, 0.05, 6), (-0.02, -0.08, 4) });
+                    [(-0.07, 0.08, 5), (0.09, 0.05, 6), (-0.02, -0.08, 4)]);
                 AddCandleLight(2.5, 1.62, -4.5, 0.35);
 
                 // 地面前排装饰陶罐与木桶。
@@ -973,7 +1062,10 @@ namespace CBHK.Model.Preview
                 Material potSide = Crop("flower_pot", 4.0 / 16.0, 8.0 / 16.0, 12.0 / 16.0, 1);
                 Box6(cx - half, cx + half, baseY, baseY + 6.0 / 16.0, cz - half, cz + half,
                     potSide, potSide, potSide, potSide, potSide, potSide);
-                if (plantTexture is null) return;
+                if (plantTexture is null)
+                {
+                    return;
+                }
 
                 Material plant = Crop(plantTexture, 0, 0, 1, 1, cutout: true);
                 double low = baseY + 6.0 / 16.0;
@@ -1117,12 +1209,21 @@ namespace CBHK.Model.Preview
 
             private BitmapSource LoadBitmap(string texture)
             {
-                if (bitmaps.TryGetValue(texture, out BitmapSource cached)) return cached;
+                if (bitmaps.TryGetValue(texture, out BitmapSource cached))
+                {
+                    return cached;
+                }
                 BitmapSource source = ArmorTextureLoader.TryLoad(Path.Combine(textureDirectory, texture));
                 BitmapSource crisp = source is null ? null : UpscaleNearest(source);
                 bitmaps[texture] = crisp;
-                if (crisp is not null) textures.Add(texture);
-                else missing.Add(texture);
+                if (crisp is not null)
+                {
+                    textures.Add(texture);
+                }
+                else
+                {
+                    missing.Add(texture);
+                }
                 return crisp;
             }
 
@@ -1130,7 +1231,10 @@ namespace CBHK.Model.Preview
             private static BitmapSource UpscaleNearest(BitmapSource source)
             {
                 int longest = Math.Max(source.PixelWidth, source.PixelHeight);
-                if (longest <= 0 || longest >= TargetTextureSize) return source;
+                if (longest <= 0 || longest >= TargetTextureSize)
+                {
+                    return source;
+                }
                 int factor = Math.Max(1, TargetTextureSize / longest);
                 FormatConvertedBitmap converted = new(source, PixelFormats.Pbgra32, null, 0);
                 int width = converted.PixelWidth;
@@ -1151,7 +1255,10 @@ namespace CBHK.Model.Preview
                         byte g = pixels[sourceIndex + 1];
                         byte r = pixels[sourceIndex + 2];
                         byte a = pixels[sourceIndex + 3];
-                        if (a == 0) continue;
+                        if (a == 0)
+                        {
+                            continue;
+                        }
                         for (int dy = 0; dy < factor; dy++)
                         {
                             int row = (y * factor + dy) * outStride + x * factor * 4;
@@ -1175,7 +1282,10 @@ namespace CBHK.Model.Preview
             private Material Texture(string texture, bool emissive = false, PreviewLightKind? light = null)
             {
                 string key = (emissive ? "tile-em:" : "tile:") + (light is null ? "" : "light:" + light + ":") + texture;
-                if (materials.TryGetValue(key, out Material cached)) return cached;
+                if (materials.TryGetValue(key, out Material cached))
+                {
+                    return cached;
+                }
                 BitmapSource bitmap = LoadBitmap(texture);
                 Material material;
                 if (bitmap is null)
@@ -1203,7 +1313,10 @@ namespace CBHK.Model.Preview
             private Material Face(string texture, bool emissive = false, PreviewLightKind? light = null)
             {
                 string key = (emissive ? "face-em:" : "face:") + (light is null ? "" : "light:" + light + ":") + texture;
-                if (materials.TryGetValue(key, out Material cached)) return cached;
+                if (materials.TryGetValue(key, out Material cached))
+                {
+                    return cached;
+                }
                 BitmapSource bitmap = LoadBitmap(texture);
                 Material material;
                 if (bitmap is null)
@@ -1230,12 +1343,16 @@ namespace CBHK.Model.Preview
             {
                 string key = (emissive ? "crop-em:" : "crop:") + (cutout ? "cut:" : "") + (light is null ? "" : "light:" + light + ":") + texture + ":"
                     + u0.ToString("R") + ":" + v0.ToString("R") + ":" + u1.ToString("R") + ":" + v1.ToString("R");
-                if (materials.TryGetValue(key, out Material cached)) return cached;
+                if (materials.TryGetValue(key, out Material cached))
+                {
+                    return cached;
+                }
                 BitmapSource bitmap = LoadBitmap(texture);
+                bool isCutout = cutout || (texture != "flower_pot" && texture.StartsWith("flower_", StringComparison.Ordinal));
                 Material material;
                 if (bitmap is null)
                 {
-                    material = Solid(FallbackColor(texture), emissive, light);
+                    material = Solid(FallbackColor(texture), emissive, light, isCutout);
                 }
                 else
                 {
@@ -1252,7 +1369,6 @@ namespace CBHK.Model.Preview
                     };
                     brush.Freeze();
                     material = Wrap(brush, emissive);
-                    bool isCutout = cutout || (texture != "flower_pot" && texture.StartsWith("flower_", StringComparison.Ordinal));
                     paints[material] = new StagePaint(StagePaintMode.Crop, texture, u0, v0, u1, v1, Colors.Transparent, emissive, isCutout, light);
                 }
                 materials[key] = material;
@@ -1263,25 +1379,8 @@ namespace CBHK.Model.Preview
             {
                 DiffuseMaterial diffuse = new(brush);
                 diffuse.Freeze();
-                if (!emissive) return diffuse;
-                EmissiveMaterial glow = new(brush);
-                glow.Freeze();
-                MaterialGroup group = new();
-                group.Children.Add(diffuse);
-                group.Children.Add(glow);
-                group.Freeze();
-                return group;
-            }
-
-            private Material Solid(Color color, bool emissive = false, PreviewLightKind? light = null)
-            {
-                SolidColorBrush brush = new(color);
-                brush.Freeze();
-                DiffuseMaterial diffuse = new(brush);
-                diffuse.Freeze();
                 if (!emissive)
                 {
-                    paints[diffuse] = new StagePaint(StagePaintMode.Solid, "", 0, 0, 1, 1, color, false, false, light);
                     return diffuse;
                 }
                 EmissiveMaterial glow = new(brush);
@@ -1290,15 +1389,44 @@ namespace CBHK.Model.Preview
                 group.Children.Add(diffuse);
                 group.Children.Add(glow);
                 group.Freeze();
-                paints[group] = new StagePaint(StagePaintMode.Solid, "", 0, 0, 1, 1, color, true, false, light);
+                return group;
+            }
+
+            private Material Solid(Color color, bool emissive = false, PreviewLightKind? light = null, bool cutout = false)
+            {
+                SolidColorBrush brush = new(color);
+                brush.Freeze();
+                DiffuseMaterial diffuse = new(brush);
+                diffuse.Freeze();
+                if (!emissive)
+                {
+                    paints[diffuse] = new StagePaint(StagePaintMode.Solid, "", 0, 0, 1, 1, color, false, cutout, light);
+                    return diffuse;
+                }
+                EmissiveMaterial glow = new(brush);
+                glow.Freeze();
+                MaterialGroup group = new();
+                group.Children.Add(diffuse);
+                group.Children.Add(glow);
+                group.Freeze();
+                paints[group] = new StagePaint(StagePaintMode.Solid, "", 0, 0, 1, 1, color, true, cutout, light);
                 return group;
             }
 
             private static Color FallbackColor(string texture)
             {
-                if (texture.StartsWith("stonebrick", StringComparison.Ordinal)) return Color.FromRgb(0x8A, 0x8A, 0x82);
-                if (texture.StartsWith("flower_oxeye", StringComparison.Ordinal)) return Color.FromRgb(0xE8, 0xE6, 0xDA);
-                if (texture.StartsWith("flower_tulip", StringComparison.Ordinal)) return Color.FromRgb(0xE8, 0x90, 0x2E);
+                if (texture.StartsWith("stonebrick", StringComparison.Ordinal))
+                {
+                    return Color.FromRgb(0x8A, 0x8A, 0x82);
+                }
+                if (texture.StartsWith("flower_oxeye", StringComparison.Ordinal))
+                {
+                    return Color.FromRgb(0xE8, 0xE6, 0xDA);
+                }
+                if (texture.StartsWith("flower_tulip", StringComparison.Ordinal))
+                {
+                    return Color.FromRgb(0xE8, 0x90, 0x2E);
+                }
                 if (texture.StartsWith("glazed_terracotta_", StringComparison.Ordinal))
                 {
                     return texture switch
@@ -1399,7 +1527,10 @@ namespace CBHK.Model.Preview
             {
                 foreach ((BoxFace key, Material material) in overrides)
                 {
-                    if (key == face && material is not null) return material;
+                    if (key == face && material is not null)
+                    {
+                        return material;
+                    }
                 }
                 return fallback;
             }
@@ -1473,7 +1604,8 @@ namespace CBHK.Model.Preview
                 Point u3 = t3;
                 Material faceMaterial = material;
                 bool controlledGlow = paint.Light is not null;
-                bool bakedFace = bake is not null && !paint.Cutout && !controlledGlow;
+                bool bakedFace = bake is not null && !paint.Cutout && !controlledGlow
+                    && bake.NextRect < PreviewStageBakeData.FaceCount;
                 if (bakedFace)
                 {
                     int index = bake.NextRect * 4;
@@ -1530,6 +1662,7 @@ namespace CBHK.Model.Preview
                 models.Add(model);
                 faces.Add(new StageFace(p0, p1, p2, p3, t0, t1, t2, t3, paint));
             }
+            #endregion
         }
     }
 }

@@ -16,7 +16,7 @@ namespace CBHK.CustomControl.TextElement
 {
     public class RichRun : Run
     {
-        #region 字段
+        #region Field
         public int CurrentVersion = 1202;
         /// <summary>
         /// 迭代内容序列
@@ -147,9 +147,13 @@ namespace CBHK.CustomControl.TextElement
                 string clickEventAction = "";
 
                 if (EventDataBase.Count > 0)
+                {
                     clickEventAction = EventDataBase.Where(item => item.Value == ClickEventActionItem.Trim()).First().Key;
+                }
                 else
+                {
                     clickEventAction = "";
+                }
                 string ClickEventString = HasClickEvent ? ",\"clickEvent\":{\"action\":\"" + clickEventAction + "\",\"value\":\"" + (clickEventAction.Trim() == "open_url" ? "http://" : "") + ClickEventValue + "\"}" : "";
 
                 string HoverEventString = HasHoverEvent ? ",\"hoverEvent\":{\"action\":\"" + (EventDataBase.Where(item => item.Value == HoverEventActionItem.Trim()).First().Key) + "\",\"value\":\"" + HoverEventValue + "\"}" : "";
@@ -178,7 +182,9 @@ namespace CBHK.CustomControl.TextElement
                         {
                             string colorString = Foreground.ToString().Remove(1, 2);
                             if (CurrentVersion >= 1130)
+                            {
                                 result = "{\"text\":\"" + textString + (IsLastRun ? "\\\\n" : "") + "\"" + (colorString != "#000000" ? ",\"color\":\"" + colorString + "\"" : "") + (FontStyle == FontStyles.Italic ? ",\"italic\":true" : "") + (FontWeight == FontWeights.Bold ? ",\"bold\":true" : "") + (TextDecorations.Contains(underlined_style) ? ",\"underlined\":true" : "") + (TextDecorations.Contains(strikethrough_style) ? ",\"strikethrough\":true" : "") + (IsObfuscated && ObfuscateTimer.IsEnabled ? ",\"obfuscated\":true" : "") + EventData + "},";
+                            }
                             else
                             {
                                 Color currentColor = (Foreground as SolidColorBrush).Color;
@@ -199,13 +205,17 @@ namespace CBHK.CustomControl.TextElement
                                     (IsObfuscated ? @"\\u00a7k" : "") + textString;
                             }
                             if (result.Length > textString.Length && CurrentVersion < 1130)
+                            {
                                 result += @"\\u00a7r";
+                            }
                         }
                     });
                     return result;
                 }
                 else
+                {
                     return "";
+                }
             }
         }
         #endregion
@@ -254,7 +264,9 @@ namespace CBHK.CustomControl.TextElement
                     string[] data = source[i].Split('.');
                     clickEventSource.Add(new VectorTextComboBoxItem() { Text = data[1] });
                     if (!EventDataBase.ContainsKey(data[0]))
+                    {
                         EventDataBase.Add(data[0], data[1]);
+                    }
                 }
             }
             #endregion
@@ -268,7 +280,9 @@ namespace CBHK.CustomControl.TextElement
                     string[] data = source[i].Split('.');
                     hoverEventSource.Add(new VectorTextComboBoxItem() { Text = data[1] });
                     if (!EventDataBase.ContainsKey(data[0]))
+                    {
                         EventDataBase.Add(data[0], data[1]);
+                    }
                 }
             }
             #endregion
@@ -282,7 +296,9 @@ namespace CBHK.CustomControl.TextElement
         private void ObfuscateTextMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             if(IsObfuscated)
-            ObfuscateTimer.IsEnabled = true;
+            {
+                ObfuscateTimer.IsEnabled = true;
+            }
         }
 
         /// <summary>
@@ -307,7 +323,9 @@ namespace CBHK.CustomControl.TextElement
         private void ObfuscateTextMouseLeave(object sender, MouseEventArgs e)
         {
             if (IsObfuscated)
+            {
                 ObfuscateTimer.IsEnabled = true;
+            }
         }
 
         /// <summary>

@@ -16,7 +16,7 @@ Single-context layout: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/a
 
 Windows-only (`net8.0-windows10.0.22621.0`, WPF). `CBHK.sln` also pulls two projects from sibling repos that must exist next to this checkout: `..\MinecraftLanguageModelLibrary` and `..\MinecraftLanguageServer`.
 
-Build with Visual Studio MSBuild, **not** `dotnet build`: `CBHK\cbhk.csproj:210` declares a COM reference (`IWshRuntimeLibrary`) and .NET Core MSBuild rejects it with `MSB4803`.
+Build with Visual Studio MSBuild, **not** `dotnet build`: `CBHK\CBHK.csproj:210` declares a COM reference (`IWshRuntimeLibrary`) and .NET Core MSBuild rejects it with `MSB4803`.
 
 ```
 "<VS install>\MSBuild\Current\Bin\MSBuild.exe" CBHK.sln /nologo /v:m

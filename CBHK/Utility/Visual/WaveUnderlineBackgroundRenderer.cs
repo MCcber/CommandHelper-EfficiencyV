@@ -26,8 +26,14 @@ namespace CBHK.Utility.Visual
         public void Draw(TextView textView, DrawingContext drawingContext)
         {
             // 整篇替换文本（Reload / Reformat）会把锚点变成"已删除"，读 Offset 会抛 InvalidOperationException
-            if (startAnchor is null || endAnchor is null || startAnchor.IsDeleted || endAnchor.IsDeleted) return;
-            if (startAnchor.Offset >= endAnchor.Offset) return;
+            if (startAnchor is null || endAnchor is null || startAnchor.IsDeleted || endAnchor.IsDeleted)
+            {
+                return;
+            }
+            if (startAnchor.Offset >= endAnchor.Offset)
+            {
+                return;
+            }
             textView.EnsureVisualLines();
             var document = textView.Document;
 
@@ -39,12 +45,18 @@ namespace CBHK.Utility.Visual
                 var line = document.GetLineByNumber(lineNum);
                 int segStart = Math.Max(line.Offset, startAnchor.Offset);
                 int segEnd = Math.Min(line.EndOffset, endAnchor.Offset);
-                if (segStart >= segEnd) continue;
+                if (segStart >= segEnd)
+                {
+                    continue;
+                }
 
                 var segment = new SimpleSegment(segStart, segEnd - segStart);
                 foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
                 {
-                    if (rect.IsEmpty) continue;
+                    if (rect.IsEmpty)
+                    {
+                        continue;
+                    }
                     DrawAdaptiveWave(drawingContext, rect.Left, rect.Right, rect.Bottom - 1, underlineColor);
                 }
             }
@@ -53,7 +65,10 @@ namespace CBHK.Utility.Visual
         private static void DrawAdaptiveWave(DrawingContext dc, double x1, double x2, double y, SolidColorBrush brush)
         {
             double width = x2 - x1;
-            if (width <= 0) return;
+            if (width <= 0)
+            {
+                return;
+            }
 
             const double baseAmplitude = 2.5;
             const double baseWaveLength = 4.0;

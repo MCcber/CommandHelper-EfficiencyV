@@ -14,11 +14,13 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public sealed class McdocJsonSyntaxErrorOverlay
     {
+        #region Field
         private static readonly Color FallbackColor = Color.FromRgb(0xE8, 0x11, 0x23);
 
         private readonly JsonTextEditor editor;
         private readonly SolidColorBrush brush;
         private WaveUnderlineBackgroundRenderer renderer;
+        #endregion
 
         public McdocJsonSyntaxErrorOverlay(JsonTextEditor editor, Color? color = null)
         {
@@ -29,16 +31,23 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public bool IsVisible => renderer is not null;
 
+        #region 方法
         /// <summary>下划 [offset, offset+length)；长度至少 1，越界自动夹紧到文档内。</summary>
         public void Show(int offset, int length)
         {
             Clear();
             var document = editor?.Document;
-            if (document is null || document.TextLength <= 0) return;
+            if (document is null || document.TextLength <= 0)
+            {
+                return;
+            }
 
             var start = Math.Clamp(offset, 0, Math.Max(0, document.TextLength - 1));
             var end = Math.Clamp(start + Math.Max(1, length), start + 1, document.TextLength);
-            if (end <= start) return;
+            if (end <= start)
+            {
+                return;
+            }
 
             ITextAnchor startAnchor = document.CreateAnchor(start);
             ITextAnchor endAnchor = document.CreateAnchor(end);
@@ -57,7 +66,10 @@ namespace CBHK.Utility.Data.Mcdoc
         public void Show(McdocJsonParser.SyntaxError error)
         {
             var document = editor?.Document;
-            if (document is null || error is null) return;
+            if (document is null || error is null)
+            {
+                return;
+            }
             var lineNumber = Math.Clamp(error.Line, 1, Math.Max(1, document.LineCount));
             var line = document.GetLineByNumber(lineNumber);
             var column = Math.Clamp(error.Column, 1, Math.Max(1, line.Length + 1));
@@ -68,11 +80,15 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public void Clear()
         {
-            if (renderer is null) return;
+            if (renderer is null)
+            {
+                return;
+            }
             var textView = editor?.TextArea?.TextView;
             textView?.BackgroundRenderers.Remove(renderer);
             textView?.InvalidateLayer(KnownLayer.Selection);
             renderer = null;
         }
+        #endregion
     }
 }

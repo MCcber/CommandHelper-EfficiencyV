@@ -67,9 +67,13 @@ namespace CBHK.Utility.Common
                         TextRange startPartTextRange = null;
                         TextRange endPartTextRange = null;
                         if (!richTextBox.Selection.Start.Equals(startRun.ContentStart))
+                        {
                             startPartTextRange = new(startRun.ContentStart, richTextBox.Selection.Start);
+                        }
                         if (!richTextBox.Selection.End.Equals(endRun.ContentEnd))
+                        {
                             endPartTextRange = new(startRun.ContentEnd, richTextBox.Selection.End);
+                        }
                         int startRunStartIndex = 0;
                         int startRunEndIndex = 0;
                         if (startPartTextRange is not null && startPartTextRange.Text.Trim().Length > 0)
@@ -83,7 +87,9 @@ namespace CBHK.Utility.Common
                             startRunEndIndex = endPartTextRange.Text.Length;
                         }
                         if (startRunEndIndex >= startRunStartIndex)
+                        {
                             startRun.Text = startRun.Text[startRunStartIndex..^startRunEndIndex];
+                        }
                     }
                     startRun.UID = startRun.Text;
                     startRun.IsObfuscated = true;

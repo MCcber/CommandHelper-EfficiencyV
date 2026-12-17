@@ -22,10 +22,14 @@ namespace CBHK.Utility.Common
         public static void ExplorerFile(string filePath)
         {
             if (!File.Exists(filePath) && !Directory.Exists(filePath))
+            {
                 return;
+            }
 
             if (Directory.Exists(filePath))
+            {
                 Process.Start(@"explorer.exe", "/select,\"" + filePath + "\"");
+            }
             else
             {
                 nint pidlList = ILCreateFromPathW(filePath);

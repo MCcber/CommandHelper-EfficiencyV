@@ -195,7 +195,10 @@ namespace CBHK.CustomControl.Input
             currentVal = hsv.V;
 
             // 2. 如果控件还没加载好，ActualWidth 是 0，无法计算位置
-            if (!IsLoaded) return;
+            if (!IsLoaded)
+            {
+                return;
+            }
 
             // 3. 计算并移动色相滑块 (Hue)
             double hueX = (currentHue / 360) * HueCanvas.ActualWidth;

@@ -51,7 +51,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 McdocJsonKind.Array => McdocHelpers.AnyTypeOf("list"),
                 _ => null,
             };
-            if (synthetic is null) return;
+            if (synthetic is null)
+            {
+                return;
+            }
             McdocPresenterRegistry.Default.For(synthetic).PopulateChildren(node, synthetic, json, context);
         }
     }
@@ -63,14 +66,17 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public sealed class UnknownFieldPresenter : McdocNodePresenter
     {
+        #region 方法
         public override bool CanPresent(McdocType type) => false;
 
         public override bool CanHaveChildren(McdocTreeNode node) => false;
 
         public override IReadOnlyList<McdocTreeNode> Children(McdocTreeNode node) => [];
+        #endregion
 
         public override bool IsListLike => false;
 
+        #region 方法
         /// <summary>子结构一律不建：遗留键的整棵子树在树上就是一格（值还在文档里，没被删）</summary>
         public override void PopulateChildren(McdocTreeNode node, McdocType type, McdocJsonValue json, McdocBuildContext context)
         {
@@ -85,6 +91,7 @@ namespace CBHK.Utility.Data.Mcdoc
             CanAddBottom = false,
             CanSetDefault = false,
         };
+        #endregion
     }
 
     /// <summary>
@@ -93,6 +100,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public sealed class PreservedGroupPresenter : McdocNodePresenter
     {
+        #region 方法
         public override bool CanPresent(McdocType type) => false;
 
         /// <summary>只有真的收了残留键才给箭头：空保留区不该在树顶挂一个点不开的占位行</summary>
@@ -100,9 +108,11 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public override IReadOnlyList<McdocTreeNode> Children(McdocTreeNode node)
             => node?.Children ?? (IReadOnlyList<McdocTreeNode>)[];
+        #endregion
 
         public override bool IsListLike => false;
 
+        #region 方法
         /// <summary>容器是文档合成的，不参与求值：子级只由工厂搬移残留键时填</summary>
         public override void PopulateChildren(McdocTreeNode node, McdocType type, McdocJsonValue json, McdocBuildContext context)
         {
@@ -120,6 +130,7 @@ namespace CBHK.Utility.Data.Mcdoc
             CanAddBottom = false,
             CanSetDefault = false,
         };
+        #endregion
     }
 
     /// <summary>标量行：string / enum / 数值 / bool / literal。map 条目与新增占位行也落在这里（行形状由标志决定）。</summary>
@@ -299,6 +310,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// <summary>结构行：字段子行（静态字段 / 动态键条目 / 新增占位行）。</summary>
     public sealed class StructNodePresenter : McdocNodePresenter
     {
+        #region 方法
         public override bool CanPresent(McdocType type) => type?.Kind == McdocTypeKind.Struct;
 
         public override McdocNodeHead Describe(McdocTreeNode node) => new()
@@ -310,9 +322,11 @@ namespace CBHK.Utility.Data.Mcdoc
             IsRawKey = IsRawKeyNode(node),
             CanSetDefault = CanSetDefaultField(node),
         };
+        #endregion
 
         public override bool FlattensRoot => true;
 
+        #region 方法
         public override bool CanHaveChildren(McdocTreeNode node)
             => node.Type?.Fields is { Count: > 0 } || node.Children.Count > 0;
 
@@ -348,7 +362,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var staticBefore = 0;
             foreach (var field in fields)
             {
-                if (field is null) continue;
+                if (field is null)
+                {
+                    continue;
+                }
                 if (LiteralName(field) is not null)
                 {
                     staticBefore++;
@@ -375,12 +392,18 @@ namespace CBHK.Utility.Data.Mcdoc
             // 3) 已有条目：按 JSON 顺序；没有归属动态字段的键 → UnknownField
             // 遍历键的快照、值取当时活的那份：建条目这一路会往这一层 JSON 里落键（union 分支落库、
             // 派生容器清理都写父集合），直接枚举活集合就是 Collection was modified（现场：icon.components 加成员）。
-            if (!isObject) return;
+            if (!isObject)
+            {
+                return;
+            }
             var entryKeys = (json.Properties ?? []).Select(pair => pair.Key).ToList();
             var seenEntries = new HashSet<string>(StringComparer.Ordinal);
             foreach (var key in entryKeys)
             {
-                if (consumed.Contains(key) || !seenEntries.Add(key)) continue;
+                if (consumed.Contains(key) || !seenEntries.Add(key))
+                {
+                    continue;
+                }
                 node.Children.Add(BuildEntry(node, key, json.Get(key), dynamicFields, dynamicSpecs, json, context));
             }
             // 键集合在扫描期间被加/删过：这一次不抛了，但要把痕迹留下来，下一次现场能直接指认是谁改的
@@ -399,7 +422,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static void OrderChildren(McdocTreeNode node, McdocJsonValue json, List<McdocStructField> staticFields)
         {
-            if (node.Children.Count < 2) return;
+            if (node.Children.Count < 2)
+            {
+                return;
+            }
             var positions = new Dictionary<string, int>(StringComparer.Ordinal);
             if (json is { Kind: McdocJsonKind.Object } && json.Properties is { } properties)
             {
@@ -411,10 +437,16 @@ namespace CBHK.Utility.Data.Mcdoc
             for (var index = 0; index < declared.Count; index++)
             {
                 var name = declared[index];
-                if (name is null) continue;
+                if (name is null)
+                {
+                    continue;
+                }
                 var child = node.Children.FirstOrDefault(item => item is not null
                     && string.Equals(item.FieldName, name, StringComparison.Ordinal));
-                if (child is null || ranks.ContainsKey(child)) continue;
+                if (child is null || ranks.ContainsKey(child))
+                {
+                    continue;
+                }
                 if (positions.TryGetValue(name, out var position))
                 {
                     ranks[child] = position;
@@ -434,7 +466,10 @@ namespace CBHK.Utility.Data.Mcdoc
             for (var index = 0; index < node.Children.Count; index++)
             {
                 var child = node.Children[index];
-                if (child is null || ranks.ContainsKey(child)) continue;
+                if (child is null || ranks.ContainsKey(child))
+                {
+                    continue;
+                }
                 ranks[child] = presentMax + 1d + index;
             }
             var ordered = node.Children
@@ -451,16 +486,25 @@ namespace CBHK.Utility.Data.Mcdoc
         public McdocTreeNode CreateMemberNode(McdocTreeNode container, McdocType structType, McdocJsonValue containerJson,
             string key, McdocBuildContext context)
         {
-            if (container is null || string.IsNullOrEmpty(key)) return null;
+            if (container is null || string.IsNullOrEmpty(key))
+            {
+                return null;
+            }
             var fields = structType?.Fields ?? [];
             var value = containerJson is { Kind: McdocJsonKind.Object } ? containerJson.Get(key) : null;
             var field = fields.FirstOrDefault(item => item is not null
                 && string.Equals(LiteralName(item), key, StringComparison.Ordinal));
-            if (field is not null) return BuildStaticField(field, value, context);
+            if (field is not null)
+            {
+                return BuildStaticField(field, value, context);
+            }
             var dynamicFields = fields
                 .Where(item => item is not null && LiteralName(item) is null && !IsDispatchFallback(item))
                 .ToList();
-            if (dynamicFields.Count == 0) return BuildUnknownField(key, value, context);
+            if (dynamicFields.Count == 0)
+            {
+                return BuildUnknownField(key, value, context);
+            }
             var dynamicSpecs = dynamicFields
                 .Select(item => McdocSelectOptions.Resolve(UnwrapDynamicFieldKeyType(item)))
                 .ToList();
@@ -486,7 +530,10 @@ namespace CBHK.Utility.Data.Mcdoc
             McdocSelectOptions.EnsureUnsetOption(child);
             child.EnsureAnyUnsetOption();
             child.Desc = field.Desc ?? "";
-            if (!string.IsNullOrEmpty(child.Desc)) child.Key = child.Desc;
+            if (!string.IsNullOrEmpty(child.Desc))
+            {
+                child.Key = child.Desc;
+            }
             // misode：必填字段缺键 → missing key 错误指示
             if (!field.Optional && fieldJson is null)
             {
@@ -494,10 +541,12 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             return child;
         }
+        #endregion
 
         /// <summary>取值是 any 的动态键（自定义数据 map）在占位行上的显示名：只是名字，不进文档。</summary>
         private const string CustomDataLabel = "Custom Data";
 
+        #region 方法
         /// <summary>动态字段的「新键」占位行：只负责起键（键输入 + 候选 + ⊕）。</summary>
         private static McdocTreeNode BuildDynamicPlaceholder(McdocTreeNode container, McdocStructField field, int index,
             int dynamicFieldCount, McdocIdSpec spec, McdocJsonValue json, McdocBuildContext context)
@@ -548,10 +597,16 @@ namespace CBHK.Utility.Data.Mcdoc
             List<McdocStructField> dynamicFields, List<McdocIdSpec> dynamicSpecs, McdocJsonValue json,
             McdocBuildContext context)
         {
-            if (dynamicFields.Count == 0) return BuildUnknownField(key, value, context);
+            if (dynamicFields.Count == 0)
+            {
+                return BuildUnknownField(key, value, context);
+            }
             var itemKeyNode = new McdocRuntimeNode(key, McdocType.LiteralString(key));
             var owner = PickDynamicFieldForKey(key, dynamicSpecs);
-            if (owner < 0 || owner >= dynamicFields.Count) owner = dynamicFields.Count - 1;
+            if (owner < 0 || owner >= dynamicFields.Count)
+            {
+                owner = dynamicFields.Count - 1;
+            }
             var field = dynamicFields[owner];
             var child = context.Child(key, UnwrapDynamicFieldValueType(field), value, itemKeyNode,
                 context.Depth + 1, context.JsonPath + "." + key, deferChildren: value is null);
@@ -605,15 +660,24 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             for (var i = 0; i < specs.Count; i++)
             {
-                if (specs[i]?.Prefix is { Length: > 0 } && specs[i].AcceptsKey(key)) return i;
+                if (specs[i]?.Prefix is { Length: > 0 } && specs[i].AcceptsKey(key))
+                {
+                    return i;
+                }
             }
             for (var i = 0; i < specs.Count; i++)
             {
-                if (specs[i]?.AcceptsKey(key) == true) return i;
+                if (specs[i]?.AcceptsKey(key) == true)
+                {
+                    return i;
+                }
             }
             for (var i = 0; i < specs.Count; i++)
             {
-                if (specs[i] is null) return i;
+                if (specs[i] is null)
+                {
+                    return i;
+                }
             }
             return 0;
         }
@@ -625,13 +689,25 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         internal static bool AcceptsDynamicKey(McdocType structType, string key)
         {
-            if (structType?.Fields is null || string.IsNullOrEmpty(key)) return false;
+            if (structType?.Fields is null || string.IsNullOrEmpty(key))
+            {
+                return false;
+            }
             foreach (var field in structType.Fields)
             {
-                if (field is null || field.IsSpread || IsDispatchFallback(field)) continue;
-                if (LiteralName(field) is not null) continue;          // 静态字段不归动态键管
+                if (field is null || field.IsSpread || IsDispatchFallback(field))
+                {
+                    continue;
+                }
+                if (LiteralName(field) is not null)
+                {
+                    continue;          // 静态字段不归动态键管
+                }
                 var spec = McdocSelectOptions.Resolve(UnwrapDynamicFieldKeyType(field));
-                if (spec is null || spec.AcceptsKey(key)) return true; // 没有 #[id] 约束的 map 收任意键
+                if (spec is null || spec.AcceptsKey(key))
+                {
+                    return true; // 没有 #[id] 约束的 map 收任意键
+                }
             }
             return false;
         }
@@ -655,6 +731,7 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             return field?.Type ?? McdocType.Any();
         }
+        #endregion
     }
 
     /// <summary>union 行：标签 + 分支下拉 + 当前分支的标量编辑器（misode 的 UnionHead 同款布局）。</summary>
@@ -663,6 +740,7 @@ namespace CBHK.Utility.Data.Mcdoc
         // 呈现层写进 node.Error 的判词前缀：切支成功时必须能认回来（见 ApplyBranch）
         private const string NoBranchMessage = "值不属于这个联合的任何一支";
 
+        #region 方法
         public override bool CanPresent(McdocType type) => type?.Kind == McdocTypeKind.Union;
 
         /// <summary>
@@ -736,11 +814,23 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public override bool CanHaveChildren(McdocTreeNode node)
         {
-            if (node is null) return false;
-            if (Children(node).Count > 0) return true;
-            if (node.ChildrenBuilt) return false;
+            if (node is null)
+            {
+                return false;
+            }
+            if (Children(node).Count > 0)
+            {
+                return true;
+            }
+            if (node.ChildrenBuilt)
+            {
+                return false;
+            }
             // 还没选分支（unset）或选的是标量支：下面没有子行
-            if (node.SelectedUnionMember is null || node.ScalarEditorKind is not null) return false;
+            if (node.SelectedUnionMember is null || node.ScalarEditorKind is not null)
+            {
+                return false;
+            }
             // 结构 / 列表 / 元组支：子级等展开时再建
             return true;
         }
@@ -858,7 +948,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>撤销分支：分支子级与镜像状态一并清掉，行回到"只是 union 下拉"的状态。</summary>
         public override void ClearBranch(McdocTreeNode node)
         {
-            if (node is null) return;
+            if (node is null)
+            {
+                return;
+            }
             node.SelectedUnionChildren.Clear();
             node.SelectedUnionBranchNode = null;
             node.ScalarEditorKind = null;
@@ -873,12 +966,18 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>切换分支后的行状态：标量分支镜像到本行，结构分支摊平成字段行，列表/元组各占一行。</summary>
         public override void ApplyBranch(McdocTreeNode node, McdocTreeNode branchNode)
         {
-            if (branchNode is null) return;
+            if (branchNode is null)
+            {
+                return;
+            }
             // 分支节点本体不一定进 SelectedUnionChildren（结构/列表支只上提子级），显式记下来
             node.SelectedUnionBranchNode = branchNode;
             // 这一支已经落进文档：上一次"一支都对不上"的判词不再成立（PopulateChildren 写的，值落盘后必须收回去，
             // 否则切支成功后行上永远挂着那条陈旧的错误）
-            if (node.Error?.StartsWith(NoBranchMessage, StringComparison.Ordinal) == true) node.Error = null;
+            if (node.Error?.StartsWith(NoBranchMessage, StringComparison.Ordinal) == true)
+            {
+                node.Error = null;
+            }
             // 镜像跟着声明走：以前只在列表/元组支置 true、切到标量支整段不复位，于是 union 行上留着 ⊕。
             // 判据本身不看这个镜像（见 IsListBranchType），这里只是让它别撒谎（McdocCollectionEditor 等处仍读它）。
             node.UnionListLike = IsListBranchType(branchNode.Type);
@@ -997,8 +1096,14 @@ namespace CBHK.Utility.Data.Mcdoc
         private static bool CanAppendToList(McdocTreeNode node)
         {
             var listType = node?.SelectedUnionMember;
-            if (listType is null) return false;
-            if (listType.Kind == McdocTypeKind.Tuple) return false;
+            if (listType is null)
+            {
+                return false;
+            }
+            if (listType.Kind == McdocTypeKind.Tuple)
+            {
+                return false;
+            }
             var max = listType.LengthRange?.Max;
             var count = node.Json is { Kind: McdocJsonKind.Array } array ? (array.Items?.Count ?? 0) : 0;
             return !max.HasValue || count < max.Value;
@@ -1007,10 +1112,19 @@ namespace CBHK.Utility.Data.Mcdoc
         private static string FormatUnionMember(McdocType member, IReadOnlyList<McdocType> others)
         {
             var explicitName = member?.Attributes?.FirstOrDefault(item => item?.Name == "misode_member_name")?.Value?.AsString();
-            if (!string.IsNullOrEmpty(explicitName)) return explicitName;
+            if (!string.IsNullOrEmpty(explicitName))
+            {
+                return explicitName;
+            }
 
-            if (member is null) return "any";
-            if (member.Kind == McdocTypeKind.Literal) return McdocHelpers.FormatIdentifier(member.LiteralText());
+            if (member is null)
+            {
+                return "any";
+            }
+            if (member.Kind == McdocTypeKind.Literal)
+            {
+                return McdocHelpers.FormatIdentifier(member.LiteralText());
+            }
 
             var kindName = KindName(member.Kind);
             if (!others.Any(other => other is not null && other.Kind == member.Kind))
@@ -1021,7 +1135,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 var firstKey = (member.Fields ?? [])
                     .FirstOrDefault(field => field?.Key is { Kind: McdocTypeKind.Literal });
-                if (firstKey?.Key is { } key) return McdocHelpers.FormatIdentifier(key.LiteralText());
+                if (firstKey?.Key is { } key)
+                {
+                    return McdocHelpers.FormatIdentifier(key.LiteralText());
+                }
             }
             return McdocHelpers.FormatIdentifier(kindName);
         }
@@ -1034,12 +1151,14 @@ namespace CBHK.Utility.Data.Mcdoc
             McdocTypeKind.Reference => "reference",
             _ => kind.ToString().ToLowerInvariant(),
         };
+        #endregion
 
     }
 
     /// <summary>列表行：元素子行在 Items 里。</summary>
     public sealed class ListNodePresenter : McdocNodePresenter
     {
+        #region 方法
         public override bool CanPresent(McdocType type) => type?.Kind == McdocTypeKind.List;
 
         public override McdocNodeHead Describe(McdocTreeNode node)
@@ -1057,9 +1176,11 @@ namespace CBHK.Utility.Data.Mcdoc
                 CanAddBottom = count < max,
             };
         }
+        #endregion
 
         public override bool IsListLike => true;
 
+        #region 方法
         /// <summary>
         /// 列表行能不能展开 = 数组里到底有没有元素。
         /// 基类默认 true，于是**空数组**（现场：condition = minecraft:all_of 的 `terms: []`）在子级还没建的时候
@@ -1067,10 +1188,19 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public override bool CanHaveChildren(McdocTreeNode node)
         {
-            if (node is null) return false;
-            if (Children(node).Count > 0) return true;
+            if (node is null)
+            {
+                return false;
+            }
+            if (Children(node).Count > 0)
+            {
+                return true;
+            }
             // 值是数组：有几项就几行，空数组不许挂箭头
-            if (node.Json?.Kind == McdocJsonKind.Array) return (node.Json.Items?.Count ?? 0) > 0;
+            if (node.Json?.Kind == McdocJsonKind.Array)
+            {
+                return (node.Json.Items?.Count ?? 0) > 0;
+            }
             // 文档里没有这个键（可选 → 上层已经挡掉；必选缺值 → 摊开声明出来的元素行，元素类型未知时不猜）
             return !node.ChildrenBuilt && McdocHelpers.GetItemType(node.Type) is not null;
         }
@@ -1082,7 +1212,10 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var itemType = McdocHelpers.GetItemType(type);
             var items = json?.Items;
-            if (items == null) return;
+            if (items == null)
+            {
+                return;
+            }
             for (var i = 0; i < items.Count; i++)
             {
                 var itemKeyNode = new McdocRuntimeNode(i, new McdocType
@@ -1108,9 +1241,15 @@ namespace CBHK.Utility.Data.Mcdoc
         public McdocTreeNode CreateItemNode(McdocTreeNode container, McdocType type, McdocJsonValue itemJson, int index,
             McdocBuildContext context)
         {
-            if (container is null || context is null || index < 0) return null;
+            if (container is null || context is null || index < 0)
+            {
+                return null;
+            }
             var itemType = McdocHelpers.GetItemType(type);
-            if (itemType is null) return null;
+            if (itemType is null)
+            {
+                return null;
+            }
             var itemKeyNode = new McdocRuntimeNode(index, new McdocType
             {
                 Kind = McdocTypeKind.Literal,
@@ -1119,15 +1258,20 @@ namespace CBHK.Utility.Data.Mcdoc
             });
             var item = context.Child(index.ToString(), itemType, itemJson, itemKeyNode,
                 context.Depth + 1, context.JsonPath + "[" + index + "]");
-            if (item is null) return null;
+            if (item is null)
+            {
+                return null;
+            }
             item.Parent = container;
             return item;
         }
+        #endregion
     }
 
     /// <summary>元组 / 原始数组行：定长元素，同样走 Items。</summary>
     public sealed class TupleNodePresenter : McdocNodePresenter
     {
+        #region 方法
         public override bool CanPresent(McdocType type)
             => type?.Kind is McdocTypeKind.Tuple or McdocTypeKind.ByteArray or McdocTypeKind.IntArray or McdocTypeKind.LongArray;
 
@@ -1147,6 +1291,7 @@ namespace CBHK.Utility.Data.Mcdoc
             CanAddBottom = false,
             CanSetDefault = CanSetDefaultField(node),
         };
+        #endregion
 
         /// <summary>
         /// tuple 的子行是"按下标编号的项"（行标签用下标，不是字段名），投影层靠这个标记决定标签与分页，
@@ -1154,13 +1299,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public override bool IsListLike => true;
 
+        #region 方法
         /// <summary>misode 的非 inline tuple 子行标签是 entry，用下标会和列表混在一起。</summary>
         public override string ChildLabel(McdocTreeNode parent, int index) => index.ToString();
 
         public override IReadOnlyList<McdocTreeNode> Children(McdocTreeNode node)
             // inline tuple 的项节点只供行内编辑器使用，不作为子行投影；
             // 值缺项 / 长度不符时不再内联（见 McdocHelpers.IsInlineTuple(node)），元素行照常出
-            => McdocHelpers.IsInlineTuple(node) ? Array.Empty<McdocTreeNode>()
+            => McdocHelpers.IsInlineTuple(node) ? []
                 : node.Items.Count > 0 ? node.Items : node.Children;
 
         public override bool CanHaveChildren(McdocTreeNode node)
@@ -1170,7 +1316,10 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             // 与投影同一判据：可选且文档里没有这个键的元组只留一行 ⊕（否则元素行一个都画不出来）。
             // 必填 tuple 缺值仍要摊开（非法文档要看得到元素行）。
-            if (json is null && !node.IsRequired && node.Parent is not null) return;
+            if (json is null && !node.IsRequired && node.Parent is not null)
+            {
+                return;
+            }
             var tupleItems = type.Items ?? [];
             var jsonItems = json?.Items;
             for (var i = 0; i < tupleItems.Count; i++)
@@ -1185,5 +1334,6 @@ namespace CBHK.Utility.Data.Mcdoc
                 node.Items.Add(item);
             }
         }
+        #endregion
     }
 }

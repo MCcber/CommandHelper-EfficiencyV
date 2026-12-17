@@ -25,6 +25,7 @@ namespace CBHK.Utility.Data.Mcdoc
 
     public sealed class McdocPipeline : IMcdocPipelineHost
     {
+        #region Property
         // ── 状态：构造时注入，之后只读（谁都不许把别人的文档塞进来）──
         public McdocTreeDocument Document { get; init; }
         public McdocRowProjector Projector { get; init; }
@@ -46,6 +47,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 重建 → 新节点 → 懒建子级 → 钩子 → 再重建（现场：proj-splice/proj-reset 各 118 次、structure 只有 2 次，UI 线程被占死）。
         /// </summary>
         public bool Rebuilding { get; private set; }
+        #endregion
 
         /// <summary>
         /// 把"正在重建"这段窗口显式框起来。生产代码自己在 try/finally 里置位；
@@ -60,8 +62,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public readonly struct RebuildingScope : IDisposable
         {
+            #region Field
             private readonly McdocPipeline owner;
             private readonly bool wasRebuilding;
+            #endregion
 
             internal RebuildingScope(McdocPipeline owner, bool wasRebuilding)
             {
@@ -71,15 +75,20 @@ namespace CBHK.Utility.Data.Mcdoc
 
             public void Dispose()
             {
-                if (owner is not null) owner.Rebuilding = wasRebuilding;
+                if (owner is not null)
+                {
+                    owner.Rebuilding = wasRebuilding;
+                }
             }
         }
 
+        #region Property
         /// <summary>物化：把缺掉的必填值写进文档、再定向重解被写的那一层，直到不动点。</summary>
         public McdocMaterializer Materializer { get; }
 
         /// <summary>诊断调度：重算校验并刷新行上的徽标（规则本体在 <see cref="McdocValidator"/>）。</summary>
         public McdocDiagnostics Diagnostics { get; }
+        #endregion
 
         public McdocPipeline()
         {
@@ -87,6 +96,7 @@ namespace CBHK.Utility.Data.Mcdoc
             Diagnostics = new McdocDiagnostics(this);
         }
 
+        #region Field
         /// <summary>
         /// 重建闸门里"刚建出子级"的节点。投影在【刷新 → 物化 → 投影】这一段里首次建出的子树，
         /// 补物化必须等闸门结束再跑 —— 闸门里写值要么抬出自己被早退的结构通知，要么换掉正在投影的行。
@@ -115,11 +125,16 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>这一拍里有“判废删除”（键被摘掉）：文本不能只脏一棵子树，否则删掉的键留在文本里。</summary>
         private bool staleValueDropped;
+        #endregion
 
+        #region 方法
         /// <summary>投影刚给某个节点建出子级：闸门外立刻补物化，闸门内先登记（排空时补跑）。</summary>
         public void NoteChildrenBuilt(McdocTreeNode node)
         {
-            if (node is null || Document is null) return;
+            if (node is null || Document is null)
+            {
+                return;
+            }
             if (Rebuilding)
             {
                 if (pendingChildBuilds.Count < MaxPendingChildBuilds && !pendingChildBuilds.Contains(node))
@@ -149,7 +164,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public void DrainPendingChildBuilds()
         {
-            if (Rebuilding || pendingChildBuilds.Count == 0 || Document is null) return;
+            if (Rebuilding || pendingChildBuilds.Count == 0 || Document is null)
+            {
+                return;
+            }
             var nodes = pendingChildBuilds.ToList();
             pendingChildBuilds.Clear();
             var written = 0;
@@ -162,7 +180,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 foreach (var node in nodes)
                 {
-                    if (node is null || !Document.IsAttached(node)) continue;
+                    if (node is null || !Document.IsAttached(node))
+                    {
+                        continue;
+                    }
                     written += Materializer.MaterializeChildDefaults(node);
                     anchor ??= node.RebuildAnchor ?? node;
                 }
@@ -179,7 +200,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 SetLoading?.Invoke(wasLoading);
                 Rebuilding = wasRebuilding;
             }
-            if (written > 0 && anchor is not null) ScheduleRebuild?.Invoke(anchor);
+            if (written > 0 && anchor is not null)
+            {
+                ScheduleRebuild?.Invoke(anchor);
+            }
         }
 
         /// <summary>
@@ -190,7 +214,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private void EnsureProjectionCurrent()
         {
-            if (Document is null || Projector is null) return;
+            if (Document is null || Projector is null)
+            {
+                return;
+            }
             // 保留区的陈旧条目先清：运行期重建那条支路不经过 RefreshNode，键删了没人通知保留区。
             // 清理改变条目数就整表重投影 —— 容器行自己也得跟着走（清空后这一行必须消失）。
             var preservedBefore = Document.PreservedGroup?.Children.Count ?? 0;
@@ -205,7 +232,10 @@ namespace CBHK.Utility.Data.Mcdoc
             foreach (var row in Projector.Rows.ToArray())
             {
                 var path = row.Node?.JsonPath;
-                if (row.Node is null || string.IsNullOrEmpty(path) || path == "$") continue;
+                if (row.Node is null || string.IsNullOrEmpty(path) || path == "$")
+                {
+                    continue;
+                }
                 // 行上的节点已经不在树上（遗留键被删、保留区条目被摘）——投影过期，跟路径对不上一样处理
                 if (!Document.IsAttached(row.Node))
                 {
@@ -214,7 +244,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     return;
                 }
                 var current = Document.FindNode(path);
-                if (current is null || ReferenceEquals(current, row.Node)) continue;
+                if (current is null || ReferenceEquals(current, row.Node))
+                {
+                    continue;
+                }
                 McdocWriteTrace.Trace("projection-stale", "path=" + path + " rows=" + Projector.Rows.Count);
                 Projector.Reset(Document.ProjectionRoots);
                 return;
@@ -227,7 +260,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public void OnStructureChanged(McdocTreeNode node)
         {
-            if (node is null) return;
+            if (node is null)
+            {
+                return;
+            }
             using var stage = McdocWriteTrace.Stage("pipeline.structure");
             // 重建期间收到的结构变更通知是**我自己造出来的**（PopulateChildren / ApplyBranch / 物化），
             // 不是用户操作：再排一次重建就是自我驱动。这条闸门对整个管线恒定成立，与节点类型无关。
@@ -318,7 +354,10 @@ namespace CBHK.Utility.Data.Mcdoc
             McdocWriteTrace.Trace("branch-switch-enter", "node=" + (node is null ? "<null>" : (node.JsonPath ?? "?"))
                 + " json=" + (node?.Json?.Kind.ToString() ?? "<null>")
                 + " member=" + (node?.SelectedUnionMember?.Kind.ToString() ?? "<null>"));
-            if (node?.Json is null || node.SelectedUnionMember is null) return;
+            if (node?.Json is null || node.SelectedUnionMember is null)
+            {
+                return;
+            }
             // 切支只把值换成新支的形状（getChange 经常给 {}）：必填判别键此刻还是空的，
             // 靠它做动态索引的同层 spread 自然解不出来（现场：List 支切 Object 支后只有 function 行、
             // 文档里 json={}，enchantment/formula 一个都不出现）。
@@ -342,7 +381,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 McdocWriteTrace.Trace("union-branch-materialize", "path=" + (node.JsonPath ?? "?") + " written=" + written);
                 EnsureProjectionCurrent();
-                if (!Projector.RefreshAround(node)) Projector.Reset(Document.ProjectionRoots);
+                if (!Projector.RefreshAround(node))
+                {
+                    Projector.Reset(Document.ProjectionRoots);
+                }
                 MarkTextDirtyAfterSync(node, null);
                 TextDirty?.Invoke();
             }
@@ -412,10 +454,16 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private void MarkTextDirty(McdocTreeNode node, List<McdocTreeNode> written = null)
         {
-            if (Document is null) return;
+            if (Document is null)
+            {
+                return;
+            }
             // 条目级删除要带出"被删掉的那个值"（模型里已经没有它，文本侧只能靠它的锚点定位）
             var removedItem = node?.TextRemovedItem;
-            if (node is not null) node.TextRemovedItem = null;
+            if (node is not null)
+            {
+                node.TextRemovedItem = null;
+            }
             if (node is null)
             {
                 Document.TextDirtyNode = null;
@@ -426,7 +474,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 foreach (var other in written)
                 {
-                    if (other?.Json is null) continue;
+                    if (other?.Json is null)
+                    {
+                        continue;
+                    }
                     if (!IsSameOrBelow(other.JsonPath, node.JsonPath))
                     {
                         Document.TextDirtyNode = null;
@@ -457,8 +508,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>路径相等或在其之下（下一个字符必须是 <c>.</c> 或 <c>[</c>，否则 $.ab 会算成 $.a 的子级）。</summary>
         private static bool IsSameOrBelow(string path, string rootPath)
         {
-            if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(rootPath)) return false;
-            if (string.Equals(path, rootPath, StringComparison.Ordinal)) return true;
+            if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(rootPath))
+            {
+                return false;
+            }
+            if (string.Equals(path, rootPath, StringComparison.Ordinal))
+            {
+                return true;
+            }
             return path.Length > rootPath.Length && path.StartsWith(rootPath, StringComparison.Ordinal)
                 && (path[rootPath.Length] == '.' || path[rootPath.Length] == '[');
         }
@@ -469,7 +526,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public void RefreshValueOnly(McdocTreeNode node)
         {
-            if (node is null || Document is null) return;
+            if (node is null || Document is null)
+            {
+                return;
+            }
             Diagnostics.Refresh(node);
             MarkTextDirty(node);
             TextDirty?.Invoke();
@@ -482,7 +542,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public void OnValueChanged(McdocTreeNode node)
         {
-            if (node is null || Document is null) return;
+            if (node is null || Document is null)
+            {
+                return;
+            }
             // 已经有一次值变更在栈上：这一条就地执行会把父层**正在枚举**的 JSON 集合改掉
             // （现场：icon.components 加成员 → Collection was modified）。排到闸门外按到达顺序补跑。
             if (handlingValueChange)
@@ -503,7 +566,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 for (var index = 0; index < pendingValueChanges.Count; index++)
                 {
                     var pending = pendingValueChanges[index];
-                    if (pending is null || !Document.IsAttached(pending)) continue;
+                    if (pending is null || !Document.IsAttached(pending))
+                    {
+                        continue;
+                    }
                     HandleValueChange(pending);
                 }
             }
@@ -532,6 +598,7 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             DrainPendingChildBuilds();
         }
+        #endregion
 
         private const string ShapeMismatchPrefix = "值与类型不符";
 
@@ -543,7 +610,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 && Document.RebuildNode(node) is { } healed)
             {
                 node = healed;
-                if (!Projector.RefreshAround(healed)) Projector.Reset(Document.ProjectionRoots);
+                if (!Projector.RefreshAround(healed))
+                {
+                    Projector.Reset(Document.ProjectionRoots);
+                }
             }
             Diagnostics.Refresh(node);
             var rebuilt = RebuildDependents([node], out var parentRebuilds, out var droppedDerivedContainers);
@@ -581,6 +651,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>一次值变化最多重建多少个依赖子树（防意外大扇出把界面拖住）。</summary>
         private const int MaxDependents = 64;
 
+        #region 方法
         /// <summary>
         /// 值变化之后"靠这个键解出来的兄弟子树"必须**重新求值**（不是刷新）：dispatcher/indexed 按同级键求值，
         /// 兄弟键没值之前只能解成兜底类型（空下拉、动态键占位）。按**声明**判断依赖关系，不认路径也不认名字。
@@ -596,7 +667,10 @@ namespace CBHK.Utility.Data.Mcdoc
             parentRebuilds = 0;
             droppedDerivedContainers = 0;
             var rebuilt = new List<McdocTreeNode>();
-            if (changed is null || Document is null) return rebuilt;
+            if (changed is null || Document is null)
+            {
+                return rebuilt;
+            }
             using var stage = McdocWriteTrace.Stage("dep.rebuild");
             var seen = new HashSet<McdocTreeNode>();
             // 判别键的**父级**也是依赖方：...dispatch[[key]] 的 spread 挂在父结构上（父级自己的 Indices 是空的），
@@ -608,7 +682,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var reshapes = new List<(string Path, McdocType OldType)>();
             foreach (var node in changed)
             {
-                if (node?.Parent is null || string.IsNullOrEmpty(node.Key)) continue;
+                if (node?.Parent is null || string.IsNullOrEmpty(node.Key))
+                {
+                    continue;
+                }
                 var parent = node.Parent;
                 // 判据两条：声明里明确有"按这个键索引的 spread"；或父级求值时读过运行期数据
                 // （真 schema 的 spread 常被 Reference/Mapped/Concrete 包着，声明上摸不到 Fields）。
@@ -627,8 +704,14 @@ namespace CBHK.Utility.Data.Mcdoc
                 }
                 foreach (var sibling in McdocPresenterRegistry.Default.Children(node.Parent).ToList())
                 {
-                    if (ReferenceEquals(sibling, node) || !seen.Add(sibling)) continue;
-                    if (!IndexesByKey(sibling.DeclaredType, node.Key)) continue;
+                    if (ReferenceEquals(sibling, node) || !seen.Add(sibling))
+                    {
+                        continue;
+                    }
+                    if (!IndexesByKey(sibling.DeclaredType, node.Key))
+                    {
+                        continue;
+                    }
                     if (rebuilt.Count >= MaxDependents)
                     {
                         McdocWriteTrace.Trace("dependents-limit", "cap=" + MaxDependents);
@@ -693,7 +776,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 declared = declared.Item;
             }
-            if (declared is null) return null;
+            if (declared is null)
+            {
+                return null;
+            }
             return declared.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe or McdocTypeKind.Union
                 or McdocTypeKind.Reference or McdocTypeKind.Concrete or McdocTypeKind.Template
                 or McdocTypeKind.Mapped or McdocTypeKind.Indexed or McdocTypeKind.Dispatcher
@@ -703,20 +789,32 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private void ReshapeDependentValue(string path, McdocType oldType)
         {
-            if (Document is null || string.IsNullOrEmpty(path)) return;
+            if (Document is null || string.IsNullOrEmpty(path))
+            {
+                return;
+            }
             var fresh = Document.FindNode(path);
-            if (fresh?.Json is null) return;
+            if (fresh?.Json is null)
+            {
+                return;
+            }
             // 判据要用**声明重新求值**出来的类型：节点上的 Type 在"值与类型不符"时已经降级成 any，
             // 拿它判 ValueFits 恒真，整形永远不会发生（现场：argument 明明该是 FloatWithAlpha）。
             var runtime = Document.CreateRuntime();
             var target = McdocDefaults.ResolveType(fresh.DeclaredType, runtime, fresh.ValueNode);
-            if (target is null || target.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe) return;
+            if (target is null || target.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe)
+            {
+                return;
+            }
             if (target.Kind == McdocTypeKind.Union)
             {
                 ReshapeUnionValue(fresh, target, oldType, runtime);
                 return;
             }
-            if (McdocHelpers.ValueFits(fresh.Json, target)) return;
+            if (McdocHelpers.ValueFits(fresh.Json, target))
+            {
+                return;
+            }
             // 旧类型优先用重建前那个；它常常已经退化成 any（值本来就不合法）——
             // 那时用**值自己的形状**当旧类型，getChange 的 X→{k:X} 才认得出来（6 → { value: 6 }）。
             if (oldType is null || oldType.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe)
@@ -756,7 +854,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 return;     // 整形失败宁可保留原值 + 行上诊断，也不许把文档改坏
             }
             // 同 kind 不动手：那一档交给 ClearDerivedMembers 的"值是否仍然成立"
-            if (converted is null || converted.Kind == fresh.Json.Kind) return;
+            if (converted is null || converted.Kind == fresh.Json.Kind)
+            {
+                return;
+            }
             McdocWriteTrace.Trace("dependents-reshape", "path=" + (fresh.JsonPath ?? "?")
                 + " from=" + fresh.Json.Kind + " to=" + converted.Kind);
             McdocCollectionEditor.Default.EnsurePath(fresh);
@@ -781,12 +882,18 @@ namespace CBHK.Utility.Data.Mcdoc
             var context = new McdocSimplifyContext { Runtime = runtime, Node = fresh.ValueNode };
             // 与渲染层同一条判据：有没有一支吃得下（SelectMember 认"唯一命中"，AnyMemberFitsShape 认"形状对得上"）
             if (McdocTypeMatcher.SelectMember(target, fresh.Json, context, preferShapeOverAny: true) is not null
-                || McdocTypeMatcher.AnyMemberFitsShape(target, fresh.Json, context)) return;
+                || McdocTypeMatcher.AnyMemberFitsShape(target, fresh.Json, context))
+            {
+                return;
+            }
             var stale = ValueFitsSwitchedOldType(fresh.Json, oldType, context);
             McdocWriteTrace.Trace("dependents-stale", "path=" + (fresh.JsonPath ?? "?")
                 + " kind=" + fresh.Json.Kind + " old=" + (oldType?.Kind.ToString() ?? "null")
                 + " stale=" + (stale?.ToString() ?? "?"));
-            if (stale != true) return;
+            if (stale != true)
+            {
+                return;
+            }
             // 只剪键、行留在树上（= map 条目（未设置）那一档）：结构变更会把父级按 JSON 重建，这一行就没了
             DropStaleValue(fresh);
             McdocWriteTrace.Trace("dependents-reshape", "path=" + (fresh.JsonPath ?? "?") + " stale-drop");
@@ -800,7 +907,10 @@ namespace CBHK.Utility.Data.Mcdoc
             McdocSimplifyContext context)
         {
             var shape = ShapeConclusiveType(oldType);
-            if (shape is null || value is null) return null;
+            if (shape is null || value is null)
+            {
+                return null;
+            }
             return McdocTypeMatcher.Matches(shape, value, context);
         }
 
@@ -810,7 +920,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private void DropStaleValue(McdocTreeNode node)
         {
-            if (node is null) return;
+            if (node is null)
+            {
+                return;
+            }
             if (!string.IsNullOrEmpty(node.JsonPath) && staleUnsetPaths.Count < MaxStaleUnsetPaths)
             {
                 staleUnsetPaths.Add(node.JsonPath);
@@ -826,11 +939,17 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private List<string> SnapshotEmptyStalePaths()
         {
-            if (staleUnsetPaths.Count == 0 || Document is null) return null;
+            if (staleUnsetPaths.Count == 0 || Document is null)
+            {
+                return null;
+            }
             List<string> empty = null;
             foreach (var path in staleUnsetPaths)
             {
-                if (Document.FindNode(path)?.Json is null) (empty ??= []).Add(path);
+                if (Document.FindNode(path)?.Json is null)
+                {
+                    (empty ??= []).Add(path);
+                }
             }
             return empty;
         }
@@ -842,7 +961,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private int PurgeStaleShells(List<string> emptyBeforeMaterialize, List<McdocTreeNode> written)
         {
-            if (emptyBeforeMaterialize is null || emptyBeforeMaterialize.Count == 0 || Document is null) return 0;
+            if (emptyBeforeMaterialize is null || emptyBeforeMaterialize.Count == 0 || Document is null)
+            {
+                return 0;
+            }
             var purged = 0;
             foreach (var path in emptyBeforeMaterialize)
             {
@@ -852,7 +974,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     staleUnsetPaths.Remove(path);
                     continue;
                 }
-                if (node.Json is null) continue;                                  // 这一趟没补壳：还是（未设置）
+                if (node.Json is null)
+                {
+                    continue;                                  // 这一趟没补壳：还是（未设置）
+                }
                 if (!IsMaterializedShell(node.Json))
                 {
                     staleUnsetPaths.Remove(path);                                 // 有真值了：这条不再管它
@@ -886,13 +1011,25 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public bool ValueDrivesDependents(McdocTreeNode node)
         {
-            if (node?.Parent is null || string.IsNullOrEmpty(node.Key)) return false;
+            if (node?.Parent is null || string.IsNullOrEmpty(node.Key))
+            {
+                return false;
+            }
             var parent = node.Parent;
-            if (ParentDrivesDependents(node)) return true;
+            if (ParentDrivesDependents(node))
+            {
+                return true;
+            }
             foreach (var sibling in McdocPresenterRegistry.Default.Children(parent))
             {
-                if (sibling is null || ReferenceEquals(sibling, node)) continue;
-                if (IndexesByKey(sibling.DeclaredType, node.Key)) return true;
+                if (sibling is null || ReferenceEquals(sibling, node))
+                {
+                    continue;
+                }
+                if (IndexesByKey(sibling.DeclaredType, node.Key))
+                {
+                    return true;
+                }
             }
             return false;
         }
@@ -905,7 +1042,10 @@ namespace CBHK.Utility.Data.Mcdoc
         private bool ParentDrivesDependents(McdocTreeNode node)
         {
             var parent = node?.Parent;
-            if (parent is null || string.IsNullOrEmpty(node.Key)) return false;
+            if (parent is null || string.IsNullOrEmpty(node.Key))
+            {
+                return false;
+            }
             return ParentDrivesDependentsCore(node, parent);
         }
 
@@ -918,10 +1058,19 @@ namespace CBHK.Utility.Data.Mcdoc
             // 就是判别键的现场（condition / block 这类），必须重建父级让同层 spread 重新求解。
             // 普通数字/纯文本没有候选表，不会走这条兜底；候选行里允许自由输入的文本框在 VM 侧
             // 已由 IsTextEditorFocused 延后重建，不会每敲一字换行。
-            if (parent.DependsOnRuntimeData && node.EnumOptionList is { Count: > 0 }) return true;
-            if (DeclaredSpreadIndexesKey(parent.DeclaredType, node.Key)) return true;
+            if (parent.DependsOnRuntimeData && node.EnumOptionList is { Count: > 0 })
+            {
+                return true;
+            }
+            if (DeclaredSpreadIndexesKey(parent.DeclaredType, node.Key))
+            {
+                return true;
+            }
             var effective = EffectiveStruct(parent) ?? parent.DeclaredType;
-            if (HasSpreadIndex(effective, node.Key)) return true;
+            if (HasSpreadIndex(effective, node.Key))
+            {
+                return true;
+            }
             return IndexesByKey(effective, node.Key) || IndexesByKey(parent.DeclaredType, node.Key);
         }
 
@@ -932,14 +1081,26 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private bool DeclaredSpreadIndexesKey(McdocType type, string key, int depth = 0)
         {
-            if (type is null || depth > 12) return false;
-            if (IndexesByKey(type, key)) return true;
+            if (type is null || depth > 12)
+            {
+                return false;
+            }
+            if (IndexesByKey(type, key))
+            {
+                return true;
+            }
             if (type.Kind == McdocTypeKind.Struct)
             {
                 foreach (var field in type.Fields ?? [])
                 {
-                    if (field is not { IsSpread: true }) continue;
-                    if (IndexesByKey(field.Type, key)) return true;
+                    if (field is not { IsSpread: true })
+                    {
+                        continue;
+                    }
+                    if (IndexesByKey(field.Type, key))
+                    {
+                        return true;
+                    }
                 }
                 return false;
             }
@@ -947,7 +1108,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 foreach (var member in type.Members ?? [])
                 {
-                    if (DeclaredSpreadIndexesKey(member, key, depth + 1)) return true;
+                    if (DeclaredSpreadIndexesKey(member, key, depth + 1))
+                    {
+                        return true;
+                    }
                 }
                 return false;
             }
@@ -981,15 +1145,27 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static bool IndexesByKey(McdocType type, string key)
         {
-            if (type is null || string.IsNullOrEmpty(key)) return false;
+            if (type is null || string.IsNullOrEmpty(key))
+            {
+                return false;
+            }
             var current = type;
             // 环保护：声明链最长也就几层包装，8 层足够且不许无限下钻
             for (var depth = 0; current is not null && depth < 8; depth++)
             {
-                if (HasDynamicAccessor(current, key)) return true;
-                if (!current.IsDirective) return false;
+                if (HasDynamicAccessor(current, key))
+                {
+                    return true;
+                }
+                if (!current.IsDirective)
+                {
+                    return false;
+                }
                 // 这一层自己就带动态索引：判定到此为止（再往下钻会把"另一层索引"混算成命中）
-                if (HasDynamicIndex(current)) return false;
+                if (HasDynamicIndex(current))
+                {
+                    return false;
+                }
                 current = current.Item;
             }
             return false;
@@ -999,7 +1175,10 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             foreach (var index in type.Indices ?? [])
             {
-                if (index?.Kind == McdocIndexKind.Dynamic && index.Accessor is { Count: > 0 }) return true;
+                if (index?.Kind == McdocIndexKind.Dynamic && index.Accessor is { Count: > 0 })
+                {
+                    return true;
+                }
             }
             return false;
         }
@@ -1037,7 +1216,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var declared = new Dictionary<string, McdocType>(StringComparer.Ordinal);
             foreach (var field in newStruct.Fields ?? [])
             {
-                if (field?.Name is { Length: > 0 } name) declared[name] = field.Type;
+                if (field?.Name is { Length: > 0 } name)
+                {
+                    declared[name] = field.Type;
+                }
             }
             var dropped = new List<string>();
             foreach (var pair in container.Properties)
@@ -1049,12 +1231,18 @@ namespace CBHK.Utility.Data.Mcdoc
                     // 判会把整张表清空（现场：attributes 里任意一个值变化 → 父级重建 → 所有条目消失）。
                     // 判据必须走 #[id] 的 prefix 规则 —— spread / 派发兜底字段也长成无名字段，
                     // 拿"有没有无名字段"放宽会把切成员该剪的残影一起留下。
-                    if (StructNodePresenter.AcceptsDynamicKey(newStruct, pair.Key)) continue;
+                    if (StructNodePresenter.AcceptsDynamicKey(newStruct, pair.Key))
+                    {
+                        continue;
+                    }
                     dropped.Add(pair.Key);
                     continue;
                 }
                 // 两边都声明：值在新声明下还成立吗
-                if (!McdocHelpers.ValueFits(pair.Value, fieldType)) dropped.Add(pair.Key);
+                if (!McdocHelpers.ValueFits(pair.Value, fieldType))
+                {
+                    dropped.Add(pair.Key);
+                }
             }
             if (dropped.Count == 0)
             {
@@ -1080,22 +1268,34 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>把这个字段名的子节点从三个子级集合里摘掉（文档里已经没有它了）。</summary>
         private static void DropChildNode(McdocTreeNode owner, string fieldName)
         {
-            if (owner is null || string.IsNullOrEmpty(fieldName)) return;
+            if (owner is null || string.IsNullOrEmpty(fieldName))
+            {
+                return;
+            }
             for (var i = owner.Children.Count - 1; i >= 0; i--)
             {
-                if (!string.Equals(owner.Children[i]?.FieldName, fieldName, StringComparison.Ordinal)) continue;
+                if (!string.Equals(owner.Children[i]?.FieldName, fieldName, StringComparison.Ordinal))
+                {
+                    continue;
+                }
                 owner.Children[i].Parent = null;
                 owner.Children.RemoveAt(i);
             }
             for (var i = owner.Items.Count - 1; i >= 0; i--)
             {
-                if (!string.Equals(owner.Items[i]?.FieldName, fieldName, StringComparison.Ordinal)) continue;
+                if (!string.Equals(owner.Items[i]?.FieldName, fieldName, StringComparison.Ordinal))
+                {
+                    continue;
+                }
                 owner.Items[i].Parent = null;
                 owner.Items.RemoveAt(i);
             }
             for (var i = owner.SelectedUnionChildren.Count - 1; i >= 0; i--)
             {
-                if (!string.Equals(owner.SelectedUnionChildren[i]?.FieldName, fieldName, StringComparison.Ordinal)) continue;
+                if (!string.Equals(owner.SelectedUnionChildren[i]?.FieldName, fieldName, StringComparison.Ordinal))
+                {
+                    continue;
+                }
                 owner.SelectedUnionChildren[i].Parent = null;
                 owner.SelectedUnionChildren.RemoveAt(i);
             }
@@ -1109,24 +1309,48 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private int DropEmptyDerivedContainers(McdocTreeNode parent)
         {
-            if (Document is null || parent?.Json is not { Kind: McdocJsonKind.Object } container) return 0;
+            if (Document is null || parent?.Json is not { Kind: McdocJsonKind.Object } container)
+            {
+                return 0;
+            }
             var host = EffectiveStruct(parent);
-            if (host?.Fields is null) return 0;
+            if (host?.Fields is null)
+            {
+                return 0;
+            }
             var runtime = Document.CreateRuntime();
             var dropped = 0;
             foreach (var field in host.Fields)
             {
-                if (field is null || field.IsSpread || field.Optional != true) continue;
-                if (string.IsNullOrEmpty(field.Name)) continue;
-                if (field.Type?.Kind is not (McdocTypeKind.Dispatcher or McdocTypeKind.Indexed)) continue;
-                if (container.Get(field.Name) is not { Kind: McdocJsonKind.Object } value) continue;
-                if (value.Properties is { Count: > 0 }) continue;
+                if (field is null || field.IsSpread || field.Optional != true)
+                {
+                    continue;
+                }
+                if (string.IsNullOrEmpty(field.Name))
+                {
+                    continue;
+                }
+                if (field.Type?.Kind is not (McdocTypeKind.Dispatcher or McdocTypeKind.Indexed))
+                {
+                    continue;
+                }
+                if (container.Get(field.Name) is not { Kind: McdocJsonKind.Object } value)
+                {
+                    continue;
+                }
+                if (value.Properties is { Count: > 0 })
+                {
+                    continue;
+                }
                 var context = McdocValueNode.Of(
                     new McdocRuntimeNode(value, value.InferType() ?? McdocType.Any()),
                     parent.ValueNode,
                     new McdocRuntimeNode(field.Name, McdocType.LiteralString(field.Name)));
                 var resolved = McdocDefaults.ResolveType(field.Type, runtime, context);
-                if (resolved?.Kind != McdocTypeKind.Struct || resolved.Fields is { Count: > 0 }) continue;
+                if (resolved?.Kind != McdocTypeKind.Struct || resolved.Fields is { Count: > 0 })
+                {
+                    continue;
+                }
                 container.Properties.RemoveAll(pair => string.Equals(pair.Key, field.Name, StringComparison.Ordinal));
                 // 键没了，行上那个旧节点也必须当场摘掉：它还攥着 {}，⊕ 判据（Json == null）就永远不成立。
                 DropChildNode(parent, field.Name);
@@ -1142,11 +1366,20 @@ namespace CBHK.Utility.Data.Mcdoc
         private static McdocType EffectiveStruct(McdocTreeNode node)
         {
             var type = node?.Type;
-            if (type?.Kind == McdocTypeKind.Struct) return type;
-            if (type?.Kind != McdocTypeKind.Union) return null;
+            if (type?.Kind == McdocTypeKind.Struct)
+            {
+                return type;
+            }
+            if (type?.Kind != McdocTypeKind.Union)
+            {
+                return null;
+            }
             // union 的"选中成员"是建子级那一拍才算出来的（懒建时还是 null）：先把它建出来再取。
             // 这一步在重建闸门内，结构通知会被早退掉，不会自激。
-            if (node.SelectedUnionMember is null) node.EnsureChildren();
+            if (node.SelectedUnionMember is null)
+            {
+                node.EnsureChildren();
+            }
             return node.SelectedUnionMember is { Kind: McdocTypeKind.Struct } member ? member : null;
         }
 
@@ -1155,10 +1388,16 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var a = (left?.Fields ?? []).Select(field => field?.Name).Where(name => !string.IsNullOrEmpty(name)).ToList();
             var b = (right?.Fields ?? []).Select(field => field?.Name).Where(name => !string.IsNullOrEmpty(name)).ToList();
-            if (a.Count != b.Count) return false;
+            if (a.Count != b.Count)
+            {
+                return false;
+            }
             for (var i = 0; i < a.Count; i++)
             {
-                if (!string.Equals(a[i], b[i], StringComparison.Ordinal)) return false;
+                if (!string.Equals(a[i], b[i], StringComparison.Ordinal))
+                {
+                    return false;
+                }
             }
             return true;
         }
@@ -1166,11 +1405,20 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>声明里有 spread 字段，且那个 spread 的类型按这个键做动态索引（父级结构自己的 Indices 是空的）。</summary>
         public static bool HasSpreadIndex(McdocType type, string key)
         {
-            if (type is null || string.IsNullOrEmpty(key)) return false;
+            if (type is null || string.IsNullOrEmpty(key))
+            {
+                return false;
+            }
             foreach (var field in type.Fields ?? [])
             {
-                if (field is not { IsSpread: true }) continue;
-                if (IndexesByKey(field.Type, key)) return true;
+                if (field is not { IsSpread: true })
+                {
+                    continue;
+                }
+                if (IndexesByKey(field.Type, key))
+                {
+                    return true;
+                }
             }
             return false;
         }
@@ -1179,10 +1427,16 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             foreach (var index in type.Indices ?? [])
             {
-                if (index?.Kind != McdocIndexKind.Dynamic || index.Accessor is null) continue;
+                if (index?.Kind != McdocIndexKind.Dynamic || index.Accessor is null)
+                {
+                    continue;
+                }
                 foreach (var accessor in index.Accessor)
                 {
-                    if (string.Equals(accessor, key, StringComparison.Ordinal)) return true;
+                    if (string.Equals(accessor, key, StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
                 }
             }
             return false;
@@ -1193,7 +1447,10 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             using var stage = McdocWriteTrace.Stage("pipeline.rootReload");
             var rootType = RootType?.Invoke();
-            if (rootType is null) return;
+            if (rootType is null)
+            {
+                return;
+            }
             var wasLoading = GetLoading?.Invoke() ?? false;
             var wasRebuilding = Rebuilding;
             Rebuilding = true;
@@ -1212,5 +1469,6 @@ namespace CBHK.Utility.Data.Mcdoc
                 Rebuilding = wasRebuilding;
             }
         }
+        #endregion
     }
 }

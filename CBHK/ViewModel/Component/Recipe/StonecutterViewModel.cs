@@ -57,7 +57,9 @@ namespace CBHK.ViewModel.Component.Recipe
                 }
                 //去除末尾逗号并追加闭中括号
                 if (keyData.ToString().EndsWith(","))
+                {
                     keyData.Remove(keyData.ToString().Length - 1, 1);
+                }
                 keyData.Append("],");
             }
             else
@@ -108,7 +110,9 @@ namespace CBHK.ViewModel.Component.Recipe
                 ResultSlot.Items.Add(CreateItem(itemID));
                 ResultSlot.Refresh();
                 if (json.SelectToken("result.count") is JToken countToken && int.TryParse(countToken.ToString(), out int count))
+                {
                     Count = count;
+                }
             }
         }
 
@@ -118,13 +122,17 @@ namespace CBHK.ViewModel.Component.Recipe
         private void LoadMaterial(JObject ingredient)
         {
             if (ingredient?.SelectToken("item") is not JToken itemToken)
+            {
                 return;
+            }
 
             string itemID = itemToken.ToString().Replace("minecraft:", "");
             MaterialSlot.Items.Add(CreateItem(itemID));
             MaterialSlot.EnsureTagSlots();
             if (ingredient.SelectToken("tag") is JToken tagToken)
+            {
                 MaterialSlot.Tags[MaterialSlot.Items.Count - 1] = tagToken.ToString();
+            }
             MaterialSlot.Refresh();
         }
 

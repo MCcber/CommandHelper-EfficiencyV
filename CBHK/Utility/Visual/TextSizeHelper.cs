@@ -11,6 +11,7 @@ namespace CBHK.Utility.Visual
             DependencyProperty.RegisterAttached("AutoFontSize", typeof(bool), typeof(TextSizeHelper),
                 new PropertyMetadata(false, OnAutoFontSizeChanged));
 
+        #region 方法
         public static void SetAutoFontSize(DependencyObject obj, bool value) => obj.SetValue(AutoFontSizeProperty, value);
         public static bool GetAutoFontSize(DependencyObject obj) => (bool)obj.GetValue(AutoFontSizeProperty);
 
@@ -64,5 +65,6 @@ namespace CBHK.Utility.Visual
                 }
             }
         }
+        #endregion
     }
 }

@@ -13,6 +13,7 @@ namespace CBHK.Model.Generator.ArmorStand
         EulerAngles LeftLeg,
         EulerAngles RightLeg)
     {
+        #region Property
         public static PoseState Default { get; } = new(
             EulerAngles.Zero,
             EulerAngles.Zero,
@@ -39,6 +40,7 @@ namespace CBHK.Model.Generator.ArmorStand
                 };
             }
         }
+        #endregion
 
         /// <summary>换掉某一个部位的姿态，其余五个原样保留。</summary>
         public PoseState With(ArmorStandPart part, EulerAngles angles)

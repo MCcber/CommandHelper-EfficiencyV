@@ -315,7 +315,9 @@ namespace CBHK.CustomControl.VectorButton
         private void ApplyBottomHeight()
         {
             if (GetTemplateChild("extraBottomLine") is RowDefinition rowDefinition)
+            {
                 rowDefinition.Height = new GridLength(OriginBottomHeight == 0 ? DefaultBottomHeight : OriginBottomHeight);
+            }
         }
 
         protected override void OnChecked(RoutedEventArgs e)

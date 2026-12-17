@@ -20,6 +20,7 @@ namespace CBHK.Utility.Common
             public IntPtr hbmColor;
         }
 
+        #region 方法
         [DllImport("user32.dll")]
         private static extern IntPtr CreateIconIndirect(ref IconInfo icon);
 
@@ -32,16 +33,19 @@ namespace CBHK.Utility.Common
 
         [DllImport("gdi32.dll")]
         private static extern bool DeleteObject(IntPtr hObject);
+        #endregion
 
         // 自定义 SafeHandle 用于光标句柄（已移除过时的 ReliabilityContract）
         private sealed class SafeCursorHandle : SafeHandle
         {
+            #region 构造函数
             public SafeCursorHandle() : base(IntPtr.Zero, true) { }
 
             public SafeCursorHandle(IntPtr handle) : base(IntPtr.Zero, true)
             {
                 SetHandle(handle);
             }
+            #endregion
 
             public override bool IsInvalid => handle == IntPtr.Zero;
 
@@ -51,12 +55,15 @@ namespace CBHK.Utility.Common
             }
         }
 
+        #region 方法
         private static Cursor InternalCreateCursor(System.Drawing.Bitmap bmp, int xHotSpot, int yHotSpot)
         {
             IconInfo tmp = new();
             IntPtr hIcon = bmp.GetHicon(); // 该句柄随 Bitmap 释放
             if (!GetIconInfo(hIcon, ref tmp))
+            {
                 throw new InvalidOperationException("Failed to get icon info.");
+            }
 
             tmp.xHotspot = xHotSpot;
             tmp.yHotspot = yHotSpot;
@@ -65,8 +72,14 @@ namespace CBHK.Utility.Common
             IntPtr cursorPtr = CreateIconIndirect(ref tmp);
 
             // 必须释放 GetIconInfo 分配的 GDI 位图句柄
-            if (tmp.hbmMask != IntPtr.Zero) DeleteObject(tmp.hbmMask);
-            if (tmp.hbmColor != IntPtr.Zero) DeleteObject(tmp.hbmColor);
+            if (tmp.hbmMask != IntPtr.Zero)
+            {
+                DeleteObject(tmp.hbmMask);
+            }
+            if (tmp.hbmColor != IntPtr.Zero)
+            {
+                DeleteObject(tmp.hbmColor);
+            }
 
             SafeCursorHandle safeHandle = new(cursorPtr);
             return CursorInteropHelper.Create(safeHandle);
@@ -93,5 +106,6 @@ namespace CBHK.Utility.Common
             using System.Drawing.Bitmap bmp = new(ms);
             return InternalCreateCursor(bmp, xHotSpot, yHotSpot);
         }
+        #endregion
     }
 }

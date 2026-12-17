@@ -10,6 +10,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public sealed class McdocJsonRegion
     {
+        #region Field
         /// <summary>段路径：string = 对象键；int = 数组下标（键里带 . 或 [ 也不会解析歪）。</summary>
         public List<object> Segments = [];
 
@@ -21,6 +22,7 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>括号是否真的闭上了（false = 脏区域一直脏到文末）。</summary>
         public bool Closed;
+        #endregion
 
         public string Path => McdocJsonRegions.DescribePath(Segments);
     }
@@ -32,16 +34,23 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public static class McdocJsonRegions
     {
+        #region 方法
         /// <summary>行列（1-based，按字符）→ 字符偏移；越界钳到文本末尾。</summary>
         public static int OffsetOf(string text, int line, int column)
         {
-            if (string.IsNullOrEmpty(text)) return 0;
+            if (string.IsNullOrEmpty(text))
+            {
+                return 0;
+            }
             var target = Math.Max(1, line);
             var offset = 0;
             for (var current = 1; current < target; current++)
             {
                 var next = text.IndexOf('\n', offset);
-                if (next < 0) return text.Length;
+                if (next < 0)
+                {
+                    return text.Length;
+                }
                 offset = next + 1;
             }
             return Math.Clamp(offset + Math.Max(0, column - 1), 0, text.Length);
@@ -51,7 +60,10 @@ namespace CBHK.Utility.Data.Mcdoc
         public static bool TryFindEnclosing(string text, int offset, out McdocJsonRegion region)
         {
             region = null;
-            if (string.IsNullOrEmpty(text)) return false;
+            if (string.IsNullOrEmpty(text))
+            {
+                return false;
+            }
             var scanner = new Scanner(text);
             var regions = scanner.Scan();
             var position = Math.Clamp(offset, 0, text.Length);
@@ -60,8 +72,14 @@ namespace CBHK.Utility.Data.Mcdoc
                 var inside = candidate.Closed
                     ? position >= candidate.Start && position < candidate.End
                     : position >= candidate.Start;
-                if (!inside) continue;
-                if (region is null || candidate.Start > region.Start) region = candidate;
+                if (!inside)
+                {
+                    continue;
+                }
+                if (region is null || candidate.Start > region.Start)
+                {
+                    region = candidate;
+                }
             }
             return region is not null;
         }
@@ -70,10 +88,16 @@ namespace CBHK.Utility.Data.Mcdoc
         public static McdocJsonValue Resolve(McdocJsonValue root, IReadOnlyList<object> segments)
         {
             var current = root;
-            if (segments is null) return current;
+            if (segments is null)
+            {
+                return current;
+            }
             foreach (var segment in segments)
             {
-                if (current is null) return null;
+                if (current is null)
+                {
+                    return null;
+                }
                 current = segment switch
                 {
                     string key => current.Get(key),
@@ -91,14 +115,20 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static string Splice(string text, McdocJsonRegion region, McdocJsonValue replacement)
         {
-            if (string.IsNullOrEmpty(text) || region is null || replacement is null) return null;
+            if (string.IsNullOrEmpty(text) || region is null || replacement is null)
+            {
+                return null;
+            }
             var start = Math.Clamp(region.Start, 0, text.Length);
             var end = Math.Clamp(region.End, start, text.Length);
             var builder = new StringBuilder(text.Length + 64);
             builder.Append(text, 0, start);
             builder.Append(McdocJsonFormatter.Format(replacement));
             builder.Append(text, end, text.Length - end);
-            if (!McdocJsonParser.TryParse(builder.ToString(), out var merged, out _)) return null;
+            if (!McdocJsonParser.TryParse(builder.ToString(), out var merged, out _))
+            {
+                return null;
+            }
             // 最后排版：内容按拼接结果，版式统一成 Format 的行为
             return McdocJsonFormatter.Format(merged);
         }
@@ -106,7 +136,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>两条段路径的最长公共前缀长度（求"既要含脏区域、又要含本次操作"的最小容器）。</summary>
         public static int CommonPrefixLength(IReadOnlyList<object> left, IReadOnlyList<object> right)
         {
-            if (left is null || right is null) return 0;
+            if (left is null || right is null)
+            {
+                return 0;
+            }
             var limit = Math.Min(left.Count, right.Count);
             var length = 0;
             while (length < limit && Equals(left[length], right[length])) length++;
@@ -119,11 +152,18 @@ namespace CBHK.Utility.Data.Mcdoc
             var builder = new StringBuilder("$");
             foreach (var segment in segments ?? [])
             {
-                if (segment is int index) builder.Append('[').Append(index).Append(']');
-                else builder.Append('.').Append(segment);
+                if (segment is int index)
+                {
+                    builder.Append('[').Append(index).Append(']');
+                }
+                else
+                {
+                    builder.Append('.').Append(segment);
+                }
             }
             return builder.ToString();
         }
+        #endregion
 
         /// <summary>
         /// 容忍注释 / 尾随逗号 / 未闭合字符串的结构扫描：只记容器区间与段路径，不校验内容。
@@ -131,25 +171,34 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private sealed class Scanner
         {
+            #region Field
             private const int MaxDepth = 512;
 
             private readonly string text;
             private readonly List<object> path = [];
             private readonly List<McdocJsonRegion> regions = [];
             private int index;
+            #endregion
 
             public Scanner(string text) => this.text = text ?? "";
 
+            #region 方法
             public List<McdocJsonRegion> Scan()
             {
                 var depth = 0;
                 while (true)
                 {
                     SkipTrivia();
-                    if (index >= text.Length) return regions;
+                    if (index >= text.Length)
+                    {
+                        return regions;
+                    }
                     if (text[index] is '{' or '[')
                     {
-                        if (depth++ > MaxDepth) return regions;
+                        if (depth++ > MaxDepth)
+                        {
+                            return regions;
+                        }
                         ScanContainer();
                         depth--;
                         continue;
@@ -187,7 +236,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     {
                         path.Add(slot++);
                         ScanValue();
-                        if (path.Count > 0) path.RemoveAt(path.Count - 1);
+                        if (path.Count > 0)
+                        {
+                            path.RemoveAt(path.Count - 1);
+                        }
                     }
                     else
                     {
@@ -196,10 +248,16 @@ namespace CBHK.Utility.Data.Mcdoc
                         {
                             var key = ReadString();
                             SkipTrivia();
-                            if (index < text.Length && text[index] == ':') index++;
+                            if (index < text.Length && text[index] == ':')
+                            {
+                                index++;
+                            }
                             path.Add(key);
                             ScanValue();
-                            if (path.Count > 0) path.RemoveAt(path.Count - 1);
+                            if (path.Count > 0)
+                            {
+                                path.RemoveAt(path.Count - 1);
+                            }
                         }
                         else
                         {
@@ -207,14 +265,20 @@ namespace CBHK.Utility.Data.Mcdoc
                         }
                     }
                     SkipTrivia();
-                    if (index < text.Length && text[index] == ',') index++;
+                    if (index < text.Length && text[index] == ',')
+                    {
+                        index++;
+                    }
                 }
             }
 
             private void ScanValue()
             {
                 SkipTrivia();
-                if (index >= text.Length) return;
+                if (index >= text.Length)
+                {
+                    return;
+                }
                 switch (text[index])
                 {
                     case '{':
@@ -237,13 +301,19 @@ namespace CBHK.Utility.Data.Mcdoc
             /// <summary>读字符串（容忍未闭合：读到文末就停）。</summary>
             private string ReadString()
             {
-                if (index >= text.Length || text[index] != '"') return "";
+                if (index >= text.Length || text[index] != '"')
+                {
+                    return "";
+                }
                 index++;
                 var builder = new StringBuilder();
                 while (index < text.Length)
                 {
                     var c = text[index++];
-                    if (c == '"') return builder.ToString();
+                    if (c == '"')
+                    {
+                        return builder.ToString();
+                    }
                     if (c == '\\' && index < text.Length)
                     {
                         builder.Append(text[index++]);
@@ -278,6 +348,7 @@ namespace CBHK.Utility.Data.Mcdoc
                     return;
                 }
             }
+            #endregion
         }
     }
 }

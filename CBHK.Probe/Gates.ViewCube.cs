@@ -113,7 +113,10 @@ namespace CBHK.Probe
 
                 Vector3D offset = camera.Position - anchor;
                 Vector3D direction = offset;
-                if (direction.LengthSquared > 1e-12) direction.Normalize();
+                if (direction.LengthSquared > 1e-12)
+                {
+                    direction.Normalize();
+                }
                 Vector3D look = camera.LookDirection;
                 Vector3D up = camera.UpDirection;
                 bool ok = !swallowed && turnStarted && settled
@@ -123,7 +126,10 @@ namespace CBHK.Probe
                     && SameDirection(look, -offset)
                     && Near(up.Length, 1)
                     && Math.Abs(Vector3D.DotProduct(up, look)) < 1e-6;
-                if (side) ok = ok && SameDirection(up, new Vector3D(0, 1, 0));
+                if (side)
+                {
+                    ok = ok && SameDirection(up, new Vector3D(0, 1, 0));
+                }
                 if (!ok)
                 {
                     badFaces.Add(faceName + " offset=" + FormatVector(direction) + " up=" + FormatVector(up)
@@ -187,7 +193,10 @@ namespace CBHK.Probe
                 Source = host,
             };
             host.RaiseEvent(preview);
-            if (preview.Handled) return true;
+            if (preview.Handled)
+            {
+                return true;
+            }
 
             MouseButtonEventArgs down = new(Mouse.PrimaryDevice, 0, MouseButton.Left)
             {
@@ -201,10 +210,16 @@ namespace CBHK.Probe
         private static ModelUIElement3D FaceModel(ViewCubeVisual3D cube, string faceName)
         {
             FieldInfo faceField = typeof(ViewCubeVisual3D).GetField("cubeFaceModels", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (faceField?.GetValue(cube) is not IDictionary faces) return null;
+            if (faceField?.GetValue(cube) is not IDictionary faces)
+            {
+                return null;
+            }
             foreach (DictionaryEntry entry in faces)
             {
-                if (entry.Key?.ToString() == faceName) return entry.Value as ModelUIElement3D;
+                if (entry.Key?.ToString() == faceName)
+                {
+                    return entry.Value as ModelUIElement3D;
+                }
             }
             return null;
         }
@@ -246,12 +261,18 @@ namespace CBHK.Probe
 
         private static HelixViewport3D FindHelix(DependencyObject node)
         {
-            if (node is HelixViewport3D found) return found;
+            if (node is HelixViewport3D found)
+            {
+                return found;
+            }
             int count = VisualTreeHelper.GetChildrenCount(node);
             for (int index = 0; index < count; index++)
             {
                 HelixViewport3D child = FindHelix(VisualTreeHelper.GetChild(node, index));
-                if (child is not null) return child;
+                if (child is not null)
+                {
+                    return child;
+                }
             }
             return null;
         }

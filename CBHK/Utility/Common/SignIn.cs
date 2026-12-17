@@ -45,7 +45,9 @@ namespace CBHK.Utility.Common
         {
 			//头像为空
 			if (target_url == "/lib/img/default/bg-bar.jpg")
-				return false;
+			{
+			    return false;
+			}
             //验证服务器证书回调自动验证
             ServicePointManager.ServerCertificateValidationCallback = new RemoteCertificateValidationCallback(CheckValidationResult);
 

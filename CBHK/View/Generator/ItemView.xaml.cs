@@ -22,7 +22,10 @@ namespace CBHK.View.Generator
 
         private void SyncInternalTool()
         {
-            if (DataContext is ItemViewModel viewModel) viewModel.AsInternalTool = AsInternalTool;
+            if (DataContext is ItemViewModel viewModel)
+            {
+                viewModel.AsInternalTool = AsInternalTool;
+            }
         }
     }
 }

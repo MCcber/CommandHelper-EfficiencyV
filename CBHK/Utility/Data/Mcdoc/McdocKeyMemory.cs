@@ -12,15 +12,20 @@ namespace CBHK.Utility.Data.Mcdoc
     {
         private static readonly Dictionary<string, string> LastKeys = new(StringComparer.Ordinal);
 
+        #region 方法
         public static void Reset() => LastKeys.Clear();
 
         public static void Remember(string containerPath, string key)
         {
-            if (string.IsNullOrEmpty(containerPath) || string.IsNullOrEmpty(key)) return;
+            if (string.IsNullOrEmpty(containerPath) || string.IsNullOrEmpty(key))
+            {
+                return;
+            }
             LastKeys[containerPath] = key;
         }
 
         public static string Lookup(string containerPath)
             => !string.IsNullOrEmpty(containerPath) && LastKeys.TryGetValue(containerPath, out var key) ? key : null;
+        #endregion
     }
 }

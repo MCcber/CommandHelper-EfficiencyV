@@ -8,6 +8,7 @@ namespace CBHK.Utility.Data.Mcdoc
 
     public sealed class McdocJsonValue
     {
+        #region Field
         public McdocJsonKind Kind = McdocJsonKind.Null;
         public bool BooleanValue;
         public decimal NumberValue;
@@ -20,7 +21,9 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>在源文本中的字符区间，未知为 -1。</summary>
         public int Start = -1;
         public int End = -1;
+        #endregion
 
+        #region 方法
         public static McdocJsonValue Null() => new() { Kind = McdocJsonKind.Null };
         public static McdocJsonValue Boolean(bool value) => new() { Kind = McdocJsonKind.Boolean, BooleanValue = value };
         public static McdocJsonValue String(string value) => new() { Kind = McdocJsonKind.String, StringValue = value ?? "" };
@@ -68,10 +71,16 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public McdocJsonValue Get(string key)
         {
-            if (Properties == null) return null;
+            if (Properties == null)
+            {
+                return null;
+            }
             foreach (var pair in Properties)
             {
-                if (pair.Key == key) return pair.Value;
+                if (pair.Key == key)
+                {
+                    return pair.Value;
+                }
             }
             return null;
         }
@@ -105,5 +114,6 @@ namespace CBHK.Utility.Data.Mcdoc
                     return McdocType.Any();
             }
         }
+        #endregion
     }
 }

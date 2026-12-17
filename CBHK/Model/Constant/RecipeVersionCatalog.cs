@@ -14,12 +14,15 @@ namespace CBHK.Model.Constant
     /// </summary>
     public static class RecipeVersionCatalog
     {
+        #region Field
         private const string RecipeSchemaRelativePath = @"Resource\vanilla-mcdoc\java\data\recipe.mcdoc";
 
         private static readonly string[] FallbackMilestones = ["1.19.4", "1.20", "1.20.5", "1.21.2", "1.21.5"];
 
         private static readonly string[] VersionMarkers = ["#[since=", "#[until="];
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 构造版本下拉成员：mcdoc 里记录的变更版本 + 数据目录里的最高可用版本
         /// </summary>
@@ -28,7 +31,9 @@ namespace CBHK.Model.Constant
             List<string> versions = GetMilestones();
             string latest = GetAvailableKeys(resource).LastOrDefault();
             if (latest is not null && !versions.Contains(latest))
+            {
                 versions.Add(latest);
+            }
 
             return [.. versions.Select(version => new VectorTextComboBoxItem
             {
@@ -44,7 +49,9 @@ namespace CBHK.Model.Constant
         {
             string schemaPath = AppDomain.CurrentDomain.BaseDirectory + RecipeSchemaRelativePath;
             if (!File.Exists(schemaPath))
+            {
                 return [.. FallbackMilestones];
+            }
 
             HashSet<string> versions = new(StringComparer.OrdinalIgnoreCase);
             string content = File.ReadAllText(schemaPath);
@@ -59,14 +66,18 @@ namespace CBHK.Model.Constant
                     {
                         int end = content.IndexOf('"', index + 1);
                         if (end > index)
+                        {
                             versions.Add(content[(index + 1)..end]);
+                        }
                     }
                     index = content.IndexOf(marker, index, StringComparison.Ordinal);
                 }
             }
 
             if (versions.Count == 0)
+            {
                 return [.. FallbackMilestones];
+            }
 
             return [.. versions.OrderBy(version => version, Comparer<string>.Create(CompareVersion))];
         }
@@ -78,15 +89,21 @@ namespace CBHK.Model.Constant
         {
             List<string> keys = GetAvailableKeys(resource);
             if (keys.Count == 0)
+            {
                 return null;
+            }
             if (string.IsNullOrWhiteSpace(version))
+            {
                 return keys[^1];
+            }
 
             string resolved = null;
             foreach (string key in keys)
             {
                 if (CompareVersion(key, version) <= 0)
+                {
                     resolved = key;
+                }
             }
             return resolved ?? keys[0];
         }
@@ -94,7 +111,9 @@ namespace CBHK.Model.Constant
         private static List<string> GetAvailableKeys(Resource resource)
         {
             if (resource?.RunningDataObject is null)
+            {
                 return [];
+            }
 
             return [.. resource.RunningDataObject.Properties()
                 .Select(property => property.Name)
@@ -119,9 +138,12 @@ namespace CBHK.Model.Constant
                     ? leftNumber.CompareTo(rightNumber)
                     : string.CompareOrdinal(leftPart, rightPart);
                 if (result != 0)
+                {
                     return result;
+                }
             }
             return 0;
         }
+        #endregion
     }
 }

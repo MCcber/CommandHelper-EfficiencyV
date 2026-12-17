@@ -19,7 +19,9 @@ namespace CBHK.Utility.Data.JsonText
         {
             Document ??= new TextDocument();
             if (TextArea.LeftMargins is INotifyCollectionChanged margins)
+            {
                 margins.CollectionChanged += LeftMargins_CollectionChanged;
+            }
         }
 
         /// <summary>
@@ -36,11 +38,15 @@ namespace CBHK.Utility.Data.JsonText
         private void LeftMargins_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
             if (DefaultStyleKeyProperty is null || e.NewItems is null)
+            {
                 return;
+            }
 
             foreach (UIElement margin in e.NewItems)
                 if (margin is LineNumberMargin)
+                {
                     margin.SetValue(DefaultStyleKeyProperty, null);
+                }
         }
 
         /// <summary>当前文档的 JSON 状态（解析结果 + 锚点表）。</summary>
@@ -65,12 +71,15 @@ namespace CBHK.Utility.Data.JsonText
         /// </summary>
         public void Reload(string text) => State.Reload(text);
 
+        #region Property
         /// <summary>物理整篇写回次数（诊断 / 门禁用）。</summary>
         public int WholeWriteCount => State.WholeWriteCount;
 
         /// <summary>定向写回次数（只替换真正变过的那一段）。</summary>
         public int SpliceCount => State.SpliceCount;
+        #endregion
 
+        #region 方法
         /// <summary>把模型这一代定向写回编辑器：只换真正变过的字符段，锚点与光标自动跟着走。</summary>
         public bool SpliceModelText(string text, System.Collections.Generic.IDictionary<McdocJsonValue, McdocJsonSpan> spans)
             => State.SpliceModelText(text, spans);
@@ -100,5 +109,6 @@ namespace CBHK.Utility.Data.JsonText
         public void Reformat(int indentSize = 2) => State.Reformat(indentSize);
 
         public TextAnchor CreateCaretAnchor(int offset) => State.CreateCaretAnchor(offset);
+        #endregion
     }
 }

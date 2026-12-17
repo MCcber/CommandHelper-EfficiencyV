@@ -18,19 +18,29 @@ namespace CBHK.Utility.Data.Mcdoc
     {
         private readonly Dictionary<string, McdocAttributeHandler> handlers = new(StringComparer.Ordinal);
 
+        #region 方法
         public void Register(string name, McdocAttributeHandler handler)
         {
-            if (string.IsNullOrEmpty(name) || handler == null) return;
+            if (string.IsNullOrEmpty(name) || handler == null)
+            {
+                return;
+            }
             handlers[name] = handler;
         }
 
         /// <summary>遍历已注册的属性处理器；未注册的属性静默跳过（与 spyglass 一致）。</summary>
         public void Handle(IEnumerable<McdocAttribute> attributes, McdocRuntime runtime, Action<McdocAttributeHandler, McdocAttrValue> action)
         {
-            if (attributes == null || action == null) return;
+            if (attributes == null || action == null)
+            {
+                return;
+            }
             foreach (var attribute in attributes)
             {
-                if (attribute == null || !handlers.TryGetValue(attribute.Name ?? "", out var handler)) continue;
+                if (attribute == null || !handlers.TryGetValue(attribute.Name ?? "", out var handler))
+                {
+                    continue;
+                }
                 action(handler, attribute.Value);
             }
         }
@@ -40,8 +50,14 @@ namespace CBHK.Utility.Data.Mcdoc
             var keep = true;
             Handle(attributes, runtime, (handler, config) =>
             {
-                if (!keep || handler.FilterElement == null) return;
-                if (!handler.FilterElement(config, runtime)) keep = false;
+                if (!keep || handler.FilterElement == null)
+                {
+                    return;
+                }
+                if (!handler.FilterElement(config, runtime))
+                {
+                    keep = false;
+                }
             });
             return keep;
         }
@@ -93,7 +109,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 // 只实现 mapType：spyglass 的 #[id] 没有 filterElement（版本过滤与它无关）。
                 MapType = (config, type) =>
                 {
-                    if (type is null) return type;
+                    if (type is null)
+                    {
+                        return type;
+                    }
                     if (type.Kind == McdocTypeKind.Literal && type.LiteralKind == McdocLiteralKind.String)
                     {
                         var clone = type.Clone();
@@ -106,7 +125,10 @@ namespace CBHK.Utility.Data.Mcdoc
                         clone.EnumValues = [];
                         foreach (var value in type.EnumValues ?? [])
                         {
-                            if (value is null) continue;
+                            if (value is null)
+                            {
+                                continue;
+                            }
                             clone.EnumValues.Add(new McdocEnumValue
                             {
                                 Identifier = value.Identifier,
@@ -126,8 +148,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>按 "1.20.5" 这类版本号逐段比较；缺失段按 0 处理。任一侧为空 → 视为无约束。</summary>
         public static int CompareVersions(string left, string right)
         {
-            if (string.IsNullOrEmpty(right)) return 0;
-            if (string.IsNullOrEmpty(left)) return 0;
+            if (string.IsNullOrEmpty(right))
+            {
+                return 0;
+            }
+            if (string.IsNullOrEmpty(left))
+            {
+                return 0;
+            }
             var a = left.Split('.');
             var b = right.Split('.');
             var length = Math.Max(a.Length, b.Length);
@@ -135,9 +163,13 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 var av = i < a.Length && int.TryParse(a[i], out var parsedA) ? parsedA : 0;
                 var bv = i < b.Length && int.TryParse(b[i], out var parsedB) ? parsedB : 0;
-                if (av != bv) return av < bv ? -1 : 1;
+                if (av != bv)
+                {
+                    return av < bv ? -1 : 1;
+                }
             }
             return 0;
         }
+        #endregion
     }
 }

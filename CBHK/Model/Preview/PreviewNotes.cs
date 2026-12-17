@@ -13,13 +13,16 @@ namespace CBHK.Model.Preview
     /// </summary>
     public sealed class PreviewNotes
     {
+        #region Field
         /// <summary>同一行里两段话的分隔符。</summary>
         public const string Separator = "；";
 
         private string scene = "";
         private string catalog = "";
         private string armor = "";
+        #endregion
 
+        #region Property
         /// <summary>场景本身的话。</summary>
         public string Scene => scene;
 
@@ -38,7 +41,9 @@ namespace CBHK.Model.Preview
         public bool HasResourceText => ResourceText.Length > 0;
 
         public bool HasArmorText => armor.Length > 0;
+        #endregion
 
+        #region 方法
         public void SetScene(string value) => scene = Clean(value);
 
         public void SetCatalog(string value) => catalog = Clean(value);
@@ -50,9 +55,16 @@ namespace CBHK.Model.Preview
 
         private static string Join(string left, string right)
         {
-            if (left.Length == 0) return right;
-            if (right.Length == 0) return left;
+            if (left.Length == 0)
+            {
+                return right;
+            }
+            if (right.Length == 0)
+            {
+                return left;
+            }
             return left + Separator + right;
         }
+        #endregion
     }
 }

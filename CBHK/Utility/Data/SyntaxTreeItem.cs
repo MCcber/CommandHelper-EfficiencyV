@@ -16,6 +16,7 @@ namespace CBHK.Utility.Data
             Redirect
         }
 
+        #region Property
         /// <summary>
         /// 对应的键
         /// </summary>
@@ -37,5 +38,6 @@ namespace CBHK.Utility.Data
         /// 当前节点的子级
         /// </summary>
         public List<SyntaxTreeItem> Children { get; set; } = [];
+        #endregion
     }
 }

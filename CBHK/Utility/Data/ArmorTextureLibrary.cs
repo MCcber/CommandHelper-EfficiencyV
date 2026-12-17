@@ -15,6 +15,7 @@ namespace CBHK.Utility.Data
     /// </summary>
     public sealed class ArmorTextureLibrary
     {
+        #region Field
         public const int DefaultCapacity = 64;
 
         private static readonly string[] Extensions = [".png", ".tga"];
@@ -23,15 +24,20 @@ namespace CBHK.Utility.Data
         private readonly Dictionary<string, LinkedListNode<(string Key, BitmapSource Image)>> entries =
             new(StringComparer.OrdinalIgnoreCase);
         private readonly LinkedList<(string Key, BitmapSource Image)> order = new();
+        #endregion
 
         public static ArmorTextureLibrary Shared { get; } = new(DefaultCapacity);
 
         public ArmorTextureLibrary(int capacity = DefaultCapacity)
         {
-            if (capacity < 1) throw new ArgumentOutOfRangeException(nameof(capacity));
+            if (capacity < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(capacity));
+            }
             Capacity = capacity;
         }
 
+        #region Property
         public int Capacity { get; }
 
         public int Count
@@ -41,11 +47,16 @@ namespace CBHK.Utility.Data
                 lock (gate) return entries.Count;
             }
         }
+        #endregion
 
+        #region 方法
         /// <summary>按“不带扩展名的路径”取一张图；两种格式都没有就返回 <c>null</c>，且不缓存这次失败。</summary>
         public BitmapSource TryLoad(string pathWithoutExtension)
         {
-            if (string.IsNullOrEmpty(pathWithoutExtension)) return null;
+            if (string.IsNullOrEmpty(pathWithoutExtension))
+            {
+                return null;
+            }
 
             lock (gate)
             {
@@ -58,7 +69,10 @@ namespace CBHK.Utility.Data
             }
 
             BitmapSource loaded = LoadFromDisk(pathWithoutExtension);
-            if (loaded is null) return null;
+            if (loaded is null)
+            {
+                return null;
+            }
 
             lock (gate)
             {
@@ -97,10 +111,16 @@ namespace CBHK.Utility.Data
             foreach (string extension in Extensions)
             {
                 string path = pathWithoutExtension + extension;
-                if (!File.Exists(path)) continue;
+                if (!File.Exists(path))
+                {
+                    continue;
+                }
 
                 BitmapSource result = extension == ".png" ? ReadPng(path) : ReadTga(path);
-                if (result is not null) return result;
+                if (result is not null)
+                {
+                    return result;
+                }
             }
             return null;
         }
@@ -130,7 +150,10 @@ namespace CBHK.Utility.Data
             try
             {
                 byte[] data = File.ReadAllBytes(path);
-                if (!ArmorTextureLoader.TryDecodeTga(data, out byte[] pixels, out int width, out int height)) return null;
+                if (!ArmorTextureLoader.TryDecodeTga(data, out byte[] pixels, out int width, out int height))
+                {
+                    return null;
+                }
 
                 BitmapSource image = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels,
                     width * 4);
@@ -142,5 +165,6 @@ namespace CBHK.Utility.Data
                 return null;
             }
         }
+        #endregion
     }
 }

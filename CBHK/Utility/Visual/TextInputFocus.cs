@@ -25,7 +25,10 @@ namespace CBHK.Utility.Visual
         {
             for (DependencyObject node = focused; node is not null; )
             {
-                if (node is TextBoxBase) return true;
+                if (node is TextBoxBase)
+                {
+                    return true;
+                }
 
                 node = node is System.Windows.Media.Visual or Visual3D
                     ? VisualTreeHelper.GetParent(node)

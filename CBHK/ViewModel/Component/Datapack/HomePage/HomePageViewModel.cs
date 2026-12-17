@@ -114,7 +114,9 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
             DatapackViewModel context = dataPack.DataContext as DatapackViewModel;
             //未加载过模板窗体说明需要载入近期解决方案
             if(context.TemplateSelectPage is null)
-            await RecentSolutionsLoaded();
+            {
+                await RecentSolutionsLoaded();
+            }
             #region 载入分页框架
             DependencyObject frame = null;
             if (frame is null)
@@ -169,9 +171,13 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                                 string Description = "";
                                 bool IsStable = false;
                                 if (data.SelectToken("stable") is JToken stable)
+                                {
                                     IsStable = bool.Parse(stable.ToString());
+                                }
                                 if (data.SelectToken("Description") is JToken description)
+                                {
                                     Description = description.ToString();
+                                }
                                 RecentTreeItem recentTreeItem = new()
                                 {
                                     HorizontalAlignment = HorizontalAlignment.Left,
@@ -215,7 +221,9 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                                 }
                             }
                             if (RecentContentDateItemList[0].Items.Count > 0)
+                            {
                                 RecentContentDateItemList[0].Visibility = Visibility.Visible;
+                            }
                         });
                     }
                 }
@@ -272,7 +280,9 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                         RecentItemTreeViewVisibility = Visibility.Collapsed;
                         SearchResultViewerVisibility = Visibility.Visible;
                         if (RecentItemSearchResults.Count == 0)
+                        {
                             RecentItemSearchResults.Add(new TextBlock() { Text = $"未找到\"{SearchText}\"相关的结果", Foreground = whiteBrush, TextWrapping = TextWrapping.WrapWithOverflow });
+                        }
                     });
                 });
             }
@@ -293,7 +303,10 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
         {
             TreeViewItem treeViewItem = sender as TreeViewItem;
             RecentTreeItem recentTreeItem = treeViewItem.Header as RecentTreeItem;
-            if (recentTreeItem.MouseEnterPinZone) return;
+            if (recentTreeItem.MouseEnterPinZone)
+            {
+                return;
+            }
             FileInfo fileInfo = new(treeViewItem.Uid);
             if (File.Exists(treeViewItem.Uid) && fileInfo.Length > 0)
             {
@@ -338,7 +351,9 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                 TreeViewItem timeMarkerItem = treeViewItem.Parent as TreeViewItem;
                 timeMarkerItem.Items.Remove(treeViewItem);
                 if (timeMarkerItem.Items.Count == 0)
+                {
                     timeMarkerItem.Visibility = Visibility.Collapsed;
+                }
             }
         }
 
@@ -350,7 +365,9 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
         public void TreeView_MouseLeave(object sender, MouseEventArgs e)
         {
             if ((sender as TreeView).SelectedItem is VectorTreeViewItem richTreeViewItems)
+            {
                 richTreeViewItems.IsSelected = false;
+            }
         }
 
         /// <summary>
@@ -378,7 +395,9 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                     {
                         VectorTreeViewItem currentItem = RecentContentDateItemList[i].Items[j] as VectorTreeViewItem;
                         if (currentItem.Uid != currentItem.Tag.ToString())
+                        {
                             File.Move(currentItem.Tag.ToString(), currentItem.Uid);
+                        }
                     }
                 }
             });
@@ -410,7 +429,9 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                 {
                     string externsion = Path.GetExtension(fileName);
                     if ((!File.Exists(fileName) || !ContentReader.ReadableFileExtensionList.Contains(externsion)) && !Directory.Exists(fileName))
+                    {
                         continue;
+                    }
                     List<TreeViewItem> result = ContentReader.ReadTheContentOfTheSpecifiedPath(fileName,editContext);
                     foreach (var item in result)
                         editContext.DatapackTreeViewItems.Add(item);
@@ -433,7 +454,9 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
             };
 
             if (fileBrowser.ShowDialog() == true)
+            {
                 await LoadLocalFileLoop(fileBrowser.FileNames);
+            }
         }
 
         [RelayCommand]
@@ -482,7 +505,9 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                 foreach (var item in result)
                 {
                     if(File.Exists(item.Uid))
-                    item.MouseDoubleClick += editContext.DoubleClickAnalysisAndOpenAsync;
+                    {
+                        item.MouseDoubleClick += editContext.DoubleClickAnalysisAndOpenAsync;
+                    }
                     editContext.DatapackTreeViewItems.Add(item);
                 }
                 dataPack.Width = 1024;

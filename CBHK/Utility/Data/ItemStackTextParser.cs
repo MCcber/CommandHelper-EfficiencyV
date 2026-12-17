@@ -26,6 +26,7 @@ namespace CBHK.Utility.Data
     /// </summary>
     public static class ItemStackTextParser
     {
+        #region Field
         private static readonly string[] CountKeys = ["Count", "count"];
         private const string IdKey = "id";
         private const string OldIdKey = "oldID";
@@ -47,12 +48,17 @@ namespace CBHK.Utility.Data
         /// 只在去掉物品数据花括号后的文本上匹配。
         /// </summary>
         private static readonly Regex TrailingCount = new(@"\s(\d+)(?:\s+\d+)?\s*$", RegexOptions.Compiled);
+        #endregion
 
+        #region 方法
         /// <summary>解析一段 give／summon 文本。失败不抛，也不产生半成品。</summary>
         public static bool TryParse(string commandText, out ItemStack item)
         {
             item = null;
-            if (string.IsNullOrWhiteSpace(commandText)) return false;
+            if (string.IsNullOrWhiteSpace(commandText))
+            {
+                return false;
+            }
 
             string text = commandText.Trim();
             string itemId = "";
@@ -70,15 +76,24 @@ namespace CBHK.Utility.Data
                     int idEnd = give.Groups[1].Index + give.Groups[1].Length;
                     if (idEnd < text.Length && text[idEnd] == '[')
                     {
-                        if (!TryBracketed(text, idEnd, out string componentText, out int componentEnd)) return false;
-                        if (!TryParseComponents(componentText, bracketEntries)) return false;
+                        if (!TryBracketed(text, idEnd, out string componentText, out int componentEnd))
+                        {
+                            return false;
+                        }
+                        if (!TryParseComponents(componentText, bracketEntries))
+                        {
+                            return false;
+                        }
                         text = text[..idEnd] + " " + text[componentEnd..];
                     }
                 }
             }
 
             // 花括号不闭合的文本一律不认：宁可这次不换装备，也别把半条命令当成物品数据存下来。
-            if (!TryBraced(text, out string nbt, out int bracedStart, out int bracedEnd)) return false;
+            if (!TryBraced(text, out string nbt, out int bracedStart, out int bracedEnd))
+            {
+                return false;
+            }
 
             // 数量与数据值在旧版 give 里写在花括号前面，在现代 give 里写在花括号后面，
             // 所以先去掉物品数据那一段，再从剩下的文本尾部读数字。
@@ -90,7 +105,10 @@ namespace CBHK.Utility.Data
                 if (give.Success)
                 {
                     Match trailing = TrailingCount.Match(outside);
-                    if (trailing.Success && int.TryParse(trailing.Groups[1].Value, out int digits)) count = digits;
+                    if (trailing.Success && int.TryParse(trailing.Groups[1].Value, out int digits))
+                    {
+                        count = digits;
+                    }
                 }
             }
 
@@ -99,7 +117,10 @@ namespace CBHK.Utility.Data
                 List<SnbtEntry> source = [.. bracketEntries];
                 if (nbt.Length > 0)
                 {
-                    if (!SnbtEditor.TryParseObject(nbt, out ImmutableArray<SnbtEntry> objectEntries)) return false;
+                    if (!SnbtEditor.TryParseObject(nbt, out ImmutableArray<SnbtEntry> objectEntries))
+                    {
+                        return false;
+                    }
                     source.AddRange(objectEntries);
                 }
 
@@ -142,7 +163,10 @@ namespace CBHK.Utility.Data
                 return !string.IsNullOrEmpty(itemId);
             }
 
-            if (string.IsNullOrEmpty(itemId)) return false;
+            if (string.IsNullOrEmpty(itemId))
+            {
+                return false;
+            }
 
             item = new ItemStack(itemId, count < 1 ? 1 : count, "");
             return true;
@@ -170,7 +194,10 @@ namespace CBHK.Utility.Data
                         index++;
                         continue;
                     }
-                    if (symbol == quote) quote = '\0';
+                    if (symbol == quote)
+                    {
+                        quote = '\0';
+                    }
                     continue;
                 }
 
@@ -204,7 +231,10 @@ namespace CBHK.Utility.Data
         /// </summary>
         private static bool TryParseComponents(string text, List<SnbtEntry> entries)
         {
-            if (string.IsNullOrWhiteSpace(text)) return true;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return true;
+            }
 
             int start = 0;
             int braceDepth = 0;
@@ -222,7 +252,10 @@ namespace CBHK.Utility.Data
                         index++;
                         continue;
                     }
-                    if (symbol == quote) quote = '\0';
+                    if (symbol == quote)
+                    {
+                        quote = '\0';
+                    }
                     continue;
                 }
 
@@ -237,17 +270,26 @@ namespace CBHK.Utility.Data
                         break;
                     case '}':
                         braceDepth--;
-                        if (braceDepth < 0) return false;
+                        if (braceDepth < 0)
+                        {
+                            return false;
+                        }
                         break;
                     case '[':
                         bracketDepth++;
                         break;
                     case ']':
                         bracketDepth--;
-                        if (bracketDepth < 0) return false;
+                        if (bracketDepth < 0)
+                        {
+                            return false;
+                        }
                         break;
                     case ',' when braceDepth == 0 && bracketDepth == 0:
-                        if (!TryParseComponent(text[start..index], entries)) return false;
+                        if (!TryParseComponent(text[start..index], entries))
+                        {
+                            return false;
+                        }
                         start = index + 1;
                         break;
                 }
@@ -259,14 +301,23 @@ namespace CBHK.Utility.Data
         private static bool TryParseComponent(string part, List<SnbtEntry> entries)
         {
             string trimmed = part.Trim();
-            if (trimmed.Length == 0) return false;
+            if (trimmed.Length == 0)
+            {
+                return false;
+            }
 
             int equals = IndexOfTopLevelEquals(trimmed);
-            if (equals <= 0 || equals == trimmed.Length - 1) return false;
+            if (equals <= 0 || equals == trimmed.Length - 1)
+            {
+                return false;
+            }
 
             string key = SnbtEditor.Unquote(trimmed[..equals].Trim());
             string value = trimmed[(equals + 1)..].Trim();
-            if (key.Length == 0 || value.Length == 0) return false;
+            if (key.Length == 0 || value.Length == 0)
+            {
+                return false;
+            }
 
             key = MinecraftId.WithNamespace(key);
             entries.Add(new SnbtEntry(key, value));
@@ -289,7 +340,10 @@ namespace CBHK.Utility.Data
                         index++;
                         continue;
                     }
-                    if (symbol == quote) quote = '\0';
+                    if (symbol == quote)
+                    {
+                        quote = '\0';
+                    }
                     continue;
                 }
 
@@ -324,7 +378,10 @@ namespace CBHK.Utility.Data
             bracedStart = -1;
             bracedEnd = -1;
             int start = text.IndexOf('{');
-            if (start < 0) return true;
+            if (start < 0)
+            {
+                return true;
+            }
 
             int depth = 0;
             char quote = '\0';
@@ -339,7 +396,10 @@ namespace CBHK.Utility.Data
                         index++;
                         continue;
                     }
-                    if (symbol == quote) quote = '\0';
+                    if (symbol == quote)
+                    {
+                        quote = '\0';
+                    }
                     continue;
                 }
 
@@ -373,7 +433,10 @@ namespace CBHK.Utility.Data
         {
             foreach (SnbtEntry entry in entries)
             {
-                if (entry.Key != key) continue;
+                if (entry.Key != key)
+                {
+                    continue;
+                }
 
                 return SnbtEditor.TryParseObject(entry.ValueText, out ImmutableArray<SnbtEntry> inner)
                     ? inner
@@ -385,10 +448,14 @@ namespace CBHK.Utility.Data
         /// <summary>取数量：<c>1b</c>／<c>2</c>／<c>3L</c> 都认，认不出按 1 件。</summary>
         private static int ParseCount(string valueText)
         {
-            if (string.IsNullOrEmpty(valueText)) return 1;
+            if (string.IsNullOrEmpty(valueText))
+            {
+                return 1;
+            }
 
             string digits = valueText.Trim().TrimEnd('b', 'B', 's', 'S', 'l', 'L');
             return int.TryParse(digits, out int count) ? count : 1;
         }
+        #endregion
     }
 }

@@ -26,7 +26,10 @@ namespace CBHK.Utility.Data
         /// </summary>
         public static BitmapSource Tint(BitmapSource source, Color color)
         {
-            if (source is null) return null;
+            if (source is null)
+            {
+                return null;
+            }
             BitmapSource input = source.Format == PixelFormats.Bgra32
                 ? source
                 : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
@@ -57,7 +60,10 @@ namespace CBHK.Utility.Data
         /// </summary>
         public static BitmapSource NormalizeAlpha(BitmapSource source)
         {
-            if (source is null) return null;
+            if (source is null)
+            {
+                return null;
+            }
             BitmapSource input = source.Format == PixelFormats.Bgra32
                 ? source
                 : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
@@ -72,11 +78,17 @@ namespace CBHK.Utility.Data
             for (int offset = 3; offset < pixels.Length; offset += 4)
             {
                 byte alpha = pixels[offset];
-                if (alpha == 0 || alpha == 255) continue;
+                if (alpha == 0 || alpha == 255)
+                {
+                    continue;
+                }
                 pixels[offset] = 255;
                 changed = true;
             }
-            if (!changed) return source;
+            if (!changed)
+            {
+                return source;
+            }
 
             BitmapSource result = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, stride);
             result.Freeze();
@@ -89,7 +101,10 @@ namespace CBHK.Utility.Data
             pixels = null;
             width = 0;
             height = 0;
-            if (data is null || data.Length < 18) return false;
+            if (data is null || data.Length < 18)
+            {
+                return false;
+            }
 
             int colorMapType = data[1];
             int imageType = data[2];
@@ -98,8 +113,14 @@ namespace CBHK.Utility.Data
             height = data[14] | (data[15] << 8);
             bool topDown = (data[17] & 0x20) != 0;
 
-            if (colorMapType != 0 || (imageType != 2 && imageType != 10)) return false;
-            if (bytesPerPixel is not (3 or 4) || width <= 0 || height <= 0) return false;
+            if (colorMapType != 0 || (imageType != 2 && imageType != 10))
+            {
+                return false;
+            }
+            if (bytesPerPixel is not (3 or 4) || width <= 0 || height <= 0)
+            {
+                return false;
+            }
 
             int offset = 18 + data[0];
             int pixelCount = width * height;
@@ -107,7 +128,10 @@ namespace CBHK.Utility.Data
 
             if (imageType == 2)
             {
-                if (data.Length < offset + source.Length) return false;
+                if (data.Length < offset + source.Length)
+                {
+                    return false;
+                }
                 Array.Copy(data, offset, source, 0, source.Length);
             }
             else
@@ -115,15 +139,24 @@ namespace CBHK.Utility.Data
                 int written = 0;
                 while (written < pixelCount)
                 {
-                    if (offset >= data.Length) return false;
+                    if (offset >= data.Length)
+                    {
+                        return false;
+                    }
 
                     int packet = data[offset++];
                     int count = (packet & 0x7F) + 1;
-                    if (written + count > pixelCount) return false;
+                    if (written + count > pixelCount)
+                    {
+                        return false;
+                    }
 
                     if ((packet & 0x80) != 0)
                     {
-                        if (offset + bytesPerPixel > data.Length) return false;
+                        if (offset + bytesPerPixel > data.Length)
+                        {
+                            return false;
+                        }
                         for (int index = 0; index < count; index++)
                         {
                             Array.Copy(data, offset, source, written * bytesPerPixel, bytesPerPixel);
@@ -134,7 +167,10 @@ namespace CBHK.Utility.Data
                     else
                     {
                         int bytes = count * bytesPerPixel;
-                        if (offset + bytes > data.Length) return false;
+                        if (offset + bytes > data.Length)
+                        {
+                            return false;
+                        }
                         Array.Copy(data, offset, source, written * bytesPerPixel, bytes);
                         offset += bytes;
                         written += count;

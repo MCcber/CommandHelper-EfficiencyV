@@ -56,9 +56,13 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
             {
                 SetProperty(ref solutionName, value);
                 if (solutionName.Trim() == "")
+                {
                     SolutionNameIsNull = Visibility.Visible;
+                }
                 else
+                {
                     SolutionNameIsNull = Visibility.Hidden;
+                }
             }
         }
         #endregion
@@ -192,7 +196,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
 
             #region 复制解决方案到指定目录,并转移数据包，新建编辑页数据包节点
             if (File.Exists(SolutionTemplatePath))
+            {
                 File.Copy(SolutionTemplatePath,SelectedSolutionPath.Text + "\\" + SolutionName + ".sln",true);
+            }
 
             string solutionContent = File.ReadAllText(SolutionTemplatePath);
             DatapackView datapack = Window.GetWindow(ele) as DatapackView;
@@ -232,7 +238,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                             string solutionPath = item.ToString();
                             string DatapackName = solutionPath[(solutionPath.LastIndexOf('\\') + 1)..];
                             if (DatapackName.Trim().Length == 0)
+                            {
                                 DatapackName = "DatapackView";
+                            }
                             //把数据包转移到生成目录
                             CopyFolder(solutionPath, SelectedSolutionPath + "\\" + SolutionName);
                             #region 为编辑页添加数据包节点

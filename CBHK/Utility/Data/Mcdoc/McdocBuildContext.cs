@@ -9,6 +9,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public sealed class McdocBuildContext
     {
+        #region Field
         public McdocRuntime Runtime;
         public McdocNodeFactory Factory;
         public McdocPresenterRegistry Registry = McdocPresenterRegistry.Default;
@@ -21,6 +22,7 @@ namespace CBHK.Utility.Data.Mcdoc
         internal McdocNodeBudget Budget;
         public McdocSimplifyContext SimplifyContext;
         public McdocCollectionEditor Editor = McdocCollectionEditor.Default;
+        #endregion
 
         /// <summary>
         /// 建一个子节点。<paramref name="deferChildren"/> = "这个子级是缺省成员，别在饿建期把它的子结构建出来"：
@@ -32,7 +34,9 @@ namespace CBHK.Utility.Data.Mcdoc
             => Factory.CreateNode(name, declaredType, json, Runtime, Self, keyNode, depth, Narrow,
                 OnValueChanged, jsonPath, Visiting, OnStructureChanged, Budget, deferChildren, unknownField);
 
+        #region Field
         public Action<McdocTreeNode> OnValueChanged;
         public Action<McdocTreeNode> OnStructureChanged;
+        #endregion
     }
 }

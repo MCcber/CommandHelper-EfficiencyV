@@ -26,6 +26,7 @@ namespace CBHK.ViewModel.Component.Spawner.Control
     /// </summary>
     public partial class ReferenceEntityViewModel : ObservableObject
     {
+        #region Field
         private const string DefaultTag = "{id:\"minecraft:pig\"}";
 
         private readonly MessagePopup messagePopup = new();
@@ -37,12 +38,14 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         /// <summary>图标（视图里 Border.Background 直接绑它）。</summary>
         [ObservableProperty]
         private Brush icon;
+        #endregion
 
         /// <summary>图标路径来源，由持有它的页面注入。</summary>
         public Resource Resource { get; set; }
 
         public ReferenceEntityViewModel() => ApplyTag(DefaultTag, reportFailure: false);
 
+        #region 方法
         [RelayCommand]
         private void SetEmpty()
         {
@@ -64,7 +67,10 @@ namespace CBHK.ViewModel.Component.Spawner.Control
                 RestoreDirectory = true,
                 Title = "请选择一个实体文件",
             };
-            if (dialog.ShowDialog() != true) return;
+            if (dialog.ShowDialog() != true)
+            {
+                return;
+            }
             ImportText(ExternalCommandParser.Read(dialog.FileName, true), "导入失败！文件内容与实体无关或内容有误");
         }
 
@@ -86,7 +92,10 @@ namespace CBHK.ViewModel.Component.Spawner.Control
             var id = EntityIdOf(Tag);
             if (id.Length == 0)
             {
-                if (reportFailure) Report(failureMessage ?? "导入失败！内容里没有实体 id");
+                if (reportFailure)
+                {
+                    Report(failureMessage ?? "导入失败！内容里没有实体 id");
+                }
                 return;
             }
             Icon = IconFor(id);
@@ -95,7 +104,10 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         /// <summary>实体 id：id → itemView.id（刷怪蛋写法），去掉命名空间、引号与 _spawn_egg 后缀。</summary>
         private static string EntityIdOf(string nbt)
         {
-            if (string.IsNullOrWhiteSpace(nbt)) return "";
+            if (string.IsNullOrWhiteSpace(nbt))
+            {
+                return "";
+            }
             try
             {
                 var json = JObject.Parse(nbt);
@@ -132,7 +144,10 @@ namespace CBHK.ViewModel.Component.Spawner.Control
                 foreach (var name in new[] { entityId + ".png", entityId + "_spawn_egg.png" })
                 {
                     var brush = LoadBrush(Path.Combine(root, name));
-                    if (brush is not null) return brush;
+                    if (brush is not null)
+                    {
+                        return brush;
+                    }
                 }
             }
             return null;
@@ -143,7 +158,10 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         {
             try
             {
-                if (!File.Exists(path)) return null;
+                if (!File.Exists(path))
+                {
+                    return null;
+                }
                 var bitmap = new BitmapImage();
                 bitmap.BeginInit();
                 bitmap.CacheOption = BitmapCacheOption.OnLoad;
@@ -176,5 +194,6 @@ namespace CBHK.ViewModel.Component.Spawner.Control
                 // 没有挂到窗口上的 MessagePopup 本身会抛：提示失败不该把导入/生成流程一起带崩
             }
         }
+        #endregion
     }
 }

@@ -15,6 +15,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// （例如 `dispatch[axolotl][[type]]` 里 type 该从哪一层取）。生产路径不设它就没有开销。
         /// </summary>
         public static Action<string> IndexTrace;
+        #region 方法
         /// <summary>
         /// 把 mcdoc 类型在当前运行期节点上求值成"它现在该长什么样"。
         /// 对应 spyglass 的 simplify()：深求值 reference/dispatcher/indexed，
@@ -22,7 +23,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static McdocSimplifyResult Simplify(McdocType typeDef, McdocSimplifyContext context)
         {
-            if (typeDef == null) return new McdocSimplifyResult(McdocType.Any());
+            if (typeDef == null)
+            {
+                return new McdocSimplifyResult(McdocType.Any());
+            }
             var result = typeDef.Kind switch
             {
                 McdocTypeKind.Reference => SimplifyReference(typeDef, context),
@@ -45,10 +49,16 @@ namespace CBHK.Utility.Data.Mcdoc
         private static McdocSimplifyResult Wrap(McdocSimplifyResult result, McdocType source, McdocSimplifyContext context)
         {
             var typeDef = result.TypeDef;
-            if (typeDef?.Attributes == null || typeDef.Attributes.Count == 0) return result;
+            if (typeDef?.Attributes == null || typeDef.Attributes.Count == 0)
+            {
+                return result;
+            }
             context.Runtime.Attributes.Handle(source?.Attributes, context.Runtime, (handler, config) =>
             {
-                if (handler.MapType != null) typeDef = handler.MapType(config, typeDef);
+                if (handler.MapType != null)
+                {
+                    typeDef = handler.MapType(config, typeDef);
+                }
             });
             typeDef = ResolveIdMembers(typeDef, source, context);
             return new McdocSimplifyResult(typeDef, result.DynamicData);
@@ -60,12 +70,21 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static McdocType ResolveIdMembers(McdocType typeDef, McdocType source, McdocSimplifyContext context)
         {
-            if (typeDef is null || context.Runtime?.IdSpaces is null) return typeDef;
+            if (typeDef is null || context.Runtime?.IdSpaces is null)
+            {
+                return typeDef;
+            }
             var spec = McdocIdSpec.FromAttributes(typeDef.Attributes) ?? McdocIdSpec.FromAttributes(source?.Attributes);
-            if (spec is null || string.IsNullOrEmpty(spec.Registry)) return typeDef;
+            if (spec is null || string.IsNullOrEmpty(spec.Registry))
+            {
+                return typeDef;
+            }
 
             var resolved = context.Runtime.IdSpaces.Resolve(spec, context.Runtime);
-            if (resolved.Members is not { Count: > 0 }) return typeDef;
+            if (resolved.Members is not { Count: > 0 })
+            {
+                return typeDef;
+            }
 
             var clone = typeDef.Clone();
             clone.IdMembers = resolved.Members;
@@ -97,7 +116,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 var lastSegment = LastSegment(typeDef.Path);
                 foreach (var pair in context.TypeMapping)
                 {
-                    if (pair.Value is null) continue;
+                    if (pair.Value is null)
+                    {
+                        continue;
+                    }
                     if (string.Equals(pair.Key, lastSegment, StringComparison.Ordinal)
                         || string.Equals(LastSegment(pair.Key), lastSegment, StringComparison.Ordinal))
                     {
@@ -144,7 +166,10 @@ namespace CBHK.Utility.Data.Mcdoc
             if (typeDef.Attributes != null && typeDef.Attributes.Count > 0)
             {
                 var merged = new List<McdocAttribute>(typeDef.Attributes);
-                if (result.TypeDef.Attributes != null) merged.AddRange(result.TypeDef.Attributes);
+                if (result.TypeDef.Attributes != null)
+                {
+                    merged.AddRange(result.TypeDef.Attributes);
+                }
                 var clone = result.TypeDef.Clone();
                 clone.Attributes = merged;
                 result = new McdocSimplifyResult(clone, result.DynamicData);
@@ -159,8 +184,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static bool HasSpreadField(McdocType type, int depth = 0)
         {
-            if (type is null || depth > 8) return false;
-            if (type.Kind == McdocTypeKind.Struct && (type.Fields ?? []).Any(field => field?.IsSpread == true)) return true;
+            if (type is null || depth > 8)
+            {
+                return false;
+            }
+            if (type.Kind == McdocTypeKind.Struct && (type.Fields ?? []).Any(field => field?.IsSpread == true))
+            {
+                return true;
+            }
             return HasSpreadField(type.Item, depth + 1);
         }
 
@@ -217,16 +248,31 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static bool IsNormalForm(McdocType type, bool deep = false)
         {
-            if (type is null) return false;
-            if (type.IsDirective) return false;
-            if (!deep) return true;
-            if (type.Kind != McdocTypeKind.Union) return true;
+            if (type is null)
+            {
+                return false;
+            }
+            if (type.IsDirective)
+            {
+                return false;
+            }
+            if (!deep)
+            {
+                return true;
+            }
+            if (type.Kind != McdocTypeKind.Union)
+            {
+                return true;
+            }
             return (type.Members ?? []).All(member => IsNormalForm(member, true));
         }
 
         private static string LastSegment(string path)
         {
-            if (string.IsNullOrEmpty(path)) return "";
+            if (string.IsNullOrEmpty(path))
+            {
+                return "";
+            }
             var index = path.LastIndexOf("::", StringComparison.Ordinal);
             return index < 0 ? path : path.Substring(index + 2);
         }
@@ -250,7 +296,10 @@ namespace CBHK.Utility.Data.Mcdoc
         private static McdocSimplifyResult ApplyIndices(McdocType typeDef, IReadOnlyList<McdocIndex> indices,
             McdocSimplifyContext context)
         {
-            if (typeDef is null) return new McdocSimplifyResult(McdocType.Any());
+            if (typeDef is null)
+            {
+                return new McdocSimplifyResult(McdocType.Any());
+            }
             switch (typeDef.Kind)
             {
                 case McdocTypeKind.Struct:
@@ -261,7 +310,10 @@ namespace CBHK.Utility.Data.Mcdoc
                         var key = field.Name ?? (field.Key is { Kind: McdocTypeKind.Literal }
                             ? field.Key.LiteralText()
                             : null);
-                        if (key != null) symbolMap[key] = field.Type;
+                        if (key != null)
+                        {
+                            symbolMap[key] = field.Type;
+                        }
                     }
                     return ResolveIndices(indices, symbolMap, context);
                 }
@@ -273,14 +325,20 @@ namespace CBHK.Utility.Data.Mcdoc
                     var skipped = 0;
                     foreach (var member in typeDef.Members ?? [])
                     {
-                        if (member is null) continue;
+                        if (member is null)
+                        {
+                            continue;
+                        }
                         if (results.Count >= 64)
                         {
                             Diagnose(context, "联合超过 64 个可索引成员，已退 any");
                             return new McdocSimplifyResult(McdocType.Any(), true);
                         }
                         var memberResult = ApplyIndices(member, indices, context);
-                        if (memberResult.DynamicData) dynamicData = true;
+                        if (memberResult.DynamicData)
+                        {
+                            dynamicData = true;
+                        }
                         var memberType = memberResult.TypeDef;
                         if (memberType is null || (memberType.Kind == McdocTypeKind.Union && (memberType.Members?.Count ?? 0) == 0))
                         {
@@ -298,7 +356,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     }
                     if (results.Count == 0)
                     {
-                        if (skipped > 0) Diagnose(context, "按索引取联合成员时没有可索引的成员（已退 any）");
+                        if (skipped > 0)
+                        {
+                            Diagnose(context, "按索引取联合成员时没有可索引的成员（已退 any）");
+                        }
                         return new McdocSimplifyResult(McdocType.Any(), dynamicData);
                     }
                     return new McdocSimplifyResult(
@@ -307,8 +368,14 @@ namespace CBHK.Utility.Data.Mcdoc
 
                     void AddUnique(McdocType candidate)
                     {
-                        if (candidate is null) return;
-                        if (results.Any(existing => McdocHelpers.QuickEqualTypes(existing, candidate))) return;
+                        if (candidate is null)
+                        {
+                            return;
+                        }
+                        if (results.Any(existing => McdocHelpers.QuickEqualTypes(existing, candidate)))
+                        {
+                            return;
+                        }
                         results.Add(candidate);
                     }
                 }
@@ -332,12 +399,27 @@ namespace CBHK.Utility.Data.Mcdoc
                     var dynamicData = false;
                     foreach (var item in items)
                     {
-                        if (item is null) continue;
+                        if (item is null)
+                        {
+                            continue;
+                        }
                         var simplified = Simplify(item, context);
-                        if (simplified.DynamicData) dynamicData = true;
-                        if (simplified.TypeDef is null) continue;
-                        if (simplified.TypeDef.Kind == McdocTypeKind.Union) union.AddRange(simplified.TypeDef.Members ?? []);
-                        else union.Add(simplified.TypeDef);
+                        if (simplified.DynamicData)
+                        {
+                            dynamicData = true;
+                        }
+                        if (simplified.TypeDef is null)
+                        {
+                            continue;
+                        }
+                        if (simplified.TypeDef.Kind == McdocTypeKind.Union)
+                        {
+                            union.AddRange(simplified.TypeDef.Members ?? []);
+                        }
+                        else
+                        {
+                            union.Add(simplified.TypeDef);
+                        }
                     }
                     return new McdocSimplifyResult(
                         union.Count switch
@@ -369,12 +451,27 @@ namespace CBHK.Utility.Data.Mcdoc
 
             void PushValue(string key, McdocType typeDef)
             {
-                if (typeDef == null) return;
-                if (!context.Runtime.Attributes.ShouldKeep(typeDef.Attributes, context.Runtime)) return;
+                if (typeDef == null)
+                {
+                    return;
+                }
+                if (!context.Runtime.Attributes.ShouldKeep(typeDef.Attributes, context.Runtime))
+                {
+                    return;
+                }
                 var simplified = Simplify(typeDef, context);
-                if (simplified.DynamicData) dynamicData = true;
-                if (simplified.TypeDef.Kind == McdocTypeKind.Union) values.AddRange(simplified.TypeDef.Members ?? []);
-                else values.Add(simplified.TypeDef);
+                if (simplified.DynamicData)
+                {
+                    dynamicData = true;
+                }
+                if (simplified.TypeDef.Kind == McdocTypeKind.Union)
+                {
+                    values.AddRange(simplified.TypeDef.Members ?? []);
+                }
+                else
+                {
+                    values.Add(simplified.TypeDef);
+                }
             }
 
             McdocType unknownTypeDef = null;
@@ -389,7 +486,7 @@ namespace CBHK.Utility.Data.Mcdoc
                 return unknownTypeDef;
             }
 
-            foreach (var index in parallelIndices ?? Array.Empty<McdocIndex>())
+            foreach (var index in parallelIndices ?? [])
             {
                 var lookup = new List<string>();
                 var bailedOut = false;
@@ -454,13 +551,19 @@ namespace CBHK.Utility.Data.Mcdoc
                                     var inferred = node.value.Node?.InferredType ?? McdocType.Any();
                                     var simplified = Simplify(inferred, childContext).TypeDef;
                                     var accessor = context.Runtime.Accessor;
-                                    if (accessor == null) continue;
+                                    if (accessor == null)
+                                    {
+                                        continue;
+                                    }
                                     foreach (var pair in accessor.GetChildren(node.value.Node?.OriginalNode, simplified))
                                     {
                                         var keyType = pair?.Key?.InferredType;
                                         if (keyType == null || keyType.Kind != McdocTypeKind.Literal
                                             || keyType.LiteralKind != McdocLiteralKind.String
-                                            || !Equals(keyType.Value, entry)) continue;
+                                            || !Equals(keyType.Value, entry))
+                                        {
+                                            continue;
+                                        }
                                         foreach (var value in pair.PossibleValues ?? [])
                                             next.Add((McdocValueNode.Of(value, node.value, pair.Key), null));
                                     }
@@ -516,7 +619,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     }
                 }
 
-                if (lookup.Count == 0) lookup.Add("%none");
+                if (lookup.Count == 0)
+                {
+                    lookup.Add("%none");
+                }
                 IndexTrace?.Invoke("[" + (context.Tag ?? "?") + "] lookup=[" + string.Join(",", lookup) + "] hit=["
                     + string.Join(",", lookup.Select(value => value + ":" + symbolMap.ContainsKey(value))) + "]");
 
@@ -557,14 +663,20 @@ namespace CBHK.Utility.Data.Mcdoc
                 // 但"一个成员都没命中"必须可见：键可能在当前版本已被移除。
                 Diagnose(context, "索引没有命中任何成员（键在当前版本可能已被移除）");
             }
-            if (values.Count == 1) return new McdocSimplifyResult(values[0], dynamicData);
+            if (values.Count == 1)
+            {
+                return new McdocSimplifyResult(values[0], dynamicData);
+            }
             return new McdocSimplifyResult(new McdocType { Kind = McdocTypeKind.Union, Members = values }, dynamicData);
         }
 
         /// <summary>追踪用：把运行节点的原始 JSON 描述成"种类:内容"，null 就是 null。</summary>
         private static string DescribeRuntimeOriginal(object original)
         {
-            if (original is not McdocJsonValue value) return original is null ? "<null>" : original.GetType().Name;
+            if (original is not McdocJsonValue value)
+            {
+                return original is null ? "<null>" : original.GetType().Name;
+            }
             return value.Kind switch
             {
                 McdocJsonKind.Object => "object(" + (value.Properties?.Count ?? 0) + " keys)",
@@ -596,13 +708,19 @@ namespace CBHK.Utility.Data.Mcdoc
             // 但成员被 Mapped/Concrete 包一层就丢了 —— 现场是 data.type 已落盘、同层 spread 仍解成 %none。
             var memberContext = context.Clone();
             memberContext.IsMember = true;
-            if (validMembers.Count == 1) return Simplify(validMembers[0], memberContext);
+            if (validMembers.Count == 1)
+            {
+                return Simplify(validMembers[0], memberContext);
+            }
 
             var members = new List<McdocType>();
             foreach (var member in validMembers)
             {
                 var simplified = Simplify(member, memberContext);
-                if (simplified.DynamicData) dynamicData = true;
+                if (simplified.DynamicData)
+                {
+                    dynamicData = true;
+                }
                 var simplifiedType = simplified.TypeDef;
                 if (simplifiedType.Kind != McdocTypeKind.Union)
                 {
@@ -624,7 +742,10 @@ namespace CBHK.Utility.Data.Mcdoc
             // 注意：这里不做"按节点收窄"。spyglass 的 simplify 只做属性过滤 + 展平，
             // 收窄发生在 checker 里（渲染层再读 node.typeDef）。本项目在 McdocTreeBuilder 里补那一步，
             // 见 McdocTypeMatcher.Narrow —— 这样才能与 oracle（纯 simplify）逐节点对拍。
-            if (members.Count == 1) return new McdocSimplifyResult(members[0], dynamicData);
+            if (members.Count == 1)
+            {
+                return new McdocSimplifyResult(members[0], dynamicData);
+            }
             return new McdocSimplifyResult(new McdocType { Kind = McdocTypeKind.Union, Members = members }, dynamicData);
         }
 
@@ -637,7 +758,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 context.Runtime.Attributes.Handle(field.Attributes, context.Runtime, (handler, config) =>
                 {
-                    if (handler.MapField != null) field = handler.MapField(config, field);
+                    if (handler.MapField != null)
+                    {
+                        field = handler.MapField(config, field);
+                    }
                 });
 
                 if (keyOrName is string name)
@@ -661,8 +785,14 @@ namespace CBHK.Utility.Data.Mcdoc
 
             foreach (var field in typeDef.Fields ?? [])
             {
-                if (field == null) continue;
-                if (!context.Runtime.Attributes.ShouldKeep(field.Attributes, context.Runtime)) continue;
+                if (field == null)
+                {
+                    continue;
+                }
+                if (!context.Runtime.Attributes.ShouldKeep(field.Attributes, context.Runtime))
+                {
+                    continue;
+                }
 
                 if (!field.IsSpread)
                 {
@@ -695,7 +825,10 @@ namespace CBHK.Utility.Data.Mcdoc
                         keyContext.TypeArgs = [];
                         var keySource = dynamicTuple != null ? dynamicTuple.Items[0] : (field.Key ?? McdocType.Any());
                         var keyResult = Simplify(keySource, keyContext);
-                        if (keyResult.DynamicData) dynamicData = true;
+                        if (keyResult.DynamicData)
+                        {
+                            dynamicData = true;
+                        }
                         structKey = keyResult.TypeDef;
 
                         if (dynamicTuple != null)
@@ -745,7 +878,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     spreadContext.IsMember = true;
                     spreadContext.TypeArgs = [];
                     var spread = Simplify(field.Type, spreadContext);
-                    if (spread.DynamicData) dynamicData = true;
+                    if (spread.DynamicData)
+                    {
+                        dynamicData = true;
+                    }
                     if (spread.TypeDef.Kind == McdocTypeKind.Any)
                     {
                         fields.Add(new McdocStructField { Key = McdocType.Any(), Type = McdocType.Any() });
@@ -761,7 +897,10 @@ namespace CBHK.Utility.Data.Mcdoc
                         var mergedFields = 0;
                         foreach (var member in spread.TypeDef.Members ?? [])
                         {
-                            if (member?.Kind != McdocTypeKind.Struct) continue;
+                            if (member?.Kind != McdocTypeKind.Struct)
+                            {
+                                continue;
+                            }
                             fields.AddRange(member.Fields ?? []);
                             mergedFields++;
                         }
@@ -787,7 +926,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static McdocSimplifyResult SimplifyList(McdocType typeDef, McdocSimplifyContext context)
         {
-            if (context.TypeMapping == null) return new McdocSimplifyResult(typeDef);
+            if (context.TypeMapping == null)
+            {
+                return new McdocSimplifyResult(typeDef);
+            }
             var clone = typeDef.Clone();
             clone.Item = new McdocType
             {
@@ -800,7 +942,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static McdocSimplifyResult SimplifyTuple(McdocType typeDef, McdocSimplifyContext context)
         {
-            if (context.TypeMapping == null) return new McdocSimplifyResult(typeDef);
+            if (context.TypeMapping == null)
+            {
+                return new McdocSimplifyResult(typeDef);
+            }
             var clone = typeDef.Clone();
             clone.Items = (typeDef.Items ?? []).Select(item => (McdocType)new McdocType
             {
@@ -819,7 +964,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var positions = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var value in typeDef.EnumValues ?? [])
             {
-                if (value is null || !context.Runtime.Attributes.ShouldKeep(value.Attributes, context.Runtime)) continue;
+                if (value is null || !context.Runtime.Attributes.ShouldKeep(value.Attributes, context.Runtime))
+                {
+                    continue;
+                }
                 var key = Convert.ToString(value.Value) ?? "";
                 if (positions.TryGetValue(key, out var existing))
                 {
@@ -852,7 +1000,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     continue;
                 }
                 var result = Simplify(argument, context);
-                if (result.DynamicData) dynamicData = true;
+                if (result.DynamicData)
+                {
+                    dynamicData = true;
+                }
                 simplifiedArgs.Add(result.TypeDef);
             }
             var childContext = context.Clone();
@@ -884,29 +1035,53 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static bool ContainsDynamicIndexCore(McdocType type, McdocRuntime runtime, int depth)
         {
-            if (type is null || depth > 8) return false;
+            if (type is null || depth > 8)
+            {
+                return false;
+            }
             foreach (var index in type.Indices ?? [])
             {
-                if (index?.Kind == McdocIndexKind.Dynamic && index.Accessor is { Count: > 0 }) return true;
+                if (index?.Kind == McdocIndexKind.Dynamic && index.Accessor is { Count: > 0 })
+                {
+                    return true;
+                }
             }
-            if (type.Kind == McdocTypeKind.Indexed) return true;
-            if (ContainsDynamicIndex(type.Item, runtime, depth + 1)) return true;
+            if (type.Kind == McdocTypeKind.Indexed)
+            {
+                return true;
+            }
+            if (ContainsDynamicIndex(type.Item, runtime, depth + 1))
+            {
+                return true;
+            }
             foreach (var item in type.Items ?? [])
             {
-                if (ContainsDynamicIndex(item, runtime, depth + 1)) return true;
+                if (ContainsDynamicIndex(item, runtime, depth + 1))
+                {
+                    return true;
+                }
             }
             foreach (var member in type.Members ?? [])
             {
-                if (ContainsDynamicIndex(member, runtime, depth + 1)) return true;
+                if (ContainsDynamicIndex(member, runtime, depth + 1))
+                {
+                    return true;
+                }
             }
             foreach (var pair in type.Mapping ?? [])
             {
-                if (ContainsDynamicIndex(pair.Value, runtime, depth + 1)) return true;
+                if (ContainsDynamicIndex(pair.Value, runtime, depth + 1))
+                {
+                    return true;
+                }
             }
             // spread 字段的索引挂在**字段类型**上（...dispatch[[key]]），字段本身必须一起走
             foreach (var field in type.Fields ?? [])
             {
-                if (ContainsDynamicIndex(field?.Type, runtime, depth + 1)) return true;
+                if (ContainsDynamicIndex(field?.Type, runtime, depth + 1))
+                {
+                    return true;
+                }
             }
             // 关键：动态索引常常写在**被引用的类型定义里**（IntProvider<T> 的成员结构 spread 上），
             // 只看声明本身会漏 —— 于是实参在容器上就被求值，整支烤成 any。
@@ -931,7 +1106,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 {
                     target = null;
                 }
-                if (target is not null && ContainsDynamicIndex(target, runtime, depth + 1)) return true;
+                if (target is not null && ContainsDynamicIndex(target, runtime, depth + 1))
+                {
+                    return true;
+                }
             }
             return false;
         }
@@ -943,14 +1121,23 @@ namespace CBHK.Utility.Data.Mcdoc
         private static McdocType SubstituteReferences(McdocType type,
             IReadOnlyDictionary<string, McdocType> mapping, int depth = 0)
         {
-            if (type is null || mapping is not { Count: > 0 } || depth > 12) return type;
+            if (type is null || mapping is not { Count: > 0 } || depth > 12)
+            {
+                return type;
+            }
             if (type.Kind == McdocTypeKind.Reference)
             {
-                if (mapping.TryGetValue(type.Path ?? "", out var exact) && exact is not null) return exact;
+                if (mapping.TryGetValue(type.Path ?? "", out var exact) && exact is not null)
+                {
+                    return exact;
+                }
                 var segment = LastSegment(type.Path);
                 foreach (var pair in mapping)
                 {
-                    if (pair.Value is null) continue;
+                    if (pair.Value is null)
+                    {
+                        continue;
+                    }
                     if (string.Equals(pair.Key, segment, StringComparison.Ordinal)
                         || string.Equals(LastSegment(pair.Key), segment, StringComparison.Ordinal))
                     {
@@ -961,7 +1148,10 @@ namespace CBHK.Utility.Data.Mcdoc
             }
 
             var clone = type.Clone();
-            if (clone.Item is not null) clone.Item = SubstituteReferences(clone.Item, mapping, depth + 1);
+            if (clone.Item is not null)
+            {
+                clone.Item = SubstituteReferences(clone.Item, mapping, depth + 1);
+            }
             if (clone.Items is { Count: > 0 } items)
             {
                 clone.Items = items.Select(item => SubstituteReferences(item, mapping, depth + 1)).ToList();
@@ -1033,9 +1223,18 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var resolvedEmpty = resolved is null
                 || (resolved.Kind == McdocTypeKind.Union && (resolved.Members?.Count ?? 0) == 0);
-            if (!resolvedEmpty) return resolved;
-            if (declared is null) return resolved;
-            if (declared.Kind == McdocTypeKind.Union && (declared.Members?.Count ?? 0) == 0) return resolved;
+            if (!resolvedEmpty)
+            {
+                return resolved;
+            }
+            if (declared is null)
+            {
+                return resolved;
+            }
+            if (declared.Kind == McdocTypeKind.Union && (declared.Members?.Count ?? 0) == 0)
+            {
+                return resolved;
+            }
             context.Runtime.Report(what + " resolved to an empty union; keeping declared type");
             return declared;
         }
@@ -1057,7 +1256,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     continue;
                 }
                 var result = Simplify(pair.Value, context);
-                if (result.DynamicData) dynamicData = true;
+                if (result.DynamicData)
+                {
+                    dynamicData = true;
+                }
                 mapping[pair.Key] = result.TypeDef;
             }
             var childContext = context.Clone();
@@ -1089,11 +1291,15 @@ namespace CBHK.Utility.Data.Mcdoc
             // 空串不是 "未知"：spyglass 原样拿去查表（runtime/checker/index.js:749-762），
             // 查不到再退到 %unknown；折叠成 %none 会把 dispatch ...[%none] to any 命中，
             // 与 spyglass 的 dispatch ...[%unknown] to struct {} 分道扬镳（particle.type = "" 就是这条）。
-            if (value is null) return "%none";
+            if (value is null)
+            {
+                return "%none";
+            }
             return value.StartsWith("minecraft:", StringComparison.Ordinal) ? value.Substring(10) : value;
         }
 
         private static bool HasAttribute(McdocType type, string name)
             => type?.Attributes != null && type.Attributes.Any(a => a != null && a.Name == name);
+        #endregion
     }
 }

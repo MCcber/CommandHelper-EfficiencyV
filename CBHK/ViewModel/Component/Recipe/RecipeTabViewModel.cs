@@ -63,13 +63,17 @@ namespace CBHK.ViewModel.Component.Recipe
         private void ApplyPendingPanel()
         {
             if (ActiveContent is SearchViewModel searchPanel)
+            {
                 searchPanel.Apply();
+            }
         }
 
         private void ClosePanel(IRecipePanel panel)
         {
             if (!ReferenceEquals(ActiveContent, panel))
+            {
                 return;
+            }
             ActiveContent = Editor;
         }
 

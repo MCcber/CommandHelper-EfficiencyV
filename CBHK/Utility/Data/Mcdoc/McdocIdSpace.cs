@@ -32,6 +32,7 @@ namespace CBHK.Utility.Data.Mcdoc
     {
         private readonly Dictionary<string, McdocIdSpaceResult> cache = new(StringComparer.Ordinal);
 
+        #region 方法
         public McdocIdSpaceResult Resolve(McdocIdSpec spec, McdocRuntime runtime)
         {
             if (spec is null || string.IsNullOrEmpty(spec.Registry) || runtime is null)
@@ -48,7 +49,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 spec.Tags ?? "",
                 string.Join(",", spec.Include ?? []),
                 string.Join(",", spec.Exclude ?? []));
-            if (cache.TryGetValue(key, out var cached)) return cached;
+            if (cache.TryGetValue(key, out var cached))
+            {
+                return cached;
+            }
 
             var result = new McdocIdSpaceResult { Space = spec.Registry };
             var registry = ReadRegistryOptions(spec, runtime);
@@ -80,7 +84,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>dispatcher 的索引成员是否覆盖注册表（去前缀、去命名空间后比较）。</summary>
         private static bool CoversAll(IReadOnlyList<string> registry, IReadOnlyList<string> dispatcher, McdocIdSpec spec)
         {
-            if (registry is not { Count: > 0 } || dispatcher is not { Count: > 0 }) return false;
+            if (registry is not { Count: > 0 } || dispatcher is not { Count: > 0 })
+            {
+                return false;
+            }
             static string StripPrefix(string value, string prefix)
                 => !string.IsNullOrEmpty(prefix) && value.StartsWith(prefix, StringComparison.Ordinal)
                     ? value.Substring(prefix.Length)
@@ -97,7 +104,10 @@ namespace CBHK.Utility.Data.Mcdoc
         private static IReadOnlyList<string> StyleDispatcher(IReadOnlyList<string> dispatcher, IReadOnlyList<string> registry,
             McdocIdSpec spec)
         {
-            if (dispatcher is not { Count: > 0 }) return [];
+            if (dispatcher is not { Count: > 0 })
+            {
+                return [];
+            }
             static string StripPrefix(string value, string prefix)
                 => !string.IsNullOrEmpty(prefix) && value.StartsWith(prefix, StringComparison.Ordinal)
                     ? value.Substring(prefix.Length)
@@ -110,14 +120,20 @@ namespace CBHK.Utility.Data.Mcdoc
                 var value = (spec?.Prefix ?? "") + (prefixed && !member.Contains(':', StringComparison.Ordinal)
                     ? "minecraft:" + member
                     : member);
-                if (!result.Contains(value)) result.Add(value);
+                if (!result.Contains(value))
+                {
+                    result.Add(value);
+                }
             }
             return result;
         }
 
         private static IReadOnlyList<string> ReadRegistryOptions(McdocIdSpec spec, McdocRuntime runtime)
         {
-            if (runtime.RegistryOptions is null) return [];
+            if (runtime.RegistryOptions is null)
+            {
+                return [];
+            }
             try
             {
                 var raw = runtime.RegistryOptions.GetOptions(spec, runtime.GameVersion ?? "1.21");
@@ -132,7 +148,10 @@ namespace CBHK.Utility.Data.Mcdoc
         private static IReadOnlyList<string> ReadDispatcherOptions(McdocIdSpec spec, McdocRuntime runtime)
         {
             var symbols = runtime.Symbols;
-            if (symbols is null) return [];
+            if (symbols is null)
+            {
+                return [];
+            }
             try
             {
                 var members = symbols.GetDispatcherMembers("minecraft:" + spec.Registry, runtime.DocumentUri, runtime.GameVersion)
@@ -143,18 +162,33 @@ namespace CBHK.Utility.Data.Mcdoc
                     members = symbols.GetDispatcherMembers("minecraft:" + stripped, runtime.DocumentUri, runtime.GameVersion)
                         ?? symbols.GetDispatcherMembers(stripped, runtime.DocumentUri, runtime.GameVersion);
                 }
-                if (members is null) return [];
+                if (members is null)
+                {
+                    return [];
+                }
 
                 var result = new List<string>();
                 foreach (var pair in members)
                 {
                     var name = pair.Key;
-                    if (string.IsNullOrEmpty(name) || name.StartsWith("%", StringComparison.Ordinal)) continue;
-                    if (!spec.AcceptsDispatcherMember(name)) continue;
+                    if (string.IsNullOrEmpty(name) || name.StartsWith("%", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+                    if (!spec.AcceptsDispatcherMember(name))
+                    {
+                        continue;
+                    }
                     // 成员也要过版本过滤：#[until="1.21.5"] 的成员在 1.21.8 里已经不存在了，
                     // 放进候选就会让用户选到一个"求解期会被滤掉"的键（spread 解不出、只剩一条诊断）。
-                    if (!runtime.Attributes.ShouldKeep(pair.Value?.Attributes, runtime)) continue;
-                    if (!result.Contains(name)) result.Add(name);
+                    if (!runtime.Attributes.ShouldKeep(pair.Value?.Attributes, runtime))
+                    {
+                        continue;
+                    }
+                    if (!result.Contains(name))
+                    {
+                        result.Add(name);
+                    }
                 }
                 result.Sort(StringComparer.Ordinal);
                 return result;
@@ -164,5 +198,6 @@ namespace CBHK.Utility.Data.Mcdoc
                 return [];
             }
         }
+        #endregion
     }
 }

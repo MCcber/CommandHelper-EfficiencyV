@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using CBHK.Model.Generator.ArmorStand;
+using CBHK.Utility.Data;
 
 namespace CBHK.Model.Preview
 {
@@ -26,6 +27,7 @@ namespace CBHK.Model.Preview
     /// </summary>
     public sealed record ArmorStandPartBinding(ImmutableArray<PartBinding> Parts, ImmutableArray<string> Notes)
     {
+        #region Field
         /// <summary>六个部位，顺序就是 <see cref="ArmorStandPart"/> 的声明顺序，顶替也按它走。</summary>
         private static readonly ArmorStandPart[] PartOrder =
         [
@@ -47,7 +49,9 @@ namespace CBHK.Model.Preview
             (ArmorStandPart.LeftLeg, ["leftleg", "legleft", "lleg"]),
             (ArmorStandPart.RightLeg, ["rightleg", "legright", "rleg"]),
         ];
+        #endregion
 
+        #region Property
         public static ArmorStandPartBinding Empty { get; } = new(ImmutableArray<PartBinding>.Empty, ImmutableArray<string>.Empty);
 
         public PartBinding this[ArmorStandPart part]
@@ -58,7 +62,10 @@ namespace CBHK.Model.Preview
                 {
                     foreach (PartBinding binding in Parts)
                     {
-                        if (binding.Part == part) return binding;
+                        if (binding.Part == part)
+                        {
+                            return binding;
+                        }
                     }
                 }
                 return new PartBinding(part, null, false);
@@ -70,19 +77,30 @@ namespace CBHK.Model.Preview
         {
             get
             {
-                if (Parts.IsDefaultOrEmpty || Parts.Length != PartOrder.Length) return false;
+                if (Parts.IsDefaultOrEmpty || Parts.Length != PartOrder.Length)
+                {
+                    return false;
+                }
 
                 foreach (PartBinding binding in Parts)
                 {
-                    if (!binding.HasBone) return false;
+                    if (!binding.HasBone)
+                    {
+                        return false;
+                    }
                 }
                 return true;
             }
         }
+        #endregion
 
+        #region 方法
         public static ArmorStandPartBinding Bind(GeoMeshSet meshes)
         {
-            if (meshes is null) throw new ArgumentNullException(nameof(meshes));
+            if (meshes is null)
+            {
+                throw new ArgumentNullException(nameof(meshes));
+            }
 
             List<string> notes = [];
             List<GeoBoneMesh> remaining = meshes.Bones.IsDefaultOrEmpty ? [] : [.. meshes.Bones];
@@ -95,10 +113,16 @@ namespace CBHK.Model.Preview
                 foreach (string name in names)
                 {
                     found = FindNormalized(remaining, name);
-                    if (found is not null) break;
+                    if (found is not null)
+                    {
+                        break;
+                    }
                 }
 
-                if (found is null) continue;
+                if (found is null)
+                {
+                    continue;
+                }
 
                 matched[part] = found;
                 exact.Add(part);
@@ -107,7 +131,10 @@ namespace CBHK.Model.Preview
 
             foreach (ArmorStandPart part in PartOrder)
             {
-                if (matched.ContainsKey(part) || remaining.Count == 0) continue;
+                if (matched.ContainsKey(part) || remaining.Count == 0)
+                {
+                    continue;
+                }
 
                 GeoBoneMesh substitute = remaining[0];
                 remaining.RemoveAt(0);
@@ -129,11 +156,20 @@ namespace CBHK.Model.Preview
             foreach (GeoBoneMesh left in remaining)
             {
                 // 没有几何的空骨骼（锚点）画不出也动不了，不值得让用户看到一条提示。
-                if (!left.HasGeometry) continue;
+                if (!left.HasGeometry)
+                {
+                    continue;
+                }
                 // 名字是部位别名的剩骨（如 hat）是给盔甲挂载用的锚点，不画也不摆，同样不提示。
-                if (ArmorPartMap.PartOf(left.Name) is not null) continue;
+                if (ArmorPartMap.PartOf(left.Name) is not null)
+                {
+                    continue;
+                }
                 // 底盘本来就固定不动，不是"没绑上部位"，不用提示。
-                if (Normalize(left.Name) == "baseplate") continue;
+                if (Normalize(left.Name) == "baseplate")
+                {
+                    continue;
+                }
                 notes.Add("骨骼「" + left.Name + "」没有对应部位，摆姿时不会动");
             }
 
@@ -144,7 +180,10 @@ namespace CBHK.Model.Preview
         {
             foreach (GeoBoneMesh bone in bones)
             {
-                if (Normalize(bone.Name) == normalizedName) return bone;
+                if (Normalize(bone.Name) == normalizedName)
+                {
+                    return bone;
+                }
             }
             return null;
         }
@@ -152,13 +191,19 @@ namespace CBHK.Model.Preview
         /// <summary>转小写、去掉下划线/连字符/空格/点号。只此三步，不猜语义。</summary>
         public static string Normalize(string name)
         {
-            if (string.IsNullOrEmpty(name)) return "";
+            if (string.IsNullOrEmpty(name))
+            {
+                return "";
+            }
 
             Span<char> buffer = stackalloc char[name.Length];
             int length = 0;
             foreach (char character in name)
             {
-                if (character is '_' or '-' or ' ' or '.') continue;
+                if (character is '_' or '-' or ' ' or '.')
+                {
+                    continue;
+                }
                 buffer[length++] = char.ToLowerInvariant(character);
             }
             return new string(buffer[..length]);
@@ -177,5 +222,6 @@ namespace CBHK.Model.Preview
                 _ => "右腿",
             };
         }
+        #endregion
     }
 }

@@ -10,12 +10,15 @@ namespace CBHK.Domain
     /// </summary>
     public sealed class RegistryDataService
     {
+        #region Field
         private const string ConfigurationFileName = "Configuration.json";
         private const string ConfigurationFieldName = "Registries";
         private const string DefaultRegistriesRelativePath = "Resource" + "\\" + "Registries";
 
         private readonly Dictionary<string, JObject> versions = [];
+        #endregion
 
+        #region Property
         /// <summary>注册表目录的绝对路径（无论是否存在都会给出，便于报错定位）。</summary>
         public string RegistryDirectoryPath { get; }
 
@@ -27,7 +30,9 @@ namespace CBHK.Domain
 
         /// <summary>是否真的读到了注册表数据。界面用它决定要不要建生成器入口。</summary>
         public bool IsLoaded => Versions.Count > 0;
+        #endregion
 
+        #region 构造函数
         public RegistryDataService() : this(AppDomain.CurrentDomain.BaseDirectory)
         {
         }
@@ -38,7 +43,9 @@ namespace CBHK.Domain
             RegistryDirectoryPath = Path.Combine(baseDirectory, ResolveRelativePath(baseDirectory));
             Load();
         }
+        #endregion
 
+        #region 方法
         private static string ResolveRelativePath(string baseDirectory)
         {
             try
@@ -140,5 +147,6 @@ namespace CBHK.Domain
 
             return [.. ids.Select(id => id?.ToString()).Where(id => !string.IsNullOrWhiteSpace(id))];
         }
+        #endregion
     }
 }

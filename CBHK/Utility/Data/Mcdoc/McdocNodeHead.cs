@@ -15,6 +15,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public sealed class McdocNodeHead
     {
+        #region Property
         public string Label { get; init; } = "";
         public string Documentation { get; init; } = "";
         public McdocRowKind RowKind { get; init; }
@@ -59,6 +60,7 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>行上的诊断（未解析引用 / 求值失败），对应 misode 的 Errors。</summary>
         public IReadOnlyList<string> Diagnostics { get; init; }
+        #endregion
 
         /// <summary>
         /// 复制一份并替换几个能力位：属性是 init-only，presenter 覆写 Head 时不能就地改。

@@ -311,13 +311,18 @@ namespace CBHK.ViewModel.Generator
 
         private void PushMessage(string message, string subMessage, string iconFileName)
         {
+            PushMessage(message, subMessage, new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + iconFileName, UriKind.RelativeOrAbsolute)));
+        }
+
+        private void PushMessage(string message, string subMessage, ImageSource icon)
+        {
             messagePopup.PushMessage(new GeneratorMessage()
             {
                 Message = message,
                 MessageBrush = Brushes.Red,
                 SubMessage = subMessage,
                 SubMessageBrush = Brushes.DarkGray,
-                Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + iconFileName, UriKind.RelativeOrAbsolute))
+                Icon = icon
             });
         }
 
@@ -432,7 +437,7 @@ namespace CBHK.ViewModel.Generator
         {
             if (!TryBuildValues(out JArray values, out string error))
             {
-                PushMessage("生成失败", error, "name_tag.png");
+                PushMessage("生成失败", error, Resource.GetGeneratorIcon("tag"));
                 return;
             }
 
@@ -464,7 +469,7 @@ namespace CBHK.ViewModel.Generator
                 Directory.CreateDirectory(directory);
             }
             File.WriteAllText(saveFileDialog.FileName, result);
-            PushMessage("标签生成成功！", "应放到 " + TargetPath, "firework_rocket.png");
+            PushMessage("标签生成成功！", "应放到 " + TargetPath, Resource.GetGeneratorIcon("tag"));
         }
 
         /// <summary>左击选中成员</summary>

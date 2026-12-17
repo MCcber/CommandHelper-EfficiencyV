@@ -156,8 +156,20 @@ namespace CBHK.Probe
                 "1.20.5 起的名称是双引号 NBT 字符串里的 JSON 数组", namedComponents);
 
             string namedEquipment = ArmorStandCommandWriter.Write(named, ArmorStandOutputProfile.ForVersion("1.21.5"));
-            checks.That(namedEquipment.Contains(ArrayNbt, StringComparison.Ordinal),
-                "1.21.5 起的名称同样走 QuoteNbt 转义", namedEquipment);
+            checks.That(namedEquipment.Contains("CustomName:[{text:\"a\"},{text:\"b\"}]", StringComparison.Ordinal),
+                "1.21.5 起的名称是内联 SNBT 文本组件数组", namedEquipment);
+
+            ArmorStandState styled = ArmorStandState.Empty with
+            {
+                Name = new NameState("{\"text\":\"a\\\"b\",\"color\":\"#FF0000\",\"bold\":true}", false),
+            };
+            string styledEquipment = ArmorStandCommandWriter.Write(styled, ArmorStandOutputProfile.ForVersion("1.21.5"));
+            checks.That(styledEquipment.Contains("CustomName:[{text:\"a\\\"b\",color:\"#FF0000\",bold:1b}]", StringComparison.Ordinal)
+                && !styledEquipment.Contains("CustomName:\"[", StringComparison.Ordinal),
+                "1.21.5 文本组件保留颜色/样式并按 SNBT 转义", styledEquipment);
+            string styledComponents = ArmorStandCommandWriter.Write(styled, ArmorStandOutputProfile.ForVersion("1.20.5"));
+            checks.That(styledComponents.Contains("CustomName:\"[", StringComparison.Ordinal),
+                "1.20.5 的名称仍是 JSON 字符串", styledComponents);
 
             ArmorStandState quoted = ArmorStandState.Empty with
             {
@@ -221,7 +233,10 @@ namespace CBHK.Probe
 
             Newtonsoft.Json.Linq.JObject geometry = document.SelectToken("minecraft:geometry[0]") as Newtonsoft.Json.Linq.JObject;
             checks.That(geometry is not null, "存在 minecraft:geometry[0]");
-            if (geometry is null) return checks.Finish("armor-stand-fixture");
+            if (geometry is null)
+            {
+                return checks.Finish("armor-stand-fixture");
+            }
 
             checks.That((int?)geometry.SelectToken("description.texture_width") == 64
                 && (int?)geometry.SelectToken("description.texture_height") == 64,

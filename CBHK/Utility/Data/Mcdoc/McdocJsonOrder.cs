@@ -16,14 +16,26 @@ namespace CBHK.Utility.Data.Mcdoc
         public static int InsertIndex(IList<KeyValuePair<string, McdocJsonValue>> properties, string key,
             IReadOnlyList<string> declarationOrder = null)
         {
-            if (properties is null) return 0;
+            if (properties is null)
+            {
+                return 0;
+            }
             var rank = RankOf(declarationOrder, key);
-            if (rank < 0) return properties.Count;
+            if (rank < 0)
+            {
+                return properties.Count;
+            }
             for (var index = 0; index < properties.Count; index++)
             {
                 var other = RankOf(declarationOrder, properties[index].Key);
-                if (other < 0) other = int.MaxValue;
-                if (other > rank) return index;
+                if (other < 0)
+                {
+                    other = int.MaxValue;
+                }
+                if (other > rank)
+                {
+                    return index;
+                }
             }
             return properties.Count;
         }
@@ -31,10 +43,16 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>键在声明序里的下标；没有声明序、或键不在声明里返回 -1（= 没有位置，只能追加）。</summary>
         public static int RankOf(IReadOnlyList<string> declarationOrder, string key)
         {
-            if (declarationOrder is null || key is null) return -1;
+            if (declarationOrder is null || key is null)
+            {
+                return -1;
+            }
             for (var index = 0; index < declarationOrder.Count; index++)
             {
-                if (string.Equals(declarationOrder[index], key, StringComparison.Ordinal)) return index;
+                if (string.Equals(declarationOrder[index], key, StringComparison.Ordinal))
+                {
+                    return index;
+                }
             }
             return -1;
         }

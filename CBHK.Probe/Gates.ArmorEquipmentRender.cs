@@ -35,7 +35,10 @@ namespace CBHK.Probe
             bool loaded = ArmorAttachableCatalog.TryLoad(System.IO.Path.Combine(root, "attachables"),
                 out ArmorAttachableCatalog catalog, out string catalogError);
             checks.That(loaded, "读得出盔甲 attachable 目录", catalogError);
-            if (!loaded) return checks.Finish("armor-stand-equipment-render");
+            if (!loaded)
+            {
+                return checks.Finish("armor-stand-equipment-render");
+            }
 
             Console.WriteLine("[信息] attachable 条目=" + catalog.Count + " 跳过=" + catalog.Notes.Length);
             checks.That(catalog.Notes.IsDefaultOrEmpty,
@@ -72,7 +75,10 @@ namespace CBHK.Probe
                 System.IO.File.Exists(geometryPath) ? System.IO.File.ReadAllText(geometryPath) : "",
                 out ImmutableArray<GeoModel> models, out string geometryError);
             checks.That(parsed, "player_armor.json 解析得动（旧式根 + 继承）", geometryError);
-            if (!parsed) return checks.Finish("armor-stand-equipment-render");
+            if (!parsed)
+            {
+                return checks.Finish("armor-stand-equipment-render");
+            }
 
             GeoModel Find(string id) => models.FirstOrDefault(each => each.Identifier == id);
 
@@ -132,7 +138,10 @@ namespace CBHK.Probe
             {
                 foreach (Point uv in bone.Geometry.TextureCoordinates)
                 {
-                    if (uv.X < -0.001 || uv.X > 1.001 || uv.Y < -0.001 || uv.Y > 1.001) uvInRange = false;
+                    if (uv.X < -0.001 || uv.X > 1.001 || uv.Y < -0.001 || uv.Y > 1.001)
+                    {
+                        uvInRange = false;
+                    }
                 }
             }
             checks.That(uvInRange, "UV 全部落在 0–1（图集 64×32 换算正确）");
@@ -140,7 +149,7 @@ namespace CBHK.Probe
             GeoMeshSet chestMeshes = GeoMeshBuilder.Build(chestModel);
             checks.That(chestMeshes.Bones.Length == 3, "胸甲折出躯干与两条手臂", "count=" + chestMeshes.Bones.Length);
 
-            GeoMeshSet inflated = GeoMeshBuilder.Build(chestModel, ArmorEquipmentRenderer.TrimInflate);
+            GeoMeshSet inflated = GeoMeshBuilder.Build(chestModel, ArmorRenderer.TrimInflate);
             checks.That(inflated.Bones[0].Bounds.SizeX > chestMeshes.Bones[0].Bounds.SizeX,
                 "纹饰层比盔甲层大一圈",
                 chestMeshes.Bones[0].Bounds.SizeX.ToString("0.###") + " → " + inflated.Bones[0].Bounds.SizeX.ToString("0.###"));
@@ -169,10 +178,13 @@ namespace CBHK.Probe
             #endregion
 
             #region 渲染器
-            checks.That(ArmorEquipmentRenderer.TryCreate(root, trims, out ArmorEquipmentRenderer renderer,
+            checks.That(ArmorRenderer.TryCreate(root, trims, out ArmorRenderer renderer,
                     out string rendererError),
                 "渲染器建得起来", rendererError);
-            if (renderer is null) return checks.Finish("armor-stand-equipment-render");
+            if (renderer is null)
+            {
+                return checks.Finish("armor-stand-equipment-render");
+            }
 
             checks.That(renderer.AttachableCount == catalog.Count, "渲染器与目录条数一致",
                 renderer.AttachableCount + " / " + catalog.Count);
@@ -264,7 +276,7 @@ namespace CBHK.Probe
                 checks.That(atlas is not null && atlas.PixelWidth == stand.TextureWidth && atlas.PixelHeight == stand.TextureHeight,
                     "架体图集读得出来，尺寸与模型的 texture_width/height 一致",
                     atlas is null ? "缺 " + standTexture : atlas.PixelWidth + "x" + atlas.PixelHeight);
-                Material standMaterial = atlas is null ? null : ArmorEquipmentRenderer.TexturedMaterial(atlas);
+                Material standMaterial = atlas is null ? null : TextureMaterialFactory.Create(atlas);
                 checks.That(standMaterial is DiffuseMaterial { Brush: ImageBrush },
                     "架体材质用的是这张图集，不是纯灰");
                 checks.That(standMaterial is DiffuseMaterial { Brush: ImageBrush { ViewportUnits: BrushMappingMode.Absolute } },
@@ -286,7 +298,10 @@ namespace CBHK.Probe
                 foreach (ArmorPiece piece in all)
                 {
                     if (piece.Material is DiffuseMaterial { Brush: ImageBrush pieceBrush }
-                        && pieceBrush.ViewportUnits != BrushMappingMode.Absolute) relativeBrush++;
+                        && pieceBrush.ViewportUnits != BrushMappingMode.Absolute)
+                    {
+                        relativeBrush++;
+                    }
                 }
                 checks.That(relativeBrush == 0, "盔甲层与纹饰层的图片材质也都按绝对图集坐标取", "相对坐标的块数=" + relativeBrush);
                 scene.SetArmor(all);
@@ -336,7 +351,10 @@ namespace CBHK.Probe
                         int tx = Math.Clamp((int)(u * width), 0, width - 1);
                         int ty = Math.Clamp((int)(v * height), 0, height - 1);
                         coveredTexels.Add(((long)ty << 32) | (uint)tx);
-                        if (sheetPixels[((ty * width) + tx) * 4 + 3] < ArmorCutout.OpaqueThreshold) transparentCentroids++;
+                        if (sheetPixels[((ty * width) + tx) * 4 + 3] < ArmorCutout.OpaqueThreshold)
+                        {
+                            transparentCentroids++;
+                        }
                     }
                 }
                 checks.That(triangles > 0 && transparentCentroids == 0,
@@ -369,7 +387,10 @@ namespace CBHK.Probe
                         int tx = (int)Math.Round(minU * width);
                         int ty = (int)Math.Round(minV * height);
                         if (tx < 0 || tx >= width || ty < 0 || ty >= height
-                            || sheetPixels[((ty * width) + tx) * 4 + 3] < ArmorCutout.OpaqueThreshold) misalignedQuads++;
+                            || sheetPixels[((ty * width) + tx) * 4 + 3] < ArmorCutout.OpaqueThreshold)
+                        {
+                            misalignedQuads++;
+                        }
                     }
                 }
                 checks.That(quads > 0 && misalignedQuads == 0 && quads >= coveredTexels.Count,
@@ -429,7 +450,10 @@ namespace CBHK.Probe
                             {
                                 int index = ((y * 64) + x) * 4;
                                 if (left[index] != right[index] || left[index + 1] != right[index + 1]
-                                    || left[index + 2] != right[index + 2] || left[index + 3] != right[index + 3]) count++;
+                                    || left[index + 2] != right[index + 2] || left[index + 3] != right[index + 3])
+                                {
+                                    count++;
+                                }
                             }
                         }
                         return count;
@@ -563,7 +587,10 @@ namespace CBHK.Probe
                 {
                     foreach (ArmorPiece piece in pieces)
                     {
-                        if (piece.Material is DiffuseMaterial { Brush: ImageBrush { ImageSource: BitmapSource image } }) return image;
+                        if (piece.Material is DiffuseMaterial { Brush: ImageBrush { ImageSource: BitmapSource image } })
+                        {
+                            return image;
+                        }
                     }
                     return null;
                 }
@@ -609,8 +636,14 @@ namespace CBHK.Probe
                                 int to = (y * scale * shownStride) + (x * scale * 4);
                                 byte alpha = raw[from + 3];
                                 byte expectedAlpha = alpha == 0 ? (byte)0 : (byte)255;
-                                if (shown[to + 3] != expectedAlpha) alphaMismatches++;
-                                if (alpha == 0) continue;
+                                if (shown[to + 3] != expectedAlpha)
+                                {
+                                    alphaMismatches++;
+                                }
+                                if (alpha == 0)
+                                {
+                                    continue;
+                                }
 
                                 byte sourceB = raw[from];
                                 byte sourceG = raw[from + 1];
@@ -639,7 +672,10 @@ namespace CBHK.Probe
                             }
                         }
 
-                        if (sample.Length > 0) Console.WriteLine("[信息] 皮革头盔染色样例：" + sample);
+                        if (sample.Length > 0)
+                        {
+                            Console.WriteLine("[信息] 皮革头盔染色样例：" + sample);
+                        }
                         checks.That(opaqueChecked > 0 && tintMismatches == 0,
                             "皮革头盔材质图像逐像素乘 #A06540（B=(gray×0x40+127)/255、G=(gray×0x65+127)/255、R=(gray×0xA0+127)/255）",
                             "检查像素=" + opaqueChecked + " 不符=" + tintMismatches

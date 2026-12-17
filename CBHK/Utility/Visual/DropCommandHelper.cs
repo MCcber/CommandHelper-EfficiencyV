@@ -13,6 +13,7 @@ namespace CBHK.Utility.Visual
         public static readonly DependencyProperty DropCommandProperty =
             DependencyProperty.RegisterAttached("DropCommand", typeof(ICommand), typeof(DropCommandHelper), new PropertyMetadata(default(ICommand), OnDropCommandChanged));
 
+        #region 方法
         public static ICommand GetDropCommand(DependencyObject obj)
         {
             return (ICommand)obj.GetValue(DropCommandProperty);
@@ -26,7 +27,9 @@ namespace CBHK.Utility.Visual
         private static void OnDropCommandChanged(DependencyObject obj, DependencyPropertyChangedEventArgs e)
         {
             if (obj is not UIElement element)
+            {
                 return;
+            }
 
             element.AllowDrop = true;
             element.Drop -= OnDrop;
@@ -36,18 +39,27 @@ namespace CBHK.Utility.Visual
         private static void OnDrop(object sender, DragEventArgs e)
         {
             if (sender is not DependencyObject obj)
+            {
                 return;
+            }
 
             ICommand command = GetDropCommand(obj);
             if (command is null)
+            {
                 return;
+            }
 
             if (e.Data.GetData(typeof(Image)) is not Image draggedItem || draggedItem.Tag is not ItemStructure itemStructure)
+            {
                 return;
+            }
 
             if (command.CanExecute(itemStructure))
+            {
                 command.Execute(itemStructure);
+            }
             e.Handled = true;
         }
+        #endregion
     }
 }

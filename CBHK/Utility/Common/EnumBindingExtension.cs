@@ -16,7 +16,10 @@ namespace CBHK.Utility.Common
         #region Method
         public override object ProvideValue(IServiceProvider serviceProvider)
         {
-            if (!enumType.IsEnum || enumType is null) throw new ArgumentException("Type must be an Enum");
+            if (!enumType.IsEnum || enumType is null)
+            {
+                throw new ArgumentException("Type must be an Enum");
+            }
 
             // 直接在扩展内完成从 Enum 到 VectorComboBoxItem 的映射
             return Enum.GetValues(enumType)

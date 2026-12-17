@@ -390,7 +390,9 @@ namespace CBHK.ViewModel.Component.Sign
         private void FaceSwitcher()
         {
             if (SignTextEditor is null)
+            {
                 return;
+            }
             SignTextEditor.Document = IsBack ? SignDocumentList[1] : SignDocumentList[0];
         }
 
@@ -409,16 +411,22 @@ namespace CBHK.ViewModel.Component.Sign
             if (give)
             {
                 if (!is1130OrLater)
+                {
                     // 1.13 以前是 /give <玩家> <物品> [数量] [损伤值] [NBT]：NBT 前必须有空格
                     return "/give @p standing_sign 1 0" + (data.Length > 0 ? " {BlockEntityTag:" + data + "}" : "");
+                }
                 if (IsAtLeast(version, "1.20.5"))
+                {
                     return "/give @p " + signId + (data.Length > 0 ? "[block_entity_data=" + data + "]" : "") + " 1";
+                }
                 return "/give @p " + signId + (data.Length > 0 ? "{BlockEntityTag:" + data + "}" : "");
             }
 
             // 放置：方块实体的 NBT 一直是花括号写法，1.20.5 的组件改动不影响它
             if (is1130OrLater)
+            {
                 return "/setblock ~ ~1 ~ " + signId + data;
+            }
             return "/setblock ~ ~1 ~ standing_sign" + (data.Length > 0 ? " " + data : "");
         }
 
@@ -437,7 +445,9 @@ namespace CBHK.ViewModel.Component.Sign
         private void VersionTypesFilter(string version)
         {
             if (TypeVersionMap.Count == 0 || string.IsNullOrWhiteSpace(version))
+            {
                 return;
+            }
             TypeSource.Clear();
             List<string> Result = [];
             foreach (KeyValuePair<string, List<string>> item in TypeVersionMap)
@@ -484,7 +494,10 @@ namespace CBHK.ViewModel.Component.Sign
             while (SignTextEditor.Document.Blocks.Count < 4)
                 SignTextEditor.Document.Blocks.Add(new Paragraph());
             int currentIndex = SignTextEditor.Document.Blocks.ToList().IndexOf(SignTextEditor.Selection.Start.Paragraph);
-            if (currentIndex < 0) return;
+            if (currentIndex < 0)
+            {
+                return;
+            }
             int currentBlockCount = 4 - currentIndex;
             RichParagraph currentParagraph = SignTextEditor.Selection.Start.Paragraph as RichParagraph;
             List<RichParagraph> currentParagraphs = SignTextEditor.Document.Blocks.ToList().ConvertAll(item => item as RichParagraph);
@@ -542,7 +555,9 @@ namespace CBHK.ViewModel.Component.Sign
                     foreach (string id in currentTypes)
                     {
                         if (knownTypes.Add(id))
+                        {
                             newTypes.Add(id);
+                        }
                     }
 
                     if (!baselineLoaded)
@@ -691,31 +706,45 @@ namespace CBHK.ViewModel.Component.Sign
         private void SetBold()
         {
             if (SignTextEditor.Selection is null || SignTextEditor.Selection.Text.Length == 0)
+            {
                 return;
+            }
             TextRange textRange = new(SignTextEditor.Selection.Start, SignTextEditor.Selection.End);
             if (Equals(textRange.GetPropertyValue(TextBlock.FontWeightProperty), FontWeights.Normal))
+            {
                 textRange.ApplyPropertyValue(TextBlock.FontWeightProperty, FontWeights.Bold);
+            }
             else
+            {
                 textRange.ApplyPropertyValue(TextBlock.FontWeightProperty, FontWeights.Normal);
+            }
         }
 
         [RelayCommand]
         private void SetItalic()
         {
             if (SignTextEditor.Selection is null || SignTextEditor.Selection.Text.Length == 0)
+            {
                 return;
+            }
             TextRange textRange = new(SignTextEditor.Selection.Start, SignTextEditor.Selection.End);
             if (Equals(textRange.GetPropertyValue(TextBlock.FontStyleProperty), FontStyles.Normal))
+            {
                 textRange.ApplyPropertyValue(TextBlock.FontStyleProperty, FontStyles.Italic);
+            }
             else
+            {
                 textRange.ApplyPropertyValue(TextBlock.FontStyleProperty, FontStyles.Normal);
+            }
         }
 
         [RelayCommand]
         private void SetUnderlined()
         {
             if (SignTextEditor.Selection is null || SignTextEditor.Selection.Text.Length == 0)
+            {
                 return;
+            }
             TextRange textRange = new(SignTextEditor.Selection.Start, SignTextEditor.Selection.End);
 
             if (textRange.GetPropertyValue(TextBlock.TextDecorationsProperty) is TextDecorationCollection current_decorations)
@@ -733,20 +762,28 @@ namespace CBHK.ViewModel.Component.Sign
                 else
                 {
                     if (strikethrough_index != -1)
+                    {
                         textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Strikethrough);
+                    }
                     else
+                    {
                         textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, new TextDecorationCollection());
+                    }
                 }
             }
             else
+            {
                 textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Baseline);
+            }
         }
 
         [RelayCommand]
         private void SetStrikethough()
         {
             if (SignTextEditor.Selection is null || SignTextEditor.Selection.Text.Length == 0)
+            {
                 return;
+            }
             TextRange textRange = new(SignTextEditor.Selection.Start, SignTextEditor.Selection.End);
 
             if (textRange.GetPropertyValue(TextBlock.TextDecorationsProperty) is TextDecorationCollection current_decorations)
@@ -760,23 +797,37 @@ namespace CBHK.ViewModel.Component.Sign
                 else
                 {
                     if (underline_index != -1)
+                    {
                         textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Baseline);
+                    }
                     else
+                    {
                         textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, new TextDecorationCollection());
+                    }
                 }
             }
             else
+            {
                 textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Strikethrough);
+            }
         }
 
         [RelayCommand]
         private void SetObfuscated()
         {
-            if (SignTextEditor.Selection is null) return;
-            if (SignTextEditor.Selection.Text.Length == 0) return;
+            if (SignTextEditor.Selection is null)
+            {
+                return;
+            }
+            if (SignTextEditor.Selection.Text.Length == 0)
+            {
+                return;
+            }
 
             if (SignTextEditor.Selection.Start.Paragraph is not RichParagraph startRichParagraph || SignTextEditor.Selection.End.Paragraph is not RichParagraph endRichParagraph)
+            {
                 return;
+            }
             //获取选区头部所在的文本块以及它所在段落中的索引
             RichRun StartRichRun = SignTextEditor.Selection.Start.Parent as RichRun;
             RichRun EndRichRun = SignTextEditor.Selection.End.Parent as RichRun;
@@ -919,7 +970,9 @@ namespace CBHK.ViewModel.Component.Sign
                 int StartRunIndex = StartRuns.IndexOf(start_run);
                 //移除不包括在内的对象
                 if (StartRunIndex > 0)
+                {
                     StartRuns.RemoveRange(0, StartRunIndex);
+                }
                 if (!Equals(StartParagraph, EndParagraph))
                 {
                     FlowDocument page = StartParagraph.Parent as FlowDocument;
@@ -963,7 +1016,9 @@ namespace CBHK.ViewModel.Component.Sign
                     item.IsObfuscated = false;
                     item.ObfuscateTimer.IsEnabled = false;
                     if (item.UID.Trim() != "")
+                    {
                         item.Text = item.UID;
+                    }
                 }
             }
         }
@@ -1084,11 +1139,17 @@ namespace CBHK.ViewModel.Component.Sign
             {
                 List<string> parts = [];
                 if (CanWaxed && IsWaxed)
+                {
                     parts.Add("is_waxed:1b");
+                }
                 if (frontGroup.Length > 0)
+                {
                     parts.Add("front_text:{" + frontGroup + "}");
+                }
                 if (backGroup.Length > 0)
+                {
                     parts.Add("back_text:{" + backGroup + "}");
+                }
                 Result = string.Join(",", parts);
             }
             else
@@ -1102,18 +1163,28 @@ namespace CBHK.ViewModel.Component.Sign
             if (!IsOrBigger1_20)
             {
                 if (backEntries.Count > 0)
+                {
                     dropped.Add("反面文本（1.20 起才有）");
+                }
                 if (IsWaxed)
+                {
                     dropped.Add("已裱 is_waxed（1.20 起才有）");
+                }
                 if (IsHanging)
+                {
                     dropped.Add("悬挂（1.20 起才有）");
+                }
             }
             if (!CanGlowing)
             {
                 if (IsFrontGlowing)
+                {
                     dropped.Add("正面荧光（1.17 起才有）");
+                }
                 if (IsBackGlowing)
+                {
                     dropped.Add("反面荧光（1.17 起才有）");
+                }
             }
 
             string version = SelectedVersion?.Text;
@@ -1147,20 +1218,17 @@ namespace CBHK.ViewModel.Component.Sign
                     MessageBrush = Brushes.Red,
                     SubMessage = "告示牌生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "sign.png", UriKind.RelativeOrAbsolute))
+                    Icon = Resource.GetGeneratorIcon("sign")
                 }, displayer);
             }
 
             if (!ShowResult)
             {
-                bool hanged = CanHanging && IsHanging;
-                string hangingStateString = hanged ? "hanging_" : "";
-                string resultTypeString = signType + '_' + hangingStateString + "sign";
                 PushMessage(new GeneratorMessage()
                 {
                     Message = "生成成功！告示牌已进入剪切板",
                     SubMessage = "告示牌生成器",
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + resultTypeString + ".png", UriKind.RelativeOrAbsolute))
+                    Icon = Resource.GetGeneratorIcon("sign")
                 }, null);
             }
         }
@@ -1174,7 +1242,9 @@ namespace CBHK.ViewModel.Component.Sign
         {
             #region 控制正反面文档段落数量与按下回车的处理
             if (SignTextEditor.Document.Blocks.Count >= 4 && Keyboard.IsKeyDown(Key.Enter))
+            {
                 e.Handled = true;
+            }
             else
             if(SignTextEditor.Document.Blocks.Count < 4 && Keyboard.IsKeyDown(Key.Enter))
             {
@@ -1206,7 +1276,7 @@ namespace CBHK.ViewModel.Component.Sign
                         string StartText = CutDownStartRange.Text;
                         string EndText = CutDownEndRange.Text;
                         richRun.Text = richRun.UID = StartText;
-                        RichRun SpiltRichRun = new RichRun();
+                        RichRun SpiltRichRun = new();
                         SpiltRichRun.UID = SpiltRichRun.Text = EndText;
                         SpiltRichRun.ObfuscateTimer.IsEnabled = richRun.ObfuscateTimer.IsEnabled;
                         SignTextEditor.CaretPosition.Paragraph.Inlines.InsertAfter(richRun, SpiltRichRun);

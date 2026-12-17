@@ -8,6 +8,7 @@ namespace CBHK.Model.Data
     {
         private bool isChecked;
 
+        #region Property
         public bool IsChecked
         {
             get => isChecked;
@@ -17,5 +18,6 @@ namespace CBHK.Model.Data
         public ImageSource Icon { get; set; }
         public string Text { get; set; }
         public string ID { get; set; }
+        #endregion
     }
 }

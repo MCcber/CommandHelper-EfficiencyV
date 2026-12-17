@@ -18,6 +18,7 @@ namespace CBHK.Probe
     /// </summary>
     internal static class SearchBoxHome
     {
+        #region 字段
         // 与 Render 同一批字典：SearchBox 依赖 Magnifier(Icon)、CommonBackground(橙色主题)、
         // VectorFlatIconButtonStyle(Button)、VectorScrollViewerStyle(Container)。
         private static readonly string[] Dictionaries =
@@ -34,18 +35,26 @@ namespace CBHK.Probe
         ];
 
         private static int red;
+        #endregion
 
+        #region 方法
         private static void That(bool ok, string criterion, string detail = "")
         {
             Console.WriteLine((ok ? "[绿] " : "[红] ") + criterion + (string.IsNullOrEmpty(detail) ? "" : " | " + detail));
-            if (!ok) red++;
+            if (!ok)
+            {
+                red++;
+            }
         }
 
         public static int Run(string outputDirectory = null)
         {
             var output = outputDirectory ?? Path.Combine(Path.GetTempPath(), "searchbox-home");
             Directory.CreateDirectory(output);
-            if (Prepare() is not { } app) return 2;
+            if (Prepare() is not { } app)
+            {
+                return 2;
+            }
 
             var background = (Brush)app.Resources["CommonBackground"];
             var icon = (Geometry)app.Resources["Magnifier"];
@@ -192,6 +201,7 @@ namespace CBHK.Probe
             var height = Math.Max(1, area.Height - px * 2);
             return new Int32Rect(area.X + px, area.Y + px, width, height);
         }
+        #endregion
 
         private sealed class InkResult
         {
@@ -206,6 +216,7 @@ namespace CBHK.Probe
             public string Box => Width == 0 ? "<无>" : "(" + MinX + "," + MinY + ")-(" + MaxX + "," + MaxY + ")";
         }
 
+        #region 方法
         /// <summary>
         /// 数区域内"跟底色不一样"的像素：底色由模板 Grid 的 CommonBackground 决定。
         /// darkOnly=true 时不比底色，只数深色像素（放大镜刷的 #1E1E1E 那一路），用于把控件边框排除掉。
@@ -236,10 +247,22 @@ namespace CBHK.Probe
                         continue;
                     }
                     result.Count++;
-                    if (x < result.MinX) result.MinX = x;
-                    if (y < result.MinY) result.MinY = y;
-                    if (x > result.MaxX) result.MaxX = x;
-                    if (y > result.MaxY) result.MaxY = y;
+                    if (x < result.MinX)
+                    {
+                        result.MinX = x;
+                    }
+                    if (y < result.MinY)
+                    {
+                        result.MinY = y;
+                    }
+                    if (x > result.MaxX)
+                    {
+                        result.MaxX = x;
+                    }
+                    if (y > result.MaxY)
+                    {
+                        result.MaxY = y;
+                    }
                 }
             }
             return result;
@@ -290,5 +313,6 @@ namespace CBHK.Probe
             }
             return app;
         }
+        #endregion
     }
 }

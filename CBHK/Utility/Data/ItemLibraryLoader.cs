@@ -23,6 +23,7 @@ namespace CBHK.Utility.Data
         /// </summary>
         public static string ItemSaveFolderPath { get; } = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Saves\Item";
 
+        #region 方法
         /// <summary>
         /// 读取指定版本存在的物品 id 集合，每次现读，不做缓存
         /// </summary>
@@ -31,17 +32,25 @@ namespace CBHK.Utility.Data
             List<string> itemIds = [];
 
             if (resource?.RunningDataObject is null || string.IsNullOrEmpty(versionKey))
+            {
                 return itemIds;
+            }
             if (!resource.RunningDataObject.TryGetValue(versionKey, out JToken versionData))
+            {
                 return itemIds;
+            }
             if (versionData.SelectToken("item") is not JArray itemArray)
+            {
                 return itemIds;
+            }
 
             foreach (JToken token in itemArray)
             {
                 string itemId = token.Value<string>()?.Replace("minecraft:", "");
                 if (!string.IsNullOrEmpty(itemId))
+                {
                     itemIds.Add(itemId);
+                }
             }
             return itemIds;
         }
@@ -58,11 +67,15 @@ namespace CBHK.Utility.Data
                 if (resource?.RunningDataObject is null
                     || !resource.RunningDataObject.TryGetValue(versionKey, out JToken token)
                     || token.SelectToken("item") is not JArray itemArray)
+                {
                     return items;
+                }
 
                 string imageDir = resource.ImageSetDirectoryPath;
                 if (!Directory.Exists(imageDir))
+                {
                     return items;
+                }
 
                 HashSet<string> fileSet = new(
                     Directory.EnumerateFiles(imageDir, "*.png").Select(Path.GetFileNameWithoutExtension),
@@ -111,11 +124,15 @@ namespace CBHK.Utility.Data
                 List<ItemStructure> items = [];
 
                 if (resource?.RunningDataObject is null)
+                {
                     return items;
+                }
 
                 string imageDir = resource.ImageSetDirectoryPath;
                 if (!Directory.Exists(imageDir) || !Directory.Exists(ItemSaveFolderPath))
+                {
                     return items;
+                }
 
                 HashSet<string> imageFileSet = new(
                     Directory.EnumerateFiles(imageDir, "*.png").Select(Path.GetFileNameWithoutExtension),
@@ -142,7 +159,9 @@ namespace CBHK.Utility.Data
                         try
                         {
                             if (JObject.Parse(nbt)["oldID"] is JToken idToken)
+                            {
                                 key = idToken.Value<string>()?.Replace("minecraft:", "");
+                            }
                         }
                         catch
                         {
@@ -153,9 +172,13 @@ namespace CBHK.Utility.Data
                         if (key is not null)
                         {
                             if (imageFileSet.Contains(key))
+                            {
                                 file = key + ".png";
+                            }
                             else if (imageFileSet.Contains(key + "_spawn_egg"))
+                            {
                                 file = key + "_spawn_egg.png";
+                            }
                         }
 
                         return (saveName, nbt, key, file);
@@ -192,5 +215,6 @@ namespace CBHK.Utility.Data
                 return [.. result.Where(item => item is not null)];
             });
         }
+        #endregion
     }
 }

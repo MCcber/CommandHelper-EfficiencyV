@@ -20,12 +20,15 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public McdocPresenterRegistry(IReadOnlyList<McdocNodePresenter> presenters) => this.presenters = presenters;
 
+        #region Field
         /// <summary>未声明键（版本更迭后遗留）：只按节点分派，不参与类型竞争。</summary>
         private static readonly UnknownFieldPresenter UnknownFields = new();
 
         /// <summary>保留区合成容器（"当前版本不存在（N）"）：同样只按节点分派。</summary>
         private static readonly PreservedGroupPresenter PreservedGroups = new();
+        #endregion
 
+        #region 方法
         public McdocNodePresenter For(McdocType type)
             => presenters.FirstOrDefault(presenter => presenter.CanPresent(type)) ?? presenters[^1];
 
@@ -54,5 +57,6 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>撤销分支：同样路由到 union presenter。</summary>
         public void ClearBranch(McdocTreeNode node)
             => presenters.OfType<UnionNodePresenter>().FirstOrDefault()?.ClearBranch(node);
+        #endregion
     }
 }

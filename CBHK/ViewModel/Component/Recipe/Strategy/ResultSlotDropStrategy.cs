@@ -14,9 +14,13 @@ namespace CBHK.ViewModel.Component.Recipe.Strategy
         public void Apply(RecipeSlotViewModel slot, ItemStructure item)
         {
             if (slot.Items.Count == 0)
+            {
                 slot.Items.Add(item);
+            }
             else
+            {
                 slot.Items[0] = item;
+            }
 
             slot.Refresh();
         }

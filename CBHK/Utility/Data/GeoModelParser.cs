@@ -61,7 +61,10 @@ namespace CBHK.Utility.Data
         public static bool TryParse(string json, out GeoModel model, out string error)
         {
             model = null;
-            if (!TryParseAll(json, out ImmutableArray<GeoModel> models, out error)) return false;
+            if (!TryParseAll(json, out ImmutableArray<GeoModel> models, out error))
+            {
+                return false;
+            }
             if (models.IsDefaultOrEmpty)
             {
                 error = "模型源里没有几何";
@@ -94,7 +97,10 @@ namespace CBHK.Utility.Data
         public static GeoModel Parse(string json)
         {
             ImmutableArray<GeoModel> models = ParseAll(json);
-            if (models.IsDefaultOrEmpty) throw new FormatException("模型源里没有几何");
+            if (models.IsDefaultOrEmpty)
+            {
+                throw new FormatException("模型源里没有几何");
+            }
 
             return models[0];
         }
@@ -143,7 +149,10 @@ namespace CBHK.Utility.Data
                 CollectLegacyRootUnknown(root, ignored);
                 foreach (JProperty property in root.Properties())
                 {
-                    if (!property.Name.StartsWith("geometry.", StringComparison.Ordinal)) continue;
+                    if (!property.Name.StartsWith("geometry.", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
                     if (property.Value is not JObject geometry)
                     {
                         diagnostics.Add("几何「" + property.Name + "」不是对象，已跳过");
@@ -213,7 +222,10 @@ namespace CBHK.Utility.Data
         {
             // 登记的键可能带 ":父几何"，缓存与查找一律按冒号前那段（真正的几何名）。
             SplitIdentifier(identifier, out string childName, out string parentName);
-            if (cache.TryGetValue(childName, out JObject cached)) return (JObject)cached.DeepClone();
+            if (cache.TryGetValue(childName, out JObject cached))
+            {
+                return (JObject)cached.DeepClone();
+            }
 
             JObject own = Find(childName);
 
@@ -242,7 +254,10 @@ namespace CBHK.Utility.Data
                 MergeBones(basis, own);
                 foreach (JProperty property in own.Properties())
                 {
-                    if (property.Name is "bones" or "description") continue;
+                    if (property.Name is "bones" or "description")
+                    {
+                        continue;
+                    }
                     basis[property.Name] = property.Value.DeepClone();
                 }
             }
@@ -253,12 +268,18 @@ namespace CBHK.Utility.Data
             // 定义既可能按裸名登记，也可能按 "名:父" 登记；两种都要找得到。
             JObject Find(string name)
             {
-                if (definitions.TryGetValue(name, out JObject exact)) return exact;
+                if (definitions.TryGetValue(name, out JObject exact))
+                {
+                    return exact;
+                }
 
                 foreach (KeyValuePair<string, JObject> pair in definitions)
                 {
                     SplitIdentifier(pair.Key, out string child, out _);
-                    if (child == name) return pair.Value;
+                    if (child == name)
+                    {
+                        return pair.Value;
+                    }
                 }
                 return null;
             }
@@ -281,7 +302,10 @@ namespace CBHK.Utility.Data
 
         private static void MergeDescription(JObject basis, JObject own)
         {
-            if (own["description"] is not JObject ownDescription) return;
+            if (own["description"] is not JObject ownDescription)
+            {
+                return;
+            }
 
             if (basis["description"] is not JObject basisDescription)
             {
@@ -294,7 +318,10 @@ namespace CBHK.Utility.Data
 
         private static void MergeBones(JObject basis, JObject own)
         {
-            if (own["bones"] is not JArray ownBones) return;
+            if (own["bones"] is not JArray ownBones)
+            {
+                return;
+            }
 
             if (basis["bones"] is not JArray basisBones)
             {
@@ -304,7 +331,10 @@ namespace CBHK.Utility.Data
 
             foreach (JToken token in ownBones)
             {
-                if (token is not JObject overrides) continue;
+                if (token is not JObject overrides)
+                {
+                    continue;
+                }
 
                 string name = (string)overrides["name"] ?? "";
                 JObject existing = null;
@@ -450,7 +480,10 @@ namespace CBHK.Utility.Data
             {
                 foreach (JProperty face in faceMap.Properties())
                 {
-                    if (face.Value is not JObject faceToken) continue;
+                    if (face.Value is not JObject faceToken)
+                    {
+                        continue;
+                    }
 
                     CollectUnknown(faceToken, FaceUvKeys, label + ".uv." + face.Name, ignored);
                     // 逐面 UV 是二维的 [u, v]，不能用读三元向量的 ReadVector：它会把两元素数组读成零。
@@ -484,8 +517,14 @@ namespace CBHK.Utility.Data
         {
             foreach (JProperty property in root.Properties())
             {
-                if (property.Name == "format_version") continue;
-                if (property.Name.StartsWith("geometry.", StringComparison.Ordinal)) continue;
+                if (property.Name == "format_version")
+                {
+                    continue;
+                }
+                if (property.Name.StartsWith("geometry.", StringComparison.Ordinal))
+                {
+                    continue;
+                }
                 ignored.Add("根." + property.Name + "（未识别，已原样保留）");
             }
         }
@@ -504,7 +543,10 @@ namespace CBHK.Utility.Data
 
         private static int ReadInt(JToken token)
         {
-            if (token is null) return 0;
+            if (token is null)
+            {
+                return 0;
+            }
             try
             {
                 return token.Value<int>();
@@ -544,7 +586,10 @@ namespace CBHK.Utility.Data
 
         private static double ToDouble(JToken token)
         {
-            if (token is null) return 0;
+            if (token is null)
+            {
+                return 0;
+            }
             try
             {
                 return token.Value<double>();

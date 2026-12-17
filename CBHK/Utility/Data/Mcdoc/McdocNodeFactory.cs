@@ -20,23 +20,28 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public sealed class McdocNodeFactory
     {
+        #region Field
         /// <summary>递归上限：mcdoc 允许自引用结构，视图侧必须设硬上限。</summary>
         public const int MaxDepth = 32;
 
         /// <summary>缺省结构是"一个字段带出整棵子树"的指数展开，必须有总闸。</summary>
         public const int MaxNodes = 3000;
+        #endregion
 
+        #region Property
         /// <summary>懒建子级：默认展开深度以内的节点仍然急切构建，深处的节点等展开再建。</summary>
         public static bool LazyChildren { get; set; } = true;
 
         /// <summary>默认展开深度（misode 是全展开；这里是性能取向的 WPF 偏差，文档里记录）。</summary>
         public static int DefaultExpandDepth { get; set; } = 3;
+        #endregion
 
         private readonly McdocPresenterRegistry registry;
 
         public McdocNodeFactory(McdocPresenterRegistry registry = null)
             => this.registry = registry ?? McdocPresenterRegistry.Default;
 
+        #region Property
         public McdocPresenterRegistry Registry => registry;
 
         /// <summary>最近一次 BuildResult 造出的合成根节点：摊平后它不进 Nodes，但仍是顶层节点的父容器。</summary>
@@ -53,7 +58,9 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 懒建不走 RefreshNode，索引不补的话"界面上刚展开的子级在 FindNode 里是不存在的"。
         /// </summary>
         public Action<McdocTreeNode> OnChildrenBuilt { get; set; }
+        #endregion
 
+        #region 方法
         /// <summary>只构建根节点（不摊平）。narrow=false 供"纯 simplify"对拍使用。</summary>
         public McdocTreeNode BuildRoot(McdocType rootType, McdocJsonValue json, McdocRuntime runtime,
             bool narrow = true, Action<McdocTreeNode> onValueChanged = null, Action<McdocTreeNode> onStructureChanged = null)
@@ -87,17 +94,25 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private void PreserveUnknownChildren(McdocTreeNode node)
         {
-            if (PreservedGroup is null || node is null || node.IsPreservedGroup || node.IsUnknownField) return;
+            if (PreservedGroup is null || node is null || node.IsPreservedGroup || node.IsUnknownField)
+            {
+                return;
+            }
             List<string> undeclared = null;
             for (var index = node.Children.Count - 1; index >= 0; index--)
             {
                 var child = node.Children[index];
-                if (child is null || !child.IsUnknownField) continue;
+                if (child is null || !child.IsUnknownField)
+                {
+                    continue;
+                }
                 node.Children.RemoveAt(index);
                 // 载入时就存在的版本外键不进名单：父行那句"这些键当前版本不存在"会一次点出一串，
                 // 用户看到的是满屏黄字，而不是"我刚切分支切掉了什么"
                 if (!child.IsQuietUnknown && !string.IsNullOrEmpty(child.FieldName))
+                {
                     (undeclared ??= new List<string>(2)).Insert(0, child.FieldName);
+                }
                 if (!string.IsNullOrEmpty(child.JsonPath))
                 {
                     for (var existing = PreservedGroup.Children.Count - 1; existing >= 0; existing--)
@@ -124,18 +139,30 @@ namespace CBHK.Utility.Data.Mcdoc
         private static int MaterializeDiscriminators(McdocType structType, McdocJsonValue json, McdocRuntime runtime)
         {
             var fields = structType?.Fields;
-            if (fields is null || fields.Count == 0) return 0;
+            if (fields is null || fields.Count == 0)
+            {
+                return 0;
+            }
             var written = 0;
             foreach (var field in fields)
             {
-                if (field is null || field.Optional || field.IsSpread) continue;
+                if (field is null || field.Optional || field.IsSpread)
+                {
+                    continue;
+                }
                 // 版本门控同样适用于判别键：旧版本的必填字段（如 AdvancementIcon.item）不能
                 // 在当前版本被"按声明预写"重新塞回 JSON，否则删掉之后一重建又长回来。
                 if (field.Attributes is { Count: > 0 }
                     && runtime?.Attributes is { } fieldAttributes
-                    && !fieldAttributes.ShouldKeep(field.Attributes, runtime)) continue;
+                    && !fieldAttributes.ShouldKeep(field.Attributes, runtime))
+                {
+                    continue;
+                }
                 var name = field.Name;
-                if (string.IsNullOrEmpty(name)) continue;
+                if (string.IsNullOrEmpty(name))
+                {
+                    continue;
+                }
                 // JSON 里写的是 null 也算"没有值"：不补的话同层 spread 拿到 %none，
                 // 整支只出 type 一行（现场：weighted_list 条目里 data.type = null）。
                 var existing = json.Get(name);
@@ -144,9 +171,15 @@ namespace CBHK.Utility.Data.Mcdoc
                 var absent = existing is null
                     || existing.Kind == McdocJsonKind.Null
                     || (existing.Kind == McdocJsonKind.String && string.IsNullOrWhiteSpace(existing.StringValue));
-                if (!absent) continue;
+                if (!absent)
+                {
+                    continue;
+                }
                 var literal = FirstCandidateLiteral(field.Type, runtime);
-                if (string.IsNullOrEmpty(literal)) continue;
+                if (string.IsNullOrEmpty(literal))
+                {
+                    continue;
+                }
                 if (existing is null)
                 {
                     json.Add(name, McdocJsonValue.String(literal));
@@ -155,7 +188,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 {
                     for (var i = 0; i < json.Properties.Count; i++)
                     {
-                        if (json.Properties[i].Key != name) continue;
+                        if (json.Properties[i].Key != name)
+                        {
+                            continue;
+                        }
                         json.Properties[i] = new KeyValuePair<string, McdocJsonValue>(name, McdocJsonValue.String(literal));
                         break;
                     }
@@ -183,7 +219,10 @@ namespace CBHK.Utility.Data.Mcdoc
         private static McdocType WalkDeclaredHost(McdocType declaredType, McdocJsonValue json, McdocRuntime runtime,
             Dictionary<string, McdocType> bindings, List<McdocType> pendingArgs, int depth, bool exact = false)
         {
-            if (declaredType is null || depth > 12) return null;
+            if (declaredType is null || depth > 12)
+            {
+                return null;
+            }
             switch (declaredType.Kind)
             {
                 case McdocTypeKind.Struct:
@@ -238,7 +277,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 }
                 case McdocTypeKind.Union:
                 {
-                    if (json is not { Kind: McdocJsonKind.Object }) return null;
+                    if (json is not { Kind: McdocJsonKind.Object })
+                    {
+                        return null;
+                    }
                     // 两轮挑宿主：先找"能原样装下 JSON 现有键"的成员，找不到才退回"第一个结构成员"。
                     // 只做第一轮会漏判别键（"必选 type + 同层 spread"的结构接不住空对象以外的形状）；
                     // 只做第二轮会给 {"absolute": 0} 挑中 HeightProvider 的 { type, ... } 宿主、凭空写进 type。
@@ -249,11 +291,20 @@ namespace CBHK.Utility.Data.Mcdoc
                         {
                             // 按声明找宿主也必须过版本门控：旧成员（#[until]）在当前版本已经不存在，
                             // 拿它当宿主会把旧字段名预写回文档（AdvancementIcon.item 就是这样复活的）。
-                            if (member is null) continue;
+                            if (member is null)
+                            {
+                                continue;
+                            }
                             if (runtime?.Attributes is { } unionAttributes
-                                && !unionAttributes.ShouldKeep(member.Attributes, runtime)) continue;
+                                && !unionAttributes.ShouldKeep(member.Attributes, runtime))
+                            {
+                                continue;
+                            }
                             var host = WalkDeclaredHost(member, json, runtime, bindings, pendingArgs, depth + 1, wantExact);
-                            if (host is { Kind: McdocTypeKind.Struct }) return host;
+                            if (host is { Kind: McdocTypeKind.Struct })
+                            {
+                                return host;
+                            }
                         }
                     }
                     return null;
@@ -271,26 +322,47 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static bool StructDeclaresExactly(McdocType structType, McdocJsonValue json, McdocRuntime runtime)
         {
-            if (json is not { Kind: McdocJsonKind.Object }) return false;
+            if (json is not { Kind: McdocJsonKind.Object })
+            {
+                return false;
+            }
             var fields = structType.Fields ?? [];
             foreach (var field in fields)
             {
-                if (field is null) continue;
-                if (field.IsSpread || field.Type is { Kind: McdocTypeKind.Tuple }) return false;
+                if (field is null)
+                {
+                    continue;
+                }
+                if (field.IsSpread || field.Type is { Kind: McdocTypeKind.Tuple })
+                {
+                    return false;
+                }
             }
             foreach (var pair in json.Properties)
             {
                 var declared = false;
                 foreach (var field in fields)
                 {
-                    if (field is null || field.IsSpread || string.IsNullOrEmpty(field.Name)) continue;
-                    if (!string.Equals(field.Name, pair.Key, StringComparison.Ordinal)) continue;
+                    if (field is null || field.IsSpread || string.IsNullOrEmpty(field.Name))
+                    {
+                        continue;
+                    }
+                    if (!string.Equals(field.Name, pair.Key, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
                     if (field.Attributes is { Count: > 0 } && runtime?.Attributes is { } attributes
-                        && !attributes.ShouldKeep(field.Attributes, runtime)) continue;
+                        && !attributes.ShouldKeep(field.Attributes, runtime))
+                    {
+                        continue;
+                    }
                     declared = true;
                     break;
                 }
-                if (!declared) return false;
+                if (!declared)
+                {
+                    return false;
+                }
             }
             return true;
         }
@@ -298,25 +370,40 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>按**声明**把"必填 + 有闭合候选"的判别键先写进 JSON。</summary>
         private static int WriteDeclarationDiscriminators(McdocType declaredType, McdocJsonValue json, McdocRuntime runtime)
         {
-            if (declaredType is null || json is null) return 0;
+            if (declaredType is null || json is null)
+            {
+                return 0;
+            }
             var host = DeclaredDiscriminatorHost(declaredType, json, runtime);
-            if (host?.Kind != McdocTypeKind.Struct) return 0;
+            if (host?.Kind != McdocTypeKind.Struct)
+            {
+                return 0;
+            }
             return MaterializeDiscriminators(host, json, runtime);
         }
 
         private static string FirstCandidateLiteral(McdocType type, McdocRuntime runtime)
         {
-            if (type is null || runtime?.IdSpaces is null) return null;
+            if (type is null || runtime?.IdSpaces is null)
+            {
+                return null;
+            }
             foreach (var candidate in WithUnionMembers(type, member => runtime?.Attributes is null
                 || runtime.Attributes.ShouldKeep(member.Attributes, runtime)))
             {
                 var spec = McdocIdSpec.FromAttributes(candidate.Attributes);
-                if (spec is null || string.IsNullOrEmpty(spec.Registry)) continue;
+                if (spec is null || string.IsNullOrEmpty(spec.Registry))
+                {
+                    continue;
+                }
                 // 不看 IsSelect：那只是"闭合下拉 vs 可输入"的分派，决定的是编辑器形态，
                 // 不是"有没有候选"。调度器空间（int_provider_type 这类）永远不在闭合白名单里，
                 // 但它的候选正是判别键要用的那个（物化阶段用的是同一条 IdSpaces 出口）。
                 var resolved = runtime.IdSpaces.Resolve(spec, runtime);
-                if (resolved?.Members is { Count: > 0 }) return resolved.Members[0];
+                if (resolved?.Members is { Count: > 0 })
+                {
+                    return resolved.Members[0];
+                }
             }
             return null;
 
@@ -328,17 +415,29 @@ namespace CBHK.Utility.Data.Mcdoc
                 for (var depth = 0; current is not null && depth < 8; depth++)
                 {
                     yield return current;
-                    if (!current.IsDirective) break;
+                    if (!current.IsDirective)
+                    {
+                        break;
+                    }
                     current = current.Item;
                 }
-                if (type.Kind != McdocTypeKind.Union) yield break;
+                if (type.Kind != McdocTypeKind.Union)
+                {
+                    yield break;
+                }
                 foreach (var member in type.Members ?? [])
                 {
-                    if (member is null) continue;
+                    if (member is null)
+                    {
+                        continue;
+                    }
                     // union 的成员常常是**同一字段的版本变体**（infiniburn 就有 4 支，各自的 #[id] 语义不同：
                     // implicit 允许方块 id、required 只认 tag）。不问版本就把第一支的候选写进文档，
                     // 会得到一个"当前版本不合法"的默认值（现场 infiniburn=minecraft:acacia_button + 值不在候选内）。
-                    if (!applies(member)) continue;
+                    if (!applies(member))
+                    {
+                        continue;
+                    }
                     yield return member;
                 }
             }
@@ -454,7 +553,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 // 枚举是闭合候选：降成 any 会把候选一起丢掉，行上只剩一个"挑类型"的下拉（现场：
                 // 26.3 natural_mob_spawns.modifier = {}）。保留枚举让行给出真正的候选，选中即自愈；
                 // 诊断照挂，值仍留在 JSON 里，也绝不按声明摊开子级。
-                if (type.Kind != McdocTypeKind.Enum) type = McdocType.Any();
+                if (type.Kind != McdocTypeKind.Enum)
+                {
+                    type = McdocType.Any();
+                }
             }
 
             // misode：定长 list 当 tuple 处理（每个下标独立成节点）
@@ -530,10 +632,16 @@ namespace CBHK.Utility.Data.Mcdoc
                     + " msgs=" + (node.Diagnostics is { Count: > 0 } list ? string.Join(" | ", list) : ""));
             }
 
-            if (depth >= MaxDepth) return node;
+            if (depth >= MaxDepth)
+            {
+                return node;
+            }
             // 预算只约束"缺省展开"（json == null）：真实 JSON 节点不吃预算，
             // 否则导入大文件会变成"文件里有、树里没有"的静默丢数据
-            if (json is null && !budget.TryConsume()) return node;
+            if (json is null && !budget.TryConsume())
+            {
+                return node;
+            }
 
             // 类型级环检测：按**声明类型**判环（simplify 每次都造新对象，按求值后类型判必然失效）。
             // 只兜"缺省值递归合成"（json == null）：文档里真有值时递归深度由 JSON 自己限住，
@@ -544,10 +652,16 @@ namespace CBHK.Utility.Data.Mcdoc
             if (json is null && declaredType is not null && type?.Kind != McdocTypeKind.Union
                 && visiting.Contains(declaredType))
             {
-                if (McdocWriteTrace.Enabled) McdocWriteTrace.Trace("type-cycle", "path=" + (jsonPath ?? "?") + " declared=" + declaredType.Kind);
+                if (McdocWriteTrace.Enabled)
+                {
+                    McdocWriteTrace.Trace("type-cycle", "path=" + (jsonPath ?? "?") + " declared=" + declaredType.Kind);
+                }
                 return node;
             }
-            if (declaredType is not null) visiting.Add(declaredType);
+            if (declaredType is not null)
+            {
+                visiting.Add(declaredType);
+            }
             try
             {
 
@@ -611,7 +725,10 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             finally
             {
-                if (declaredType is not null) visiting.RemoveAt(visiting.Count - 1);
+                if (declaredType is not null)
+                {
+                    visiting.RemoveAt(visiting.Count - 1);
+                }
             }
 
             return node;
@@ -636,14 +753,18 @@ namespace CBHK.Utility.Data.Mcdoc
             => typeKind == McdocTypeKind.Struct
                 ? jsonKind == McdocJsonKind.Object
                 : jsonKind == McdocJsonKind.Array;
+        #endregion
     }
 
     /// <summary>老入口的过渡壳：对拍工具（e2e）与探针无需改动即可继续使用。</summary>
     public static class McdocTreeBuilder
     {
+        #region Field
         public const int MaxDepth = McdocNodeFactory.MaxDepth;
         public const int MaxNodes = McdocNodeFactory.MaxNodes;
+        #endregion
 
+        #region 方法
         public static McdocTreeNode BuildRoot(McdocType rootType, McdocJsonValue json, McdocRuntime runtime,
             bool narrow = true, Action<McdocTreeNode> onValueChanged = null, Action<McdocTreeNode> onStructureChanged = null)
             => new McdocNodeFactory().BuildRoot(rootType, json, runtime, narrow, onValueChanged, onStructureChanged);
@@ -655,5 +776,6 @@ namespace CBHK.Utility.Data.Mcdoc
         public static ObservableCollection<McdocTreeNode> Build(McdocType rootType, McdocJsonValue json, McdocRuntime runtime,
             Action<McdocTreeNode> onValueChanged = null, Action<McdocTreeNode> onStructureChanged = null)
             => new McdocNodeFactory().Build(rootType, json, runtime, onValueChanged, onStructureChanged);
+        #endregion
     }
 }

@@ -22,6 +22,7 @@ namespace CBHK.View.Component.Datapack.HomePage
             InitializeComponent();
         }
 
+        #region 方法
         /// <summary>
         /// 进入固定区域
         /// </summary>
@@ -75,7 +76,9 @@ namespace CBHK.View.Component.Datapack.HomePage
                 currentDateItem.Items.Remove(currentContentItem);
                 //如果没有子级则折叠
                 if (currentDateItem.Items.Count == 0)
+                {
                     currentDateItem.Visibility = Visibility.Collapsed;
+                }
                 context.RecentContentDateItemList[0].Items.Add(currentContentItem);
                 context.RecentContentDateItemList[0].Visibility = Visibility.Visible;
             }
@@ -89,7 +92,9 @@ namespace CBHK.View.Component.Datapack.HomePage
                 context.RecentContentDateItemList[0].Items.Remove(currentContentItem);
                 //如果固定节点没有子级则折叠
                 if (context.RecentContentDateItemList[0].Items.Count == 0)
+                {
                     context.RecentContentDateItemList[0].Visibility = Visibility.Collapsed;
+                }
                 //获取指定文件的最后编辑时间
                 DateTime currentTime = File.GetLastWriteTime(Path.Text);
                 string timeMarker = TimeDifferenceCalculater.Calculate(currentTime);
@@ -105,5 +110,6 @@ namespace CBHK.View.Component.Datapack.HomePage
                 }
             }
         }
+        #endregion
     }
 }

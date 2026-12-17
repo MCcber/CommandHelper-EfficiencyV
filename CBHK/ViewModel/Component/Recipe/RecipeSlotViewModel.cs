@@ -61,12 +61,16 @@ namespace CBHK.ViewModel.Component.Recipe
         private static BitmapImage GetEmptyImage()
         {
             if (emptyImage is not null)
+            {
                 return emptyImage;
+            }
 
             string path = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\Recipe\Image\Empty.png";
             // 图集缺失时不要抛，槽位按无图显示
             if (!System.IO.File.Exists(path))
+            {
                 return null;
+            }
 
             return emptyImage = new BitmapImage(new Uri(path));
         }
@@ -74,7 +78,9 @@ namespace CBHK.ViewModel.Component.Recipe
         public static string GetItemId(ItemStructure item)
         {
             if (item is null || string.IsNullOrEmpty(item.IDAndName))
+            {
                 return "";
+            }
             int index = item.IDAndName.IndexOf(':');
             return index < 0 ? item.IDAndName : item.IDAndName[..index];
         }
@@ -82,7 +88,9 @@ namespace CBHK.ViewModel.Component.Recipe
         private void Drop(ItemStructure item)
         {
             if (item is not null)
+            {
                 Owner.ApplyDrop(this, item);
+            }
         }
 
         private void Open()

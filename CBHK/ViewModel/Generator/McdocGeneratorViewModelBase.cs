@@ -100,10 +100,22 @@ namespace CBHK.ViewModel.Generator
         {
             get
             {
-                if (syncInFlight || digestingText) return McdocSyncPhase.Digesting;
-                if (loading || rebuildScheduled) return McdocSyncPhase.Rebuilding;
-                if (syncDeferred || rebuildDeferred || textPendingSync) return McdocSyncPhase.Deferred;
-                if (suppressReload || resolvingText) return McdocSyncPhase.Pushing;
+                if (syncInFlight || digestingText)
+                {
+                    return McdocSyncPhase.Digesting;
+                }
+                if (loading || rebuildScheduled)
+                {
+                    return McdocSyncPhase.Rebuilding;
+                }
+                if (syncDeferred || rebuildDeferred || textPendingSync)
+                {
+                    return McdocSyncPhase.Deferred;
+                }
+                if (suppressReload || resolvingText)
+                {
+                    return McdocSyncPhase.Pushing;
+                }
                 return McdocSyncPhase.Idle;
             }
         }
@@ -269,19 +281,37 @@ namespace CBHK.ViewModel.Generator
         {
             var root = CurrentRootType();
             var symbols = sessionSymbols ?? resource?.McdocTypes;
-            if (root is null || root.Kind != McdocTypeKind.Dispatcher || symbols is null) return (null, null);
+            if (root is null || root.Kind != McdocTypeKind.Dispatcher || symbols is null)
+            {
+                return (null, null);
+            }
             var index = root.Indices?.FirstOrDefault(item => item is { Kind: McdocIndexKind.Static })?.Value;
-            if (string.IsNullOrEmpty(index)) return (null, null);
+            if (string.IsNullOrEmpty(index))
+            {
+                return (null, null);
+            }
             // 不传版本：这里要的是 dispatch 语句自己的注解，成员表本身不带版本过滤
             var members = symbols.GetDispatcherMembers(root.Registry, null);
-            if (members is null || !members.TryGetValue(index, out var member) || member?.Attributes is null) return (null, null);
+            if (members is null || !members.TryGetValue(index, out var member) || member?.Attributes is null)
+            {
+                return (null, null);
+            }
             string since = null;
             string until = null;
             foreach (var attribute in member.Attributes)
             {
-                if (attribute is null) continue;
-                if (string.Equals(attribute.Name, "since", StringComparison.Ordinal)) since = attribute.Value?.AsString();
-                else if (string.Equals(attribute.Name, "until", StringComparison.Ordinal)) until = attribute.Value?.AsString();
+                if (attribute is null)
+                {
+                    continue;
+                }
+                if (string.Equals(attribute.Name, "since", StringComparison.Ordinal))
+                {
+                    since = attribute.Value?.AsString();
+                }
+                else if (string.Equals(attribute.Name, "until", StringComparison.Ordinal))
+                {
+                    until = attribute.Value?.AsString();
+                }
             }
             return (since, until);
         }
@@ -297,9 +327,15 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private List<string> NarrowByEntryVersionRange(List<string> versions)
         {
-            if (versions.Count == 0) return versions;
+            if (versions.Count == 0)
+            {
+                return versions;
+            }
             var (since, until) = ReadEntryVersionRange();
-            if (string.IsNullOrEmpty(since) && string.IsNullOrEmpty(until)) return versions;
+            if (string.IsNullOrEmpty(since) && string.IsNullOrEmpty(until))
+            {
+                return versions;
+            }
             var kept = versions.Where(version => IsInEntryVersionRange(version, since, until)).ToList();
             if (kept.Count == 0)
             {
@@ -320,12 +356,21 @@ namespace CBHK.ViewModel.Generator
         private string ClampToEntryVersionRange(string version)
         {
             var (since, until) = ReadEntryVersionRange();
-            if (IsInEntryVersionRange(version, since, until)) return version;
-            if (GameVersionOptions.Count == 0) return version;
+            if (IsInEntryVersionRange(version, since, until))
+            {
+                return version;
+            }
+            if (GameVersionOptions.Count == 0)
+            {
+                return version;
+            }
             // 下拉是倒序：比 since 还老 → 取最老的合法项（末项）；比 until 还新 → 取最新的合法项（首项）
             var belowSince = !string.IsNullOrEmpty(since) && McdocAttributeRegistry.CompareVersions(version, since) < 0;
             var fallback = belowSince ? GameVersionOptions[GameVersionOptions.Count - 1]?.Name : GameVersionOptions[0]?.Name;
-            if (string.IsNullOrWhiteSpace(fallback)) return version;
+            if (string.IsNullOrWhiteSpace(fallback))
+            {
+                return version;
+            }
             McdocWriteTrace.Trace("entry-version-clamp", "entry=" + EntryId + " from=" + version + " to=" + fallback);
             return fallback;
         }
@@ -335,7 +380,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void AdoptGameVersion(string version)
         {
-            if (string.IsNullOrWhiteSpace(version)) return;
+            if (string.IsNullOrWhiteSpace(version))
+            {
+                return;
+            }
             version = ClampToEntryVersionRange(version);
             if (!GameVersionOptions.Any(option => string.Equals(option?.Name, version, StringComparison.Ordinal)))
             {
@@ -346,7 +394,10 @@ namespace CBHK.ViewModel.Generator
                 });
             }
             var option = GameVersionOptions.FirstOrDefault(item => string.Equals(item?.Name, version, StringComparison.Ordinal));
-            if (ReferenceEquals(option, selectedGameVersionOption)) return;
+            if (ReferenceEquals(option, selectedGameVersionOption))
+            {
+                return;
+            }
             selectedGameVersionOption = option;
             OnPropertyChanged(nameof(SelectedGameVersionOption));
         }
@@ -367,13 +418,19 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ScheduleRuntimeRefresh()
         {
-            if (resource is null) return;
+            if (resource is null)
+            {
+                return;
+            }
             if (IsRuntimeReady())
             {
                 RefreshWithReadyRuntime();
                 return;
             }
-            if (runtimeRefreshTimer is not null) return;
+            if (runtimeRefreshTimer is not null)
+            {
+                return;
+            }
             var attempts = 0;
             runtimeRefreshTimer = new System.Windows.Threading.DispatcherTimer
             {
@@ -404,7 +461,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void RefreshWithReadyRuntime()
         {
-            if (!needsRuntimeRefresh) return;   // 建树时数据就是齐的：正常路径一次都不用重来
+            if (!needsRuntimeRefresh)
+            {
+                return;   // 建树时数据就是齐的：正常路径一次都不用重来
+            }
             needsRuntimeRefresh = false;
             defaultDocumentDegraded = false;
             FillGameVersionOptions();
@@ -417,8 +477,14 @@ namespace CBHK.ViewModel.Generator
             if (untouched && !versionChanged)
             {
                 // 入口文件就是这份文档：按同一份来源重来（换成 LoadDefault 会把文件内容换成代数默认值）
-                if (defaultDocumentText is not null) LoadMcdocTree(defaultDocumentText);
-                else LoadDefault();
+                if (defaultDocumentText is not null)
+                {
+                    LoadMcdocTree(defaultDocumentText);
+                }
+                else
+                {
+                    LoadDefault();
+                }
                 return;
             }
             // 用户没动过文档：换了版本就按同一份来源重新起一份（别把老默认文档当用户数据重放一遍）
@@ -448,8 +514,14 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         public void OnJsonEditorTextChanged(string text)
         {
-            if (suppressReload) return;
-            if (text == JsonText) return;
+            if (suppressReload)
+            {
+                return;
+            }
+            if (text == JsonText)
+            {
+                return;
+            }
             if (text == lastSyncedText)
             {
                 textPendingSync = false;
@@ -467,7 +539,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private bool DigestEditorText()
         {
-            if (jsonEditor is null || digestingText) return !textParseFailed;
+            if (jsonEditor is null || digestingText)
+            {
+                return !textParseFailed;
+            }
             var text = jsonEditor.Text;
             // 粘贴常常带进"看不见的空白"（BOM / 不换行空格 / 全角空格）：它们会让严格解析直接判非法，
             // 现象就是"粘贴了一大段合法 JSON，左侧树一动不动"。这里先归一再解析，并把归一后的文本写回编辑器
@@ -513,7 +588,10 @@ namespace CBHK.ViewModel.Generator
 
         private void ScheduleReload()
         {
-            if (reloadTimer is null && !EnsureTimer()) return;
+            if (reloadTimer is null && !EnsureTimer())
+            {
+                return;
+            }
             // 小文档 120ms 就够；大文档（连续输入 + 长文本）放宽到 300ms，避免每次击键都 diff 整篇
             reloadTimer.Interval = TimeSpan.FromMilliseconds((JsonText?.Length ?? 0) > 40000 ? 300 : 120);
             reloadTimer.Stop();
@@ -533,7 +611,10 @@ namespace CBHK.ViewModel.Generator
                 return;
             }
             // 文本没有真的变（树编辑回写引起的排版）：不要重解析，更不要换 AST
-            if (text == lastSyncedText) return;
+            if (text == lastSyncedText)
+            {
+                return;
+            }
             var newRoot = parsedText;
             if (jsonEditor is not null)
             {
@@ -551,7 +632,10 @@ namespace CBHK.ViewModel.Generator
                 // 跨成员 / 换形状 / 整篇替换由它自己回落成整篇解析
                 bool incrementalOk;
                 using (McdocWriteTrace.Stage("sync.incremental")) incrementalOk = jsonEditor.State.TryIncrementalReparse(text);
-                if (!incrementalOk) using (McdocWriteTrace.Stage("sync.reparse")) jsonEditor.State.Reparse();
+                if (!incrementalOk)
+                {
+                    using (McdocWriteTrace.Stage("sync.reparse")) jsonEditor.State.Reparse();
+                }
                 newRoot = jsonEditor.State.Root;
             }
 
@@ -629,9 +713,18 @@ namespace CBHK.ViewModel.Generator
         /// <summary>文本通道结果记账：常开计数 + 一行可读摘要（回落原因不再只藏在 trace 里）。</summary>
         private void RecordSync(McdocSyncStats stats)
         {
-            if (stats is null) return;
-            if (stats.Fallback) syncFallbackCount++;
-            else syncFastCount++;
+            if (stats is null)
+            {
+                return;
+            }
+            if (stats.Fallback)
+            {
+                syncFallbackCount++;
+            }
+            else
+            {
+                syncFastCount++;
+            }
             syncDebugSuffix = "sync fast#" + syncFastCount + " fallback#" + syncFallbackCount
                 + " anchors#" + stats.StructureAnchors + " rebuilt#" + stats.RebuiltNodes
                 + " item#" + stats.ItemOps + " member#" + stats.MemberOps
@@ -639,7 +732,10 @@ namespace CBHK.ViewModel.Generator
                 + " ms#" + stats.ElapsedMs + " phase=" + SyncPhase
                 + (stats.Fallback && !string.IsNullOrEmpty(stats.FallbackReason) ? " why=" + stats.FallbackReason : "");
             McdocWriteTrace.Log("sync 结果", null, syncDebugSuffix);
-            if (McdocWriteTrace.StatsEnabled) MdocStatus = syncDebugSuffix;
+            if (McdocWriteTrace.StatsEnabled)
+            {
+                MdocStatus = syncDebugSuffix;
+            }
         }
 
         private bool EnsureTimer()
@@ -672,7 +768,10 @@ namespace CBHK.ViewModel.Generator
         {
             // 优先读编辑器当前文本：VM 的 JsonText 副本可能落后（落后就会用旧文本重解析）
             var text = jsonEditor is not null ? jsonEditor.Text : JsonText;
-            if (string.IsNullOrWhiteSpace(text)) return false;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
             // 粘贴带进的"看不见的空白"（BOM / 不换行空格 / 全角空格）在这里**必须**先归一：
             // 防抖 tick 走的就是这个出口（OnJsonEditorTextChanged → ScheduleReload → SyncTextToTree），
             // 严格解析会直接判非法 → 树按契约冻死 → 用户看到的是"粘贴整篇，左侧一动不动"。
@@ -728,7 +827,10 @@ namespace CBHK.ViewModel.Generator
 
         private void ShowSyntaxError(McdocJsonParser.SyntaxError error)
         {
-            if (error is null) return;
+            if (error is null)
+            {
+                return;
+            }
             syntaxOverlay?.Show(error);
             MdocStatus = "JSON 语法错误：第 " + error.Line + " 行第 " + error.Column + " 列 — " + error.Message;
         }
@@ -749,7 +851,10 @@ namespace CBHK.ViewModel.Generator
                 suppressReload = true;
                 try
                 {
-                    if (editor.Text != JsonText) editor.Reload(JsonText);
+                    if (editor.Text != JsonText)
+                    {
+                        editor.Reload(JsonText);
+                    }
                 }
                 finally
                 {
@@ -793,7 +898,10 @@ namespace CBHK.ViewModel.Generator
             try
             {
                 SyncJsonTextOnce();
-                if (!syncPending) return;
+                if (!syncPending)
+                {
+                    return;
+                }
                 syncPending = false;
                 SyncJsonTextOnce();
             }
@@ -808,11 +916,20 @@ namespace CBHK.ViewModel.Generator
 
         private void EnsureTextGeneration()
         {
-            if (jsonEditor is null) return;
+            if (jsonEditor is null)
+            {
+                return;
+            }
             // 没换代就不可能不同代：O(1) 跳过（大文档上每次防抖都扫全树是纯浪费）
-            if (jsonEditor.State.Generation == lastTextGeneration) return;
+            if (jsonEditor.State.Generation == lastTextGeneration)
+            {
+                return;
+            }
             lastTextGeneration = jsonEditor.State.Generation;
-            if (jsonEditor.State.IsInStepWithDocument) return;
+            if (jsonEditor.State.IsInStepWithDocument)
+            {
+                return;
+            }
             McdocWriteTrace.Log("AST 与文本不同代，按当前文本重解析", null,
                 "AST文本长=" + (jsonEditor.State.RootText?.Length ?? 0) + " 编辑器=" + (jsonEditor.Text ?? "").Length);
             jsonEditor.State.Reparse();
@@ -820,9 +937,18 @@ namespace CBHK.ViewModel.Generator
 
         private void VerifyJsonTextGeneration(string source)
         {
-            if (!McdocWriteTrace.Enabled) return;   // 诊断：不进生产热路径
-            if (string.IsNullOrWhiteSpace(JsonText)) return;
-            if (McdocJsonParser.TryParse(JsonText, out _, out var syntaxError)) return;
+            if (!McdocWriteTrace.Enabled)
+            {
+                return;   // 诊断：不进生产热路径
+            }
+            if (string.IsNullOrWhiteSpace(JsonText))
+            {
+                return;
+            }
+            if (McdocJsonParser.TryParse(JsonText, out _, out var syntaxError))
+            {
+                return;
+            }
             MdocStatus = "文本与树不同代（" + source + "）：" + syntaxError.Message;
             McdocWriteTrace.Log(source + " 写回后文本不可解析", null,
                 syntaxError.Message + " | 长度=" + JsonText.Length);
@@ -931,9 +1057,15 @@ namespace CBHK.ViewModel.Generator
 
         private bool TrySpliceDirtySubtree()
         {
-            if (jsonEditor is null || document is null) return false;
+            if (jsonEditor is null || document is null)
+            {
+                return false;
+            }
             var dirty = document.TakeTextDirtyNode(out var removedItem);
-            if (dirty is null) return false;
+            if (dirty is null)
+            {
+                return false;
+            }
             var state = jsonEditor.State;
             // 条目级：列表尾部增/删一条时文本里只需要插入或抹掉这一条 —— 重排整个数组在 1MB 档就是一次全文格式化
             if (dirty.Json is not null)
@@ -959,8 +1091,14 @@ namespace CBHK.ViewModel.Generator
             {
                 node = node.Parent;
             }
-            if (node?.Json is null) return false;
-            if (!state.SpliceSubtree(document.RootJson, node.Json)) return false;
+            if (node?.Json is null)
+            {
+                return false;
+            }
+            if (!state.SpliceSubtree(document.RootJson, node.Json))
+            {
+                return false;
+            }
             lastSplicedNode = node;
             McdocWriteTrace.Log("子树写回命中", null,
                 "path=" + (node.JsonPath ?? "?") + " dirty=" + (dirty.JsonPath ?? "?"));
@@ -975,16 +1113,31 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private bool TryResolveDirtyText(McdocTreeNode edited)
         {
-            if (jsonEditor is null || resolvingText || loading) return false;
-            if (!textParseFailed && !textPendingSync) return false;
+            if (jsonEditor is null || resolvingText || loading)
+            {
+                return false;
+            }
+            if (!textParseFailed && !textPendingSync)
+            {
+                return false;
+            }
             // 用户正在右侧打字：这一刻不动他的文本（与"推迟重建"同一条政策）
-            if (IsTextEditorFocused()) return false;
+            if (IsTextEditorFocused())
+            {
+                return false;
+            }
             var text = jsonEditor.Text ?? "";
             // 文本其实是合法的（只是还没消化）：交给既有的消化/同步通道
-            if (McdocJsonParser.TryParse(text, out _, out var error)) return false;
+            if (McdocJsonParser.TryParse(text, out _, out var error))
+            {
+                return false;
+            }
 
             var offset = error is null ? text.Length : McdocJsonRegions.OffsetOf(text, error.Line, error.Column);
-            if (!McdocJsonRegions.TryFindEnclosing(text, offset, out var dirty)) return false;
+            if (!McdocJsonRegions.TryFindEnclosing(text, offset, out var dirty))
+            {
+                return false;
+            }
 
             // 本次改动落在脏容器里 → 只换这一段（容器外的用户文本原样保留）；
             // 落在外面 → 整篇以模型为准（两侧只能二选一，硬拼会写出半成品）。
@@ -994,11 +1147,17 @@ namespace CBHK.ViewModel.Generator
             if (localMerge)
             {
                 var replacement = McdocJsonRegions.Resolve(document.RootJson, dirty.Segments);
-                if (replacement is not null) resolved = McdocJsonRegions.Splice(text, dirty, replacement);
+                if (replacement is not null)
+                {
+                    resolved = McdocJsonRegions.Splice(text, dirty, replacement);
+                }
             }
             resolved ??= McdocJsonFormatter.Format(document.RootJson);
             // 写出去之前再验收一次：宁可不动，也不给用户一份半成品
-            if (!McdocJsonParser.TryParse(resolved, out _, out _)) return false;
+            if (!McdocJsonParser.TryParse(resolved, out _, out _))
+            {
+                return false;
+            }
 
             resolvingText = true;
             try
@@ -1050,7 +1209,10 @@ namespace CBHK.ViewModel.Generator
         {
             var segments = new List<object>();
             var path = node?.JsonPath;
-            if (string.IsNullOrEmpty(path) || path[0] != '$') return segments;
+            if (string.IsNullOrEmpty(path) || path[0] != '$')
+            {
+                return segments;
+            }
             var index = 1;
             while (index < path.Length)
             {
@@ -1064,8 +1226,14 @@ namespace CBHK.ViewModel.Generator
                 else if (path[index] == '[')
                 {
                     var close = path.IndexOf(']', index);
-                    if (close < 0) return [];
-                    if (!int.TryParse(path.Substring(index + 1, close - index - 1), out var slot)) return [];
+                    if (close < 0)
+                    {
+                        return [];
+                    }
+                    if (!int.TryParse(path.Substring(index + 1, close - index - 1), out var slot))
+                    {
+                        return [];
+                    }
                     segments.Add(slot);
                     index = close + 1;
                 }
@@ -1085,9 +1253,15 @@ namespace CBHK.ViewModel.Generator
         private void EnsureProjectionMatchesDocument(McdocTreeNode from = null)
         {
             var root = document?.RootJson;
-            if (root is null) return;
+            if (root is null)
+            {
+                return;
+            }
             var projectionSignature = document.Generation * 397 ^ projector.SpliceCount ^ (projector.ResetCount << 8);
-            if (projectionSignature == lastProjectionGeneration) return;
+            if (projectionSignature == lastProjectionGeneration)
+            {
+                return;
+            }
             lastProjectionGeneration = projectionSignature;
             // 树节点自己的 Json 也要以 RootJson 为准：局部拼接可能让它指向上一代 AST 的同值对象 ——
             // 只重置投影是修不好的（重建出来的行还是指向旧对象），必须先按文档把节点重指
@@ -1095,7 +1269,10 @@ namespace CBHK.ViewModel.Generator
             var staleNodes = new List<McdocTreeNode>();
             void Walk(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 var field = node.FieldName;
                 if (node.Json is not null && field is { Length: > 0 } && node.JsonPath is { Length: > 0 } path
                     && path.EndsWith("." + field, StringComparison.Ordinal))
@@ -1130,14 +1307,23 @@ namespace CBHK.ViewModel.Generator
                 return;
             }
             // 知道是哪棵子树脏了就只查它（局部拼接只动那一层）；不知道才整篇走
-            if (from is not null && document.IsAttached(from)) Walk(from);
-            else foreach (var node in document.Nodes) Walk(node);
+            if (from is not null && document.IsAttached(from))
+            {
+                Walk(from);
+            }
+            else
+            {
+                foreach (var node in document.Nodes) Walk(node);
+            }
             if (staleNodes.Count > 0)
             {
                 foreach (var node in staleNodes)
                 {
                     var parent = node.Parent;
-                    if (parent is null) continue;
+                    if (parent is null)
+                    {
+                        continue;
+                    }
                     parent.Children.Remove(node);
                     parent.Items.Remove(node);
                     parent.SelectedUnionChildren.Remove(node);
@@ -1146,7 +1332,10 @@ namespace CBHK.ViewModel.Generator
                 projector.Reset(document.ProjectionRoots);
                 return;
             }
-            if (repaired == 0) return;
+            if (repaired == 0)
+            {
+                return;
+            }
             // 值变了：行的 Head（编辑器/候选/标签）必须按新值重算
             foreach (var row in projector.Rows) row.RefreshHead();
         }
@@ -1247,7 +1436,10 @@ namespace CBHK.ViewModel.Generator
             // 点按钮这一拍先补跑被推迟的消化：扫的必须是"屏幕这一代"的树
             FlushDeferredRebuild();
             var target = document;
-            if (target is null) return;
+            if (target is null)
+            {
+                return;
+            }
             var leftovers = target.FindUnknownFields();
             if (leftovers.Count == 0)
             {
@@ -1255,13 +1447,19 @@ namespace CBHK.ViewModel.Generator
                 return;
             }
             var listed = string.Join("、", leftovers.Take(8).Select(node => node.JsonPath ?? node.FieldName ?? "?"));
-            if (leftovers.Count > 8) listed += " 等";
+            if (leftovers.Count > 8)
+            {
+                listed += " 等";
+            }
             var confirmed = MessageBox.Show(
                 "将要清理 " + leftovers.Count + " 个当前版本不支持的遗留键：\n" + listed
                 + "\n\n这些键会从右侧 JSON 里删除（不可撤销）。",
                 "清空当前版本不存在节点",
                 MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
-            if (!confirmed) return;
+            if (!confirmed)
+            {
+                return;
+            }
 
             var wasLoading = loading;
             loading = true;
@@ -1289,7 +1487,10 @@ namespace CBHK.ViewModel.Generator
         /// <summary>把当前 JSON 写到指定路径；探针走这条，避免依赖剪贴板/对话框。</summary>
         public bool WriteJsonFile(string path)
         {
-            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(JsonText)) return false;
+            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(JsonText))
+            {
+                return false;
+            }
             File.WriteAllText(path, JsonText);
             return true;
         }
@@ -1395,7 +1596,10 @@ namespace CBHK.ViewModel.Generator
             // 版本候选只在第一次建立；之后切实体/切 dispatcher 不能清空重填：
             // XAML 的版本下拉会在 Clear/Repopulate 期间连续触发 SelectionChanged，
             // 页面侧会跟着清实体列表，表现就是启动/切换时"假死"。
-            if (GameVersionOptions.Count == 0) FillGameVersionOptions();
+            if (GameVersionOptions.Count == 0)
+            {
+                FillGameVersionOptions();
+            }
             // 版本只是"选中项"，这里落值不触发重建（紧接着就会 CreateDocument + Load）
             AdoptGameVersion(gameVersion);
             McdocExpandState.BeginSession(EntryId, this);
@@ -1427,7 +1631,10 @@ namespace CBHK.ViewModel.Generator
             // 换版本会重新走 CreateDocument，所以注册一次即可按版本刷新。
             McdocBlockStates.Register(sessionSymbols ?? resource.McdocTypes, SelectedGameVersionName);
             // 数据没就绪就建的文档：必选判别键只能落成空串，等数据到位要按同一份来源重来一次
-            if (!IsRuntimeReady()) needsRuntimeRefresh = true;
+            if (!IsRuntimeReady())
+            {
+                needsRuntimeRefresh = true;
+            }
             // 日志第一行就暴露"跑的是哪一版"：VS 调试用的是启动那一刻装进内存的 DLL，重新生成不会换掉它，
             // 没有这行标记，就分不清"代码没生效"和"跑的是旧进程"。
             McdocWriteTrace.Trace("mcdoc-build", "marker=" + McdocWriteTrace.BuildMarker
@@ -1449,7 +1656,10 @@ namespace CBHK.ViewModel.Generator
             {
                 // 建树期给节点赋默认值（枚举默认项、bool 初值、union 分支镜像）也会触发这个回调：
                 // 既不能当用户编辑写进 JSON，也不能回写文本（回写会让编辑器再解析一份 AST，树与文本从此分离）
-                if (loading) return;
+                if (loading)
+                {
+                    return;
+                }
                 // union 行的 JSON 由"切分支"维护（FollowSelectedBranchShape），分支镜像只是显示，不能再算一遍。
                 // 但**标量分支是镜像到本行编辑器的**（ScalarEditorKind != null）：用户敲的就是这一行，必须回写。
                 var unionStructuralBranch = node.Type?.Kind == McdocTypeKind.Union && node.ScalarEditorKind is null;
@@ -1500,14 +1710,20 @@ namespace CBHK.ViewModel.Generator
                         if (IsTextEditorFocused())
                         {
                             pipeline.RefreshValueOnly(node);
-                            if (pipeline.ValueDrivesDependents(node)) ScheduleRebuild(node.RebuildAnchor);
+                            if (pipeline.ValueDrivesDependents(node))
+                            {
+                                ScheduleRebuild(node.RebuildAnchor);
+                            }
                         }
                         else
                         {
                             // 统一入口：刷诊断 + 重建"靠这个键解出来"的兄弟子树（dispatcher 索引）
                             pipeline.OnValueChanged(node);
                             // 只有"这个键真的有依赖方"才排重建：否则一次数字/布尔改动会白重建一层（行拼接 → 滚动视图跳）
-                            if (node.IsRuntimeDependent && (pipeline?.ValueDrivesDependents(node) ?? true)) ScheduleRebuild(node.RebuildAnchor);
+                            if (node.IsRuntimeDependent && (pipeline?.ValueDrivesDependents(node) ?? true))
+                            {
+                                ScheduleRebuild(node.RebuildAnchor);
+                            }
                         }
                         McdocWriteTrace.Log("值编辑走手术式回写", node,
                             "span=" + slot.Start + "+" + slot.Length);
@@ -1519,9 +1735,15 @@ namespace CBHK.ViewModel.Generator
                     // 手术式落地失败（值变成容器/多行/锚点丢失）：AST 已经写过，走整篇回写即可，不再二次 ApplyNodeValue
                     McdocWriteTrace.Log("值编辑退回整篇", node, "路径=" + (node.JsonPath ?? "?"));
                     SyncJsonText();
-                    if (IsTextEditorFocused()) pipeline.RefreshValueOnly(node);
+                    if (IsTextEditorFocused())
+                    {
+                        pipeline.RefreshValueOnly(node);
+                    }
                     if (node.Type?.Kind != McdocTypeKind.Union && node.IsRuntimeDependent
-                        && (pipeline?.ValueDrivesDependents(node) ?? true)) ScheduleRebuild(node.RebuildAnchor);
+                        && (pipeline?.ValueDrivesDependents(node) ?? true))
+                    {
+                        ScheduleRebuild(node.RebuildAnchor);
+                    }
                     return;
                 }
                 if (!unionStructuralBranch && jsonEditor is not null && node.Json is not null)
@@ -1529,12 +1751,18 @@ namespace CBHK.ViewModel.Generator
                     McdocWriteTrace.Log("值编辑未走快路径", node,
                         "捕获定位失败 路径=" + (node.JsonPath ?? "?") + " 值=" + node.Json.Kind);
                 }
-                if (!unionStructuralBranch) McdocCollectionEditor.Default.ApplyNodeValue(node);
+                if (!unionStructuralBranch)
+                {
+                    McdocCollectionEditor.Default.ApplyNodeValue(node);
+                }
                 // 与快路径同一拍：可选节点被清空 / union 回（未设置）时编辑器种类换代，必须换行实例。
                 RefreshRowShape(node);
                 // 右侧有语法错误 / 还没消化：先用"最小完整容器"把它收敛成合法的一份（值已经落进模型了），
                 // 成功后文本与树同代，这次编辑也就同时进了右侧 —— 不再停在"只改树、文本冻结"。
-                if (!textReady && TryResolveDirtyText(node.Parent ?? node)) return;
+                if (!textReady && TryResolveDirtyText(node.Parent ?? node))
+                {
+                    return;
+                }
                 // 这个值参与过动态索引（例如 advancement 的 trigger 决定 ...minecraft:trigger[[trigger]] 展开什么）：
                 // 只重排文本会让 spread 停在旧分支，必须按新 JSON 重建
                 SyncJsonText();
@@ -1555,7 +1783,10 @@ namespace CBHK.ViewModel.Generator
             {
                 // 右侧有语法错误 / 还没消化：结构编辑的 JSON 已经由编辑器写完，
                 // 先按"最小完整容器"把文本收敛成合法的一份（= 左侧这次改动同步到右侧），再谈重建。
-                if ((textParseFailed || textPendingSync) && !digestingText && TryResolveDirtyText(node)) return;
+                if ((textParseFailed || textPendingSync) && !digestingText && TryResolveDirtyText(node))
+                {
+                    return;
+                }
                 // 结构变更只有一份实现（McdocPipeline）：运行期依赖 / 再入 / 刷新次序都在里面
                 pipeline.OnStructureChanged(node);
             };
@@ -1578,7 +1809,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void OnChildrenBuilt(McdocTreeNode node)
         {
-            if (loading || node is null) return;
+            if (loading || node is null)
+            {
+                return;
+            }
             // 闸门内不丢弃、只登记：闸门结束后由管线补跑一次（McdocPipeline.DrainPendingChildBuilds）。
             // 丢弃会让新子树里的必填判别键永远不落盘 —— 表现是"加了元素，同层调度器成员一个都不出现"。
             pipeline?.NoteChildrenBuilt(node);
@@ -1602,12 +1836,24 @@ namespace CBHK.ViewModel.Generator
             {
                 return false;
             }
-            if (focused is null) return false;
+            if (focused is null)
+            {
+                return false;
+            }
             for (var current = focused; current is not null; current = ParentOf(current))
             {
-                if (current is System.Windows.Controls.ComboBox combo) return combo.IsDropDownOpen;   // 下拉展开时正在选，别换行
-                if (current is System.Windows.Controls.Primitives.TextBoxBase) return true;
-                if (current is McdocTreeRowView) return false;
+                if (current is System.Windows.Controls.ComboBox combo)
+                {
+                    return combo.IsDropDownOpen;   // 下拉展开时正在选，别换行
+                }
+                if (current is System.Windows.Controls.Primitives.TextBoxBase)
+                {
+                    return true;
+                }
+                if (current is McdocTreeRowView)
+                {
+                    return false;
+                }
             }
             return false;
 
@@ -1616,8 +1862,13 @@ namespace CBHK.ViewModel.Generator
                 try
                 {
                     if (current is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D)
+                    {
                         return System.Windows.Media.VisualTreeHelper.GetParent(current);
-                    if (current is FrameworkContentElement element) return element.Parent;
+                    }
+                    if (current is FrameworkContentElement element)
+                    {
+                        return element.Parent;
+                    }
                 }
                 catch (Exception)
                 {
@@ -1633,7 +1884,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ArmDeferredFlush()
         {
-            if (deferredFlushTimer is not null) return;
+            if (deferredFlushTimer is not null)
+            {
+                return;
+            }
             deferredFlushTimer = new System.Windows.Threading.DispatcherTimer
             {
                 Interval = TimeSpan.FromMilliseconds(60),
@@ -1646,7 +1900,10 @@ namespace CBHK.ViewModel.Generator
                     deferredFlushTimer = null;
                     return;
                 }
-                if (IsTextEditorFocused()) return;    // 还在打字：继续等下一拍
+                if (IsTextEditorFocused())
+                {
+                    return;    // 还在打字：继续等下一拍
+                }
                 deferredFlushTimer.Stop();
                 deferredFlushTimer = null;
                 FlushDeferredRebuild();
@@ -1721,10 +1978,19 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ScheduleRebuild(McdocTreeNode anchor = null)
         {
-            if (anchor is not null) pendingRebuildAnchor = anchor;
-            if (rebuildScheduled) return;
+            if (anchor is not null)
+            {
+                pendingRebuildAnchor = anchor;
+            }
+            if (rebuildScheduled)
+            {
+                return;
+            }
             var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
-            if (dispatcher is null || dispatcher.HasShutdownStarted) return;
+            if (dispatcher is null || dispatcher.HasShutdownStarted)
+            {
+                return;
+            }
             rebuildScheduled = true;
             try
             {
@@ -1788,7 +2054,10 @@ namespace CBHK.ViewModel.Generator
                 for (var hop = 0; rebuilt is null && hop < 2; hop++)
                 {
                     current = current?.Parent;
-                    if (current is null) break;
+                    if (current is null)
+                    {
+                        break;
+                    }
                     rebuilt = document.RebuildNode(current);
                 }
             }
@@ -1903,7 +2172,10 @@ namespace CBHK.ViewModel.Generator
                     defaultDocumentText = McdocJsonFormatter.Format(
                         McdocDefaults.CanMaterialize(value) ? value : McdocJsonValue.Object());
                     LoadMcdocTree(defaultDocumentText);
-                    if (sourceNote.Length == 0) sourceNote = "已按代数默认值生成";
+                    if (sourceNote.Length == 0)
+                    {
+                        sourceNote = "已按代数默认值生成";
+                    }
                 }
             }
             catch (Exception error)
@@ -1929,15 +2201,24 @@ namespace CBHK.ViewModel.Generator
             mismatch = "";
             var declared = McdocDefaults.ResolveType(CurrentRootType(),
                 document?.CreateRuntime(), McdocDefaults.DefaultNode());
-            if (declared is null || declared.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe) return true;
-            if (!MdococJsonTryParse(text, out var parsed)) return true;   // 解析不了交给 LoadMcdocTree 去报语法错
+            if (declared is null || declared.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe)
+            {
+                return true;
+            }
+            if (!MdococJsonTryParse(text, out var parsed))
+            {
+                return true;   // 解析不了交给 LoadMcdocTree 去报语法错
+            }
             return McdocHelpers.RootShapeMatches(parsed, declared, out mismatch);
         }
 
         private static bool MdococJsonTryParse(string text, out McdocJsonValue value)
         {
             value = null;
-            if (string.IsNullOrWhiteSpace(text)) return false;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
             try
             {
                 value = McdocJsonTextParser.Parse(text).Root;
@@ -2041,7 +2322,10 @@ namespace CBHK.ViewModel.Generator
             try
             {
                 var configPath = Path.Combine(AppContext.BaseDirectory ?? "", "Configuration.json");
-                if (!File.Exists(configPath)) return null;
+                if (!File.Exists(configPath))
+                {
+                    return null;
+                }
                 return JObject.Parse(File.ReadAllText(configPath))["Generator"]?.ToObject<Dictionary<string, string>>();
             }
             catch (Exception)
@@ -2054,7 +2338,10 @@ namespace CBHK.ViewModel.Generator
         private static string ShowPath(string fullPath)
         {
             var baseDirectory = AppContext.BaseDirectory;
-            if (string.IsNullOrEmpty(fullPath) || string.IsNullOrEmpty(baseDirectory)) return fullPath;
+            if (string.IsNullOrEmpty(fullPath) || string.IsNullOrEmpty(baseDirectory))
+            {
+                return fullPath;
+            }
             return fullPath.StartsWith(baseDirectory, StringComparison.OrdinalIgnoreCase)
                 ? fullPath.Substring(baseDirectory.Length)
                 : fullPath;
@@ -2133,8 +2420,14 @@ namespace CBHK.ViewModel.Generator
             }
             // 物化写过键：物化改的是 AST，编辑器里的文本还是旧的 —— 必须以根 JSON 为准推一次，
             // 否则右侧 JSON 视图看不到刚落的默认值（"渲染完毕但 JSON 没有"就是这么来的）。
-            if (materializedOnLoad == 0) PushJsonText(jsonEditor?.Text ?? McdocJsonFormatter.Format(document.RootJson));
-            else SyncJsonText();
+            if (materializedOnLoad == 0)
+            {
+                PushJsonText(jsonEditor?.Text ?? McdocJsonFormatter.Format(document.RootJson));
+            }
+            else
+            {
+                SyncJsonText();
+            }
             EnsureTextGeneration();
             EnsureProjectionMatchesDocument();
             // 文本此刻就是"树已经消化过的那一代"：不记下来的话，编辑器抬一次同文本的 TextChanged 就会被当成用户输入
@@ -2159,7 +2452,10 @@ namespace CBHK.ViewModel.Generator
         /// <summary>编辑器里改了文本：防抖 300ms 后重建树。</summary>
         partial void OnJsonTextChanged(string value)
         {
-            if (suppressReload) return;
+            if (suppressReload)
+            {
+                return;
+            }
             ScheduleReload();
         }
         #endregion

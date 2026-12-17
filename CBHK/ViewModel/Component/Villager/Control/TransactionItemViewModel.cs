@@ -174,11 +174,17 @@ namespace CBHK.ViewModel.Component.Villager.Control
             string buyBItemCount = BuyBCountDisplayText.Replace("x", "");
             string sellItemCount = SellCountDisplayText.Replace("x", "");
             if (buyItemCount.Contains('.'))
+            {
                 buyItemCount = buyItemCount[..buyItemCount.IndexOf('.')];
+            }
             if (buyBItemCount.Contains('.'))
+            {
                 buyBItemCount = buyBItemCount[..buyBItemCount.IndexOf('.')];
+            }
             if (sellItemCount.Contains('.'))
+            {
                 sellItemCount = sellItemCount[..sellItemCount.IndexOf('.')];
+            }
 
             string result = "";
             string rewardExp = "rewardExp:" + (RewardExp ? 1 : 0) + "b,";
@@ -268,7 +274,9 @@ namespace CBHK.ViewModel.Component.Villager.Control
         public void UpdateBuyItem(object sender, DragEventArgs e)
         {
             if (sender is not Image currentImage || e.Data.GetData(typeof(Image)) is not Image image)
+            {
                 return;
+            }
             BuyImageSource = image.Source;
             BuyTag = image.Tag as ItemStructure;
             UpdateItem(currentImage, image);
@@ -282,7 +290,9 @@ namespace CBHK.ViewModel.Component.Villager.Control
         public void UpdateBuybItem(object sender, DragEventArgs e)
         {
             if (sender is not Image currentImage || e.Data.GetData(typeof(Image)) is not Image image)
+            {
                 return;
+            }
             BuyBImageSource = image.Source;
             BuyBTag = image.Tag as ItemStructure;
             UpdateItem(currentImage, image);
@@ -296,7 +306,9 @@ namespace CBHK.ViewModel.Component.Villager.Control
         public void UpdateSellItem(object sender, DragEventArgs e)
         {
             if (sender is not Image currentImage || e.Data.GetData(typeof(Image)) is not Image image)
+            {
                 return;
+            }
             SellImageSource = image.Source;
             SellTag = image.Tag as ItemStructure;
             UpdateItem(currentImage, image);

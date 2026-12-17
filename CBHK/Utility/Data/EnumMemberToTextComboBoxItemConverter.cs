@@ -19,10 +19,13 @@ namespace CBHK.Utility.Data
     {
         private sealed record Entry(VectorTextComboBoxItem Item, EnumMember Source);
 
+        #region Field
         private static readonly Dictionary<string, Entry> byKey = new(StringComparer.Ordinal);
         // VectorTextComboBoxItem 重写了 Equals（按 ItemID），这里必须按引用区分
         private static readonly Dictionary<VectorTextComboBoxItem, EnumMember> byItem = new(ReferenceEqualityComparer.Instance);
+        #endregion
 
+        #region 方法
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             if (value is IEnumerable<EnumMember> enumMembers)
@@ -74,5 +77,6 @@ namespace CBHK.Utility.Data
             byItem[item] = enumMember;
             return item;
         }
+        #endregion
     }
 }

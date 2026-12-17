@@ -30,12 +30,14 @@ namespace CBHK_Updater
     }
     public partial class MainWindow : Window
     {
+        #region 字段
         public static UpdateInfoForcast updateInfo;
         public static string nowVersion = "Unknown";
         public static bool isSilent = false;
         private long totalBytes;
         private string currentFile = "cbhk.zip"; // 下载文件名
-        private readonly HttpClient httpClient = new HttpClient();
+        private readonly HttpClient httpClient = new();
+        #endregion
 
         public MainWindow()
         {
@@ -73,6 +75,7 @@ namespace CBHK_Updater
             }
 
         }
+        #region 方法
         public void UnzipFile(string zipFilePath, string path)
         {
 
@@ -205,5 +208,6 @@ namespace CBHK_Updater
         {
             Environment.Exit(0);
         }
+        #endregion
     }
 }

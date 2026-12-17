@@ -25,19 +25,24 @@ namespace CBHK.Utility.Data
     /// </summary>
     public sealed class ArmorAttachableCatalog
     {
+        #region Field
         private const string PlayerSuffix = ".player";
         private const string HumanoidArmorPrefix = "geometry.humanoid.armor.";
         private const string PlayerArmorPrefix = "geometry.player.armor.";
 
         private readonly Dictionary<string, ArmorAttachable> byItem = new(StringComparer.OrdinalIgnoreCase);
+        #endregion
 
+        #region Property
         public ImmutableArray<ArmorAttachable> Entries { get; private set; } = ImmutableArray<ArmorAttachable>.Empty;
 
         /// <summary>读目录时跳过的文件与原因。界面要显示出来，不能悄悄少几件盔甲。</summary>
         public ImmutableArray<string> Notes { get; private set; } = ImmutableArray<string>.Empty;
 
         public int Count => byItem.Count;
+        #endregion
 
+        #region 方法
         public bool TryGet(string itemId, out ArmorAttachable attachable)
         {
             attachable = null;
@@ -47,7 +52,10 @@ namespace CBHK.Utility.Data
         /// <summary>几何名归一化：实体形态的名字映射到玩家形态，其余原样。</summary>
         public static string NormalizeGeometry(string geometryId)
         {
-            if (string.IsNullOrEmpty(geometryId)) return "";
+            if (string.IsNullOrEmpty(geometryId))
+            {
+                return "";
+            }
             return geometryId.StartsWith(HumanoidArmorPrefix, StringComparison.Ordinal)
                 ? PlayerArmorPrefix + geometryId[HumanoidArmorPrefix.Length..]
                 : geometryId;
@@ -93,7 +101,10 @@ namespace CBHK.Utility.Data
                 if (byItem.TryGetValue(attachable.ItemId, out ArmorAttachable existing))
                 {
                     // 玩家形态优先：架体与玩家的身形一致，用它贴图才不会被压扁。
-                    if (existing.IsPlayerShape && !attachable.IsPlayerShape) continue;
+                    if (existing.IsPlayerShape && !attachable.IsPlayerShape)
+                    {
+                        continue;
+                    }
 
                     // 同一件盔甲的 humanoid 版与 .player 版成对出现是资源的正常布局，不算重复定义；
                     // 只有两份都是同一形态（真的写重了）才值得报出来。
@@ -165,5 +176,6 @@ namespace CBHK.Utility.Data
                 ? identifier[..^PlayerSuffix.Length]
                 : identifier;
         }
+        #endregion
     }
 }

@@ -16,7 +16,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         bool Contains(McdocIdSpec spec, string value, string version)
         {
-            if (spec is null || string.IsNullOrEmpty(value)) return true;
+            if (spec is null || string.IsNullOrEmpty(value))
+            {
+                return true;
+            }
             var options = GetOptions(spec, version);
             return options is null || options.Count == 0 || options.Contains(value);
         }

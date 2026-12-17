@@ -77,7 +77,10 @@ namespace CBHK.ViewModel.Component.Entity
         private void LoadEntityIdsForVersion()
         {
             string version = SelectedGameVersionOption?.Name;
-            if (string.IsNullOrEmpty(version)) return;
+            if (string.IsNullOrEmpty(version))
+            {
+                return;
+            }
             loadingEntityIds = true;
             try
             {
@@ -165,10 +168,16 @@ namespace CBHK.ViewModel.Component.Entity
         public void UpdateEntityDataTree()
         {
             var version = SelectedGameVersionOption?.Name;
-            if (loadingEntityIds || SelectedEntityId is null || string.IsNullOrEmpty(version)) return;
+            if (loadingEntityIds || SelectedEntityId is null || string.IsNullOrEmpty(version))
+            {
+                return;
+            }
             var json = pendingImportNbt;
             pendingImportNbt = null;
-            if (json is null && string.Equals(SelectedEntityId.Text, openedEntityId, StringComparison.Ordinal)) return;
+            if (json is null && string.Equals(SelectedEntityId.Text, openedEntityId, StringComparison.Ordinal))
+            {
+                return;
+            }
             openedEntityId = SelectedEntityId.Text;
             OpenMcdocTreeFromDispatcher(version, dispatcherRegistry,
                 McdocIndex.Static(SelectedEntityId.Text), resource.McdocTypes, json);
@@ -204,7 +213,10 @@ namespace CBHK.ViewModel.Component.Entity
         /// </summary>
         public void BuildResult(StringBuilder Result)
         {
-            if (Result is null) return;
+            if (Result is null)
+            {
+                return;
+            }
             var body = Result.ToString().Trim();
             var entity = SelectedEntityId?.Text ?? "entity";
             var legacy = VersionRangeChecker.IsLessThan(SelectedGameVersionOption?.Name ?? "", "1.13");
@@ -217,7 +229,10 @@ namespace CBHK.ViewModel.Component.Entity
                 command = body.Length > 0
                     ? "summon minecraft:" + entity + " ~ ~ ~ {" + body + "}"
                     : "summon minecraft:" + entity + " ~ ~ ~";
-                if (legacy && hasCustomName) command = RightClickSignCommand(command);
+                if (legacy && hasCustomName)
+                {
+                    command = RightClickSignCommand(command);
+                }
             }
             else if (legacy)
             {
@@ -269,7 +284,10 @@ namespace CBHK.ViewModel.Component.Entity
         public void Version_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             // 版本切换本身由基类收口（重建会话 + 同一份 JSON 重解）；这里只跟着换实体 id 列表
-            if (loadingEntityIds) return;
+            if (loadingEntityIds)
+            {
+                return;
+            }
             LoadEntityIdsForVersion();
             UpdateEntityDataTree();
         }
@@ -321,7 +339,10 @@ namespace CBHK.ViewModel.Component.Entity
                 InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyComputer),
                 Title = "保存为命令文件"
             };
-            if (dialog.ShowDialog() != true) return;
+            if (dialog.ShowDialog() != true)
+            {
+                return;
+            }
             StringBuilder Result = Create();
             CollectionData(Result);
             BuildResult(Result);

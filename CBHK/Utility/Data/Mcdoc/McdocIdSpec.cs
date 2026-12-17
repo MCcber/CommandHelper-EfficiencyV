@@ -15,6 +15,7 @@ namespace CBHK.Utility.Data.Mcdoc
 {
     public sealed class McdocIdSpec
     {
+        #region Field
         public string Registry;
         public string Path;
         public List<string> Include;
@@ -25,17 +26,28 @@ namespace CBHK.Utility.Data.Mcdoc
         public string Tags;
         /// <summary>裸 #[id]（没有 registry 配置）：候选只来自类型自身，且允许输入候选外的值。</summary>
         public bool Bare;
+        #endregion
 
+        #region 方法
         /// <summary>只扫描给定属性列表里的 #[id]（不穿透引用）。求值期用它从"当前类型自带的属性"取规格。</summary>
         public static McdocIdSpec FromAttributes(IEnumerable<McdocAttribute> attributes)
         {
-            if (attributes is null) return null;
+            if (attributes is null)
+            {
+                return null;
+            }
             McdocIdSpec bare = null;
             foreach (var attribute in attributes)
             {
                 var spec = FromAttribute(attribute);
-                if (spec is null) continue;
-                if (!string.IsNullOrEmpty(spec.Registry)) return spec;
+                if (spec is null)
+                {
+                    continue;
+                }
+                if (!string.IsNullOrEmpty(spec.Registry))
+                {
+                    return spec;
+                }
                 bare ??= spec;
             }
             return bare;
@@ -104,7 +116,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 foreach (var item in list)
                 {
                     var text = item?.AsString()?.Trim('"');
-                    if (!string.IsNullOrEmpty(text)) result.Add(text);
+                    if (!string.IsNullOrEmpty(text))
+                    {
+                        result.Add(text);
+                    }
                 }
                 return result.Count == 0 ? null : result;
             }
@@ -114,13 +129,19 @@ namespace CBHK.Utility.Data.Mcdoc
                 foreach (var pair in nested)
                 {
                     var item = pair.Value?.AsString()?.Trim('"');
-                    if (!string.IsNullOrEmpty(item)) result.Add(item);
+                    if (!string.IsNullOrEmpty(item))
+                    {
+                        result.Add(item);
+                    }
                 }
             }
             else
             {
                 var single = value.AsString()?.Trim('"');
-                if (!string.IsNullOrEmpty(single)) result.Add(single);
+                if (!string.IsNullOrEmpty(single))
+                {
+                    result.Add(single);
+                }
             }
             return result.Count == 0 ? null : result;
         }
@@ -134,8 +155,14 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var text = value ?? "";
             var separator = text.IndexOf(':');
-            if (separator < 0) return "minecraft:" + text;
-            if (separator == 0) return "minecraft" + text;
+            if (separator < 0)
+            {
+                return "minecraft:" + text;
+            }
+            if (separator == 0)
+            {
+                return "minecraft" + text;
+            }
             return text;
         }
 
@@ -169,17 +196,29 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public bool ApplyToDispatcherKey(string name)
         {
-            if (string.IsNullOrEmpty(name)) return false;
+            if (string.IsNullOrEmpty(name))
+            {
+                return false;
+            }
             if (Prefix is { Length: > 0 })
             {
-                if (!name.StartsWith(Prefix, StringComparison.Ordinal)) return false;
+                if (!name.StartsWith(Prefix, StringComparison.Ordinal))
+                {
+                    return false;
+                }
             }
             else if (!AcceptsKey(name))
             {
                 return false;
             }
-            if (Include is { Count: > 0 } && !Include.Any(item => SameId(item, name))) return false;
-            if (Exclude is { Count: > 0 } && Exclude.Any(item => SameId(item, name))) return false;
+            if (Include is { Count: > 0 } && !Include.Any(item => SameId(item, name)))
+            {
+                return false;
+            }
+            if (Exclude is { Count: > 0 } && Exclude.Any(item => SameId(item, name)))
+            {
+                return false;
+            }
             return true;
         }
 
@@ -189,10 +228,22 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public bool AcceptsDispatcherMember(string name)
         {
-            if (string.IsNullOrEmpty(name)) return false;
-            if (string.IsNullOrEmpty(Prefix) && !AcceptsKey(name)) return false;
-            if (Include is { Count: > 0 } && !Include.Any(item => SameId(item, name))) return false;
-            if (Exclude is { Count: > 0 } && Exclude.Any(item => SameId(item, name))) return false;
+            if (string.IsNullOrEmpty(name))
+            {
+                return false;
+            }
+            if (string.IsNullOrEmpty(Prefix) && !AcceptsKey(name))
+            {
+                return false;
+            }
+            if (Include is { Count: > 0 } && !Include.Any(item => SameId(item, name)))
+            {
+                return false;
+            }
+            if (Exclude is { Count: > 0 } && Exclude.Any(item => SameId(item, name)))
+            {
+                return false;
+            }
             return true;
         }
 
@@ -204,17 +255,26 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             value = id;
             var folder = path.TrimEnd('/');
-            if (folder.Length == 0) return true;
+            if (folder.Length == 0)
+            {
+                return true;
+            }
             if (folder.Contains(':', StringComparison.Ordinal))
             {
-                if (!id.StartsWith(folder + "/", StringComparison.Ordinal)) return false;
+                if (!id.StartsWith(folder + "/", StringComparison.Ordinal))
+                {
+                    return false;
+                }
                 value = id.Substring(folder.Length + 1);
                 return true;
             }
             var separator = id.IndexOf(':');
             var head = separator >= 0 ? id.Substring(0, separator + 1) : "";
             var local = separator >= 0 ? id.Substring(separator + 1) : id;
-            if (!local.StartsWith(folder + "/", StringComparison.Ordinal)) return false;
+            if (!local.StartsWith(folder + "/", StringComparison.Ordinal))
+            {
+                return false;
+            }
             value = head + local.Substring(folder.Length + 1);
             return true;
         }
@@ -231,15 +291,27 @@ namespace CBHK.Utility.Data.Mcdoc
             foreach (var raw in registryOptions ?? [])
             {
                 var id = Lengthen(raw);
-                if (string.IsNullOrEmpty(id)) continue;
+                if (string.IsNullOrEmpty(id))
+                {
+                    continue;
+                }
                 if (Path is { Length: > 0 } path)
                 {
                     // path 是"值从哪个目录开始算"：注册表成员必须在这棵目录下，写进文档的值把目录省掉
                     // （banner_pattern 的 asset_id：注册表 entity/banner/base ↔ 文档 minecraft:base）
-                    if (!TryStripFolder(id, path, out id)) continue;
+                    if (!TryStripFolder(id, path, out id))
+                    {
+                        continue;
+                    }
                 }
-                if (Include is { Count: > 0 } && !Include.Any(item => Lengthen(item) == id)) continue;
-                if (Exclude is { Count: > 0 } && Exclude.Any(item => Lengthen(item) == id)) continue;
+                if (Include is { Count: > 0 } && !Include.Any(item => Lengthen(item) == id))
+                {
+                    continue;
+                }
+                if (Exclude is { Count: > 0 } && Exclude.Any(item => Lengthen(item) == id))
+                {
+                    continue;
+                }
                 result.Add(Prefix is { Length: > 0 } ? Prefix + id : id);
             }
 
@@ -258,16 +330,26 @@ namespace CBHK.Utility.Data.Mcdoc
                 foreach (var raw in tagOptions ?? [])
                 {
                     var id = Lengthen(raw);
-                    if (string.IsNullOrEmpty(id)) continue;
-                    if (Exclude is { Count: > 0 } && Exclude.Any(item => Lengthen(item) == id)) continue;
+                    if (string.IsNullOrEmpty(id))
+                    {
+                        continue;
+                    }
+                    if (Exclude is { Count: > 0 } && Exclude.Any(item => Lengthen(item) == id))
+                    {
+                        continue;
+                    }
                     var option = tagPrefix + id;
-                    if (result.Contains(option)) continue;
+                    if (result.Contains(option))
+                    {
+                        continue;
+                    }
                     result.Add(option);
                 }
             }
 
             return result;
         }
+        #endregion
     }
 
     /// <summary>哑下拉自报：只在 trace 打开时写，供 --check-trace 判定。</summary>
@@ -283,8 +365,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>带 #[id] / #[tree{registry}] 的字符串节点：填候选值让 UI 渲染成下拉。</summary>
         public static void Apply(McdocTreeNode node, McdocType type, McdocRuntime runtime)
         {
-            if (node is null || type is null) return;
-            if (type.Kind is not (McdocTypeKind.String or McdocTypeKind.Enum or McdocTypeKind.Literal)) return;
+            if (node is null || type is null)
+            {
+                return;
+            }
+            if (type.Kind is not (McdocTypeKind.String or McdocTypeKind.Enum or McdocTypeKind.Literal))
+            {
+                return;
+            }
 
             // #[dispatcherkey="<registry>"]：候选 = 该 dispatcher 的成员键（builtin.js:61-77）
             var dispatcherKey = McdocHelpers.AttributeValue(type, "dispatcher_key")?.Trim('"');
@@ -384,6 +472,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static readonly ConditionalWeakTable<EnumMember[], ObservableCollection<EnumMember>> collectionCache = new();
 
+        #region 方法
         private static ObservableCollection<EnumMember> SharedCollection(EnumMember[] options)
             => collectionCache.GetValue(options, static list => new ObservableCollection<EnumMember>(list));
 
@@ -395,17 +484,35 @@ namespace CBHK.Utility.Data.Mcdoc
         private static void ApplyDispatcherKey(McdocTreeNode node, string registry, McdocRuntime runtime)
         {
             var members = runtime?.Symbols?.GetDispatcherMembers(registry, runtime.DocumentUri ?? "", runtime.GameVersion);
-            if (members is null || members.Count == 0) return;
+            if (members is null || members.Count == 0)
+            {
+                return;
+            }
 
             var options = new List<string>();
             foreach (var pair in members)
             {
-                if (string.IsNullOrEmpty(pair.Key)) continue;
-                if (pair.Key.StartsWith("%", StringComparison.Ordinal)) continue;
-                if (runtime.Attributes != null && !runtime.Attributes.ShouldKeep(pair.Value?.Attributes, runtime)) continue;
-                if (!options.Contains(pair.Key)) options.Add(pair.Key);
+                if (string.IsNullOrEmpty(pair.Key))
+                {
+                    continue;
+                }
+                if (pair.Key.StartsWith("%", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                if (runtime.Attributes != null && !runtime.Attributes.ShouldKeep(pair.Value?.Attributes, runtime))
+                {
+                    continue;
+                }
+                if (!options.Contains(pair.Key))
+                {
+                    options.Add(pair.Key);
+                }
             }
-            if (options.Count == 0) return;
+            if (options.Count == 0)
+            {
+                return;
+            }
 
             // misode 的 StringHead 只按 #[id] 的 registry 决定 <select>；#[dispatcherkey] 只贡献候选
             // （builtin.js:61-77 的 stringMocker → datalist），渲染上就是"可输入 + 候选提示"。
@@ -431,7 +538,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static void SelectCurrent(McdocTreeNode node, string current, string match = null)
         {
-            if (node?.EnumOptionList is not { Count: > 0 } options) return;
+            if (node?.EnumOptionList is not { Count: > 0 } options)
+            {
+                return;
+            }
             var selected = current is null
                 ? null
                 : options.FirstOrDefault(item => item.Name == (match ?? current));
@@ -457,18 +567,27 @@ namespace CBHK.Utility.Data.Mcdoc
                 foreach (var value in type.EnumValues ?? [])
                 {
                     var text = Convert.ToString(value?.Value);
-                    if (!string.IsNullOrEmpty(text)) options.Add(McdocIdSpec.LengthenResourceLocation(text));
+                    if (!string.IsNullOrEmpty(text))
+                    {
+                        options.Add(McdocIdSpec.LengthenResourceLocation(text));
+                    }
                 }
             }
             else if (type.Kind == McdocTypeKind.Literal && type.LiteralKind == McdocLiteralKind.String)
             {
                 var text = Convert.ToString(type.Value);
-                if (!string.IsNullOrEmpty(text)) options.Add(McdocIdSpec.LengthenResourceLocation(text));
+                if (!string.IsNullOrEmpty(text))
+                {
+                    options.Add(McdocIdSpec.LengthenResourceLocation(text));
+                }
             }
 
             // 没有候选时保持纯文本：spyglass 那边是"空池 + allowUnknown"，
             // 界面上同样就是一个自由输入框，不必额外挂一个空下拉（行门禁的不变量：可输入 ⇒ 有候选）
-            if (options.Count == 0) return;
+            if (options.Count == 0)
+            {
+                return;
+            }
             node.UseSelect = false;
             node.AllowCustomValue = true;
 
@@ -497,8 +616,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>同上；<paramref name="optional"/> 由调用方显式给（union 分支节点的 IsRequired 没有"可选"含义）。</summary>
         internal static void EnsureUnsetOption(McdocTreeNode node, bool optional)
         {
-            if (node?.EnumOptionList is not { Count: > 0 } options) return;
-            if (!optional) return;
+            if (node?.EnumOptionList is not { Count: > 0 } options)
+            {
+                return;
+            }
+            if (!optional)
+            {
+                return;
+            }
             if (!McdocUnionSwitch.IsUnsetOption(options[0]))
             {
                 options.Insert(0, new EnumMember
@@ -520,15 +645,24 @@ namespace CBHK.Utility.Data.Mcdoc
         public static void ApplyKeyOptions(McdocTreeNode row, McdocType keyType, McdocRuntime runtime,
             IReadOnlyCollection<string> exclude = null)
         {
-            if (row is null || keyType is null || runtime is null) return;
+            if (row is null || keyType is null || runtime is null)
+            {
+                return;
+            }
             var options = KeyOrder(keyType);
-            if (options is not { Count: > 0 }) return;
+            if (options is not { Count: > 0 })
+            {
+                return;
+            }
 
             row.UseKeySelect = true;
             row.KeyOptionList = new ObservableCollection<EnumMember>();
             foreach (var option in options)
             {
-                if (exclude is not null && exclude.Contains(option)) continue;
+                if (exclude is not null && exclude.Contains(option))
+                {
+                    continue;
+                }
                 row.KeyOptionList.Add(new EnumMember
                 {
                     Name = option,
@@ -563,14 +697,23 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>键候选的排序依据：带 #[id] 的用注册表成员表，闭合枚举键用枚举成员值。</summary>
         private static IReadOnlyList<string> KeyOrder(McdocType keyType)
         {
-            if (keyType?.IdMembers is { Count: > 0 } members) return members;
+            if (keyType?.IdMembers is { Count: > 0 } members)
+            {
+                return members;
+            }
             var shape = Unwrap(keyType);
-            if (shape?.Kind != McdocTypeKind.Enum) return null;
+            if (shape?.Kind != McdocTypeKind.Enum)
+            {
+                return null;
+            }
             var values = new List<string>();
             foreach (var value in shape.EnumValues ?? [])
             {
                 var text = Convert.ToString(value?.Value);
-                if (!string.IsNullOrEmpty(text)) values.Add(text);
+                if (!string.IsNullOrEmpty(text))
+                {
+                    values.Add(text);
+                }
             }
             return values;
         }
@@ -581,15 +724,24 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static void PreselectNextKey(McdocTreeNode row, McdocType keyType, string lastKey)
         {
-            if (row?.KeyOptionList is not { Count: > 0 } options) return;
-            if (!string.IsNullOrEmpty(row.EditingKey)) return;   // 已经有键就不抢
+            if (row?.KeyOptionList is not { Count: > 0 } options)
+            {
+                return;
+            }
+            if (!string.IsNullOrEmpty(row.EditingKey))
+            {
+                return;   // 已经有键就不抢
+            }
             var order = KeyOrder(keyType);
             var start = 0;
             if (order is { Count: > 0 } && !string.IsNullOrEmpty(lastKey))
             {
                 for (var i = 0; i < order.Count; i++)
                 {
-                    if (!string.Equals(order[i], lastKey, StringComparison.Ordinal)) continue;
+                    if (!string.Equals(order[i], lastKey, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
                     start = (i + 1) % order.Count;
                     break;
                 }
@@ -601,7 +753,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 {
                     var name = order[(start + step) % order.Count];
                     var hit = row.KeyOptionList.FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.Ordinal));
-                    if (hit is null) continue;
+                    if (hit is null)
+                    {
+                        continue;
+                    }
                     pick = hit;
                     break;
                 }
@@ -617,7 +772,10 @@ namespace CBHK.Utility.Data.Mcdoc
         public static McdocIdSpec Resolve(McdocType type, McdocRuntime runtime = null)
         {
             var direct = ResolveDirect(type);
-            if (direct is not null || type?.Kind != McdocTypeKind.Reference || runtime?.Symbols is null) return direct;
+            if (direct is not null || type?.Kind != McdocTypeKind.Reference || runtime?.Symbols is null)
+            {
+                return direct;
+            }
             try
             {
                 var resolved = McdocSimplifier.Simplify(type, new McdocSimplifyContext
@@ -639,9 +797,15 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 // 裸 #[id]（Value == null）也要走到：它决定 mapType 与"可输入 + 候选"形态
                 var spec = McdocIdSpec.FromAttribute(attribute);
-                if (spec?.Bare == true) return spec;
+                if (spec?.Bare == true)
+                {
+                    return spec;
+                }
                 // registry 之外，prefix / exclude 这类"取值形态"配置也要交出去（无候选，但参与比较与诊断）
-                if (!string.IsNullOrEmpty(spec?.Registry) || !string.IsNullOrEmpty(spec?.Prefix)) return spec;
+                if (!string.IsNullOrEmpty(spec?.Registry) || !string.IsNullOrEmpty(spec?.Prefix))
+                {
+                    return spec;
+                }
 
                 if (attribute.Name is "tree"
                     && attribute.Value.Tree is { } tree
@@ -653,5 +817,6 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             return null;
         }
+        #endregion
     }
 }

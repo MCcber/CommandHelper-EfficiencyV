@@ -16,9 +16,11 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public static class McdocItemTextures
     {
+        #region Field
         private static readonly Dictionary<string, ImageSource> Cache = new(StringComparer.Ordinal);
         private static string root;
         private static bool resolved;
+        #endregion
 
         /// <summary>纹理根目录（惰性解析；测试/宿主可直接赋值，改完记得 <see cref="Reload"/>）。</summary>
         public static string Root
@@ -45,6 +47,7 @@ namespace CBHK.Utility.Data.Mcdoc
             }
         }
 
+        #region 方法
         /// <summary>丢掉缓存与已解析的根（换配置/换目录后用）。</summary>
         public static void Reload()
         {
@@ -70,7 +73,10 @@ namespace CBHK.Utility.Data.Mcdoc
                         var directory = Path.IsPathRooted(configured) ? configured : Path.Combine(baseDirectory, configured);
                         // 配置指向的目录不存在（部署里很常见：配了 Resource\Textures\item，贴图其实平铺在 ImageSet），
                         // 这时候不能把它当死路 —— 继续往 ImageSet 回落。
-                        if (Directory.Exists(directory)) return directory;
+                        if (Directory.Exists(directory))
+                        {
+                            return directory;
+                        }
                     }
                 }
             }
@@ -91,7 +97,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var candidates = CandidatePaths(id);
             foreach (var candidate in candidates)
             {
-                if (File.Exists(candidate)) return candidate;
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
             }
             return candidates.Count > 0 ? candidates[0] : null;
         }
@@ -101,7 +110,10 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var candidates = new List<string>();
             var directory = Root;
-            if (string.IsNullOrEmpty(directory) || string.IsNullOrWhiteSpace(id)) return candidates;
+            if (string.IsNullOrEmpty(directory) || string.IsNullOrWhiteSpace(id))
+            {
+                return candidates;
+            }
             var name = id.Trim();
             var nameSpace = "minecraft";
             var path = name;
@@ -111,11 +123,20 @@ namespace CBHK.Utility.Data.Mcdoc
                 nameSpace = name.Substring(0, colon);
                 path = name.Substring(colon + 1);
             }
-            if (nameSpace.Length == 0 || path.Length == 0) return candidates;
-            if (path.Contains("..") || nameSpace.Contains("..")) return candidates;
+            if (nameSpace.Length == 0 || path.Length == 0)
+            {
+                return candidates;
+            }
+            if (path.Contains("..") || nameSpace.Contains(".."))
+            {
+                return candidates;
+            }
             foreach (var invalid in Path.GetInvalidFileNameChars())
             {
-                if (nameSpace.IndexOf(invalid) >= 0 || path.IndexOf(invalid) >= 0) return candidates;
+                if (nameSpace.IndexOf(invalid) >= 0 || path.IndexOf(invalid) >= 0)
+                {
+                    return candidates;
+                }
             }
             var relative = path.Replace('/', Path.DirectorySeparatorChar);
             candidates.Add(Path.Combine(directory, nameSpace, relative + ".png"));
@@ -135,10 +156,16 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 return null;
             }
-            if (path is null) return null;
+            if (path is null)
+            {
+                return null;
+            }
             lock (Cache)
             {
-                if (Cache.TryGetValue(path, out var cached)) return cached;
+                if (Cache.TryGetValue(path, out var cached))
+                {
+                    return cached;
+                }
             }
 
             ImageSource image = null;
@@ -173,8 +200,14 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var name = (id ?? "").Trim();
             var colon = name.IndexOf(':');
-            if (colon >= 0) name = name.Substring(colon + 1);
-            if (name.Length == 0) return "?";
+            if (colon >= 0)
+            {
+                name = name.Substring(colon + 1);
+            }
+            if (name.Length == 0)
+            {
+                return "?";
+            }
             return (name.Length <= 2 ? name : name.Substring(0, 2)).ToUpperInvariant();
         }
 
@@ -217,12 +250,28 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static double HueToRgb(double p, double q, double t)
         {
-            if (t < 0) t += 1;
-            if (t > 1) t -= 1;
-            if (t < 1.0 / 6.0) return p + (q - p) * 6 * t;
-            if (t < 1.0 / 2.0) return q;
-            if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6;
+            if (t < 0)
+            {
+                t += 1;
+            }
+            if (t > 1)
+            {
+                t -= 1;
+            }
+            if (t < 1.0 / 6.0)
+            {
+                return p + (q - p) * 6 * t;
+            }
+            if (t < 1.0 / 2.0)
+            {
+                return q;
+            }
+            if (t < 2.0 / 3.0)
+            {
+                return p + (q - p) * (2.0 / 3.0 - t) * 6;
+            }
             return p;
         }
+        #endregion
     }
 }

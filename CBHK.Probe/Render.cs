@@ -31,9 +31,13 @@ namespace CBHK.Probe
             "ControlDictionary/Container.xaml",
         ];
 
+        #region 方法
         public static int Rows(string outputDirectory)
         {
-            if (Prepare(outputDirectory) is not { } prepared) return 2;
+            if (Prepare(outputDirectory) is not { } prepared)
+            {
+                return 2;
+            }
             var app = prepared.App;
             var index = prepared.Index;
             var rootType = new McdocType
@@ -105,7 +109,10 @@ namespace CBHK.Probe
                          })
                 {
                     var option = AnyOption(entryNode, branch);
-                    if (option is null) continue;
+                    if (option is null)
+                    {
+                        continue;
+                    }
                     entryNode.SelectedAnyType = option;
                     Pump();
                     foreach (var top in document.Nodes) top.EnsureChildren();
@@ -150,7 +157,10 @@ namespace CBHK.Probe
                 fixture = File.ReadAllText(custom);
             }
             var outputDir = outputDirectory ?? Path.Combine(Path.GetTempPath(), "mcdoc-render");
-            if (Prepare(outputDir) is not { } prepared) return 2;
+            if (Prepare(outputDir) is not { } prepared)
+            {
+                return 2;
+            }
             var loading = false;
             var document = new McdocTreeDocument(prepared.Index)
             {
@@ -183,7 +193,10 @@ namespace CBHK.Probe
             {
                 var expandable = new List<McdocTreeNode>();
                 foreach (var top in document.Nodes.ToList()) CollectExpandable(top, expandable, 0);
-                if (expandable.Count == 0) break;
+                if (expandable.Count == 0)
+                {
+                    break;
+                }
                 foreach (var node in expandable)
                 {
                     node.IsExpanded = true;
@@ -218,16 +231,24 @@ namespace CBHK.Probe
         /// <summary>收集还没展开的节点（按 presenter 认得的孩子走，union 分支也算）。</summary>
         private static void CollectExpandable(McdocTreeNode node, List<McdocTreeNode> into, int depth)
         {
-            if (node is null || depth > 4) return;
+            if (node is null || depth > 4)
+            {
+                return;
+            }
             node.EnsureChildren();
             var children = McdocPresenterRegistry.Default.Children(node);
-            if (!node.IsExpanded && children.Count > 0) into.Add(node);
+            if (!node.IsExpanded && children.Count > 0)
+            {
+                into.Add(node);
+            }
             foreach (var child in children)
             {
                 CollectExpandable(child, into, depth + 1);
             }
         }
+        #endregion
 
+        #region 字段
         private const string DimensionJson = @"{
   ""attributes"": {
     ""minecraft:visual/sky_color"": { ""modifier"": ""blend_to_gray"", ""argument"": { ""brightness"": 4, ""factor"": -1 } },
@@ -265,6 +286,7 @@ namespace CBHK.Probe
   },
   ""criteria"": {}
 }";
+        #endregion
 
         /// <summary>候选键形态的占位行（dimension_type.attributes：键来自 environment_attribute 注册表）。</summary>
         private static void RenderDimensionAttributes(Application app, McdocTypeIndex index, string outputDirectory)
@@ -317,6 +339,7 @@ namespace CBHK.Probe
                     : [];
         }
 
+        #region 方法
         private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
 
         private static void DumpRows(McdocRowProjector projector, string label)
@@ -343,24 +366,42 @@ namespace CBHK.Probe
 
         private static McdocTreeNode FindEntryNode(McdocTreeNode node)
         {
-            if (node is null) return null;
-            if (node.IsMapEntry && string.Equals(node.FieldName, "my_tag", StringComparison.Ordinal)) return node;
+            if (node is null)
+            {
+                return null;
+            }
+            if (node.IsMapEntry && string.Equals(node.FieldName, "my_tag", StringComparison.Ordinal))
+            {
+                return node;
+            }
             foreach (var child in node.Children ?? [])
             {
                 var found = FindEntryNode(child);
-                if (found is not null) return found;
+                if (found is not null)
+                {
+                    return found;
+                }
             }
             return null;
         }
 
         private static McdocTreeNode FindPlaceholder(McdocTreeNode node)
         {
-            if (node is null) return null;
-            if (node.IsDynamicKey && node.Json is null) return node;
+            if (node is null)
+            {
+                return null;
+            }
+            if (node.IsDynamicKey && node.Json is null)
+            {
+                return node;
+            }
             foreach (var child in node.Children ?? [])
             {
                 var found = FindPlaceholder(child);
-                if (found is not null) return found;
+                if (found is not null)
+                {
+                    return found;
+                }
             }
             return null;
         }
@@ -430,5 +471,6 @@ namespace CBHK.Probe
             using var stream = File.Create(path);
             encoder.Save(stream);
         }
+        #endregion
     }
 }

@@ -18,6 +18,7 @@ namespace CBHK.Utility.Data.Mcdoc
     {
         public event PropertyChangedEventHandler PropertyChanged;
 
+        #region Property
         public string FieldName { get; set; } = "";
 
         /// <summary>该 struct 字段是动态键（如 [criterion]: Criterion），树上是"键输入"行而非值行。</summary>
@@ -59,6 +60,7 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>union 行从标量分支镜像过来的"物品图标位"（misode 的 ItemIdPreview 在并排的 StringHead 里）。</summary>
         public bool MirrorIconSelect { get; set; }
+        #endregion
 
         // 命令**一律懒建**：建树期每节点造 8~9 个 McdocCommand（各带两个闭包 + 一个事件）在 1MB 档
         // 就是 80 多万个对象，GC 每次都得把它们全扫一遍。节点只留"怎么执行"的知识，谁绑到按钮上才造谁。
@@ -99,6 +101,7 @@ namespace CBHK.Utility.Data.Mcdoc
             set => addItemTopCommand = value;
         }
 
+        #region 方法
         /// <summary>追加可用性：map/struct 的 ⊕ 必须走"起键"（CommitEntry），按追加放行会变成按了没反应。</summary>
         private bool CanAppendItems()
             => Type?.IsListLike == true
@@ -124,11 +127,14 @@ namespace CBHK.Utility.Data.Mcdoc
                 && Parent?.Json is { Kind: McdocJsonKind.Object } parent
                 && parent.Properties is not null
                 && parent.Properties.Any(pair => pair.Key == FieldName);
+        #endregion
 
+        #region Property
         /// <summary>列表条目的自身操作（misode ListItem 的 remove / move up / move down）。</summary>
         public System.Windows.Input.ICommand RemoveSelfCommand { get; set; }
         public System.Windows.Input.ICommand MoveUpCommand { get; set; }
         public System.Windows.Input.ICommand MoveDownCommand { get; set; }
+        #endregion
 
         /// <summary>
         /// 列表项的可用性变了（Items 增删/移动/重建之后）：WPF 只在 CanExecuteChanged 时重问 CanExecute，
@@ -150,6 +156,7 @@ namespace CBHK.Utility.Data.Mcdoc
         }
 
         private string editingKey = "";
+        #region Property
         /// <summary>
         /// 这是 map 的一个已有条目（键是动态的）。与 IsDynamicKey 区分：后者只用于「新增占位行」。
         /// 差分 dump 会跳过这些行（oracle 对动态键只给一个 dynamic 占位）。
@@ -165,7 +172,10 @@ namespace CBHK.Utility.Data.Mcdoc
             get => editingKey;
             set
             {
-                if (editingKey == value) return;
+                if (editingKey == value)
+                {
+                    return;
+                }
                 editingKey = value ?? "";
                 OnPropertyChanged();
                 (AddEntryCommand as McdocCommand)?.RaiseCanExecuteChanged();
@@ -198,14 +208,19 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>键的候选项（来自注册表，如 data_component_type 的 111 个组件名）。</summary>
         public ObservableCollection<EnumMember> KeyOptionList { get; set; }
+        #endregion
 
         private EnumMember selectedKey;
+        #region Property
         public EnumMember SelectedKey
         {
             get => selectedKey;
             set
             {
-                if (Equals(selectedKey, value)) return;
+                if (Equals(selectedKey, value))
+                {
+                    return;
+                }
                 selectedKey = value;
                 if (value?.Name is { Length: > 0 } name)
                 {
@@ -229,12 +244,15 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>父节点（结构编辑时需要知道往谁身上动）。</summary>
         public McdocTreeNode Parent { get; set; }
+        #endregion
 
+        #region Field
         /// <summary>建树时的求值上下文节点：重建这棵子树要复用它，%parent/%key 的链条才保持一致。</summary>
         internal McdocValueNode ValueNode;
 
         /// <summary>树内深度（重建时按同样深度构建，深度上限/预算行为不变）。</summary>
         internal int Depth;
+        #endregion
 
         /// <summary>容器节点：结构/联合/元组/列表/数组/映射条目。运行期依赖的"重建锚点"就是最近的容器祖先。</summary>
         internal static bool IsContainer(McdocTreeNode node)
@@ -244,6 +262,7 @@ namespace CBHK.Utility.Data.Mcdoc
                        or McdocTypeKind.List or McdocTypeKind.ByteArray or McdocTypeKind.IntArray
                        or McdocTypeKind.LongArray);
 
+        #region Property
         /// <summary>最近的容器祖先（含自身）；运行期依赖变化时只从这一层重建。</summary>
         internal McdocTreeNode RebuildAnchor
         {
@@ -251,7 +270,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 for (var current = this; current is not null; current = current.Parent)
                 {
-                    if (IsContainer(current)) return current;
+                    if (IsContainer(current))
+                    {
+                        return current;
+                    }
                 }
                 return this;
             }
@@ -267,8 +289,14 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 for (var current = this; current is not null; current = current.Parent)
                 {
-                    if (current.DependsOnRuntimeData) return true;
-                    if (IsContainer(current)) return false;
+                    if (current.DependsOnRuntimeData)
+                    {
+                        return true;
+                    }
+                    if (IsContainer(current))
+                    {
+                        return false;
+                    }
                 }
                 return false;
             }
@@ -288,6 +316,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 条目级写回要靠它自己的锚点定位要抹掉的那一段。管线取走后清空。
         /// </summary>
         public McdocJsonValue TextRemovedItem { get; set; }
+        #endregion
 
         /// <summary>列表的"+"：追加一个默认项。</summary>
         private System.Windows.Input.ICommand addItemCommand;
@@ -300,6 +329,7 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>列表的"−"：删掉最后一项（逐项删除走右键/后续菜单）。</summary>
         private System.Windows.Input.ICommand removeItemCommand;
+        #region Property
         public System.Windows.Input.ICommand RemoveItemCommand
         {
             get => removeItemCommand ??= new McdocCommand(
@@ -309,15 +339,20 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>结构被改动（增删项）时回调宿主：需要整体重排文本并重建树。</summary>
         public Action<McdocTreeNode> StructureChanged { get; set; }
+        #endregion
 
         /// <summary>构建期直接赋值：不触发回写回调（初始值不该被当成"用户改动"）。</summary>
         internal void SetValueSilently(object newValue)
         {
-            if (Equals(value, newValue)) return;
+            if (Equals(value, newValue))
+            {
+                return;
+            }
             value = newValue;
             OnPropertyChanged(nameof(Value));
         }
 
+        #region Field
         private bool suppressUnionRebuild;
 
         /// <summary>
@@ -325,12 +360,17 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 那是显示同步、不是用户编辑——不静默就会把 value 的布尔写进文档，把对象覆盖成 true/false。
         /// </summary>
         internal bool SuppressValueNotifications;
+        #endregion
 
         /// <summary>把"值真的变了"通知出去（同一个闸门：建树期/分支镜像期一律不发）。</summary>
         internal void RaiseValueChanged()
         {
-            if (!SuppressValueNotifications) ValueChanged?.Invoke(this);
+            if (!SuppressValueNotifications)
+            {
+                ValueChanged?.Invoke(this);
+            }
         }
+        #region Property
         /// <summary>求值后的类型（模板分派依据）。</summary>
         public McdocType Type { get; set; } = McdocType.Any();
 
@@ -353,6 +393,7 @@ namespace CBHK.Utility.Data.Mcdoc
                 ValueChanged?.Invoke(this);
             }
         }
+        #endregion
 
         /// <summary>
         /// 文本改了标量值：把节点状态从 Json 重新派生（不换节点、不触发 ValueChanged）。
@@ -391,6 +432,7 @@ namespace CBHK.Utility.Data.Mcdoc
             OnPropertyChanged(null);
         }
 
+        #region Property
         /// <summary>JSON 里有、schema 里没声明的键（misode 的 UnknownField）。</summary>
         public bool IsUnknownField { get; set; }
 
@@ -413,7 +455,9 @@ namespace CBHK.Utility.Data.Mcdoc
         /// union、分支本体不进 SelectedUnionChildren），名单也记在分支节点 —— 取不到就顺着分支找。
         /// </summary>
         internal List<string> EffectiveUndeclaredKeys => UndeclaredKeys ?? SelectedUnionBranchNode?.UndeclaredKeys;
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 条目改名：把自己与**已经建好**的子树搬到新键的路径上，并把展开态按新路径补记一份。
         /// 改名之后容器一定会重建（值类型可能按 %key 求值），重建会换掉节点实例、工厂按 JsonPath
@@ -422,13 +466,19 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         internal void RebaseKeyPath(string newKey)
         {
-            if (string.IsNullOrEmpty(newKey)) return;
+            if (string.IsNullOrEmpty(newKey))
+            {
+                return;
+            }
             var oldPath = JsonPath ?? "$";
             var cut = oldPath.LastIndexOf('.');
             var oldSuffix = cut >= 0 ? oldPath[(cut + 1)..] : oldPath;
             FieldName = newKey;
             Key = newKey;
-            if (string.Equals(oldSuffix, newKey, StringComparison.Ordinal)) return;
+            if (string.Equals(oldSuffix, newKey, StringComparison.Ordinal))
+            {
+                return;
+            }
             var newPath = (cut >= 0 ? oldPath[..cut] : oldPath) + "." + newKey;
             RebasePathPrefix(oldPath, newPath);
         }
@@ -445,6 +495,7 @@ namespace CBHK.Utility.Data.Mcdoc
             foreach (var child in Items) child?.RebasePathPrefix(oldPrefix, newPrefix);
             foreach (var child in SelectedUnionChildren) child?.RebasePathPrefix(oldPrefix, newPrefix);
         }
+        #endregion
 
         /// <summary>
         /// 保留区合成容器：当前版本不存在的键全都挂在这一个虚拟节点下（不在 Nodes、也不在 rootNode 里），
@@ -452,6 +503,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public bool IsPreservedGroup { get; set; }
 
+        #region Field
         /// <summary>
         /// 空诊断清单的**共享哨兵**：校验器每轮把"没有诊断"的节点指回这一份，先攒后分配。
         /// 每节点一个 List 在 1MB 档是 18 万次分配，量出来占 doc.validate 的九成（时间几乎全落在 GC 上）。
@@ -461,10 +513,12 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>结构诊断（McdocValidator 写入）。</summary>
         public List<string> Diagnostics = EmptyDiagnostics;
+        #endregion
 
         /// <summary>求值失败的原因：不抛给上层，挂在节点上由行显示（misode 的 ErrorIndicator）。</summary>
         public string Error { get; set; }
 
+        #region 方法
         /// <summary>探针/诊断用的唯一键（路径 + 类型）。</summary>
         public string NodeKey() => (JsonPath ?? "$") + "|" + (Type?.Kind.ToString() ?? "?");
 
@@ -473,7 +527,9 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             SelectedUnionTypeName = option;
         }
+        #endregion
 
+        #region Property
         /// <summary>列表已展示的条目数（misode ListBody 的 maxShown）。</summary>
         public int ItemsShown { get; set; } = 50;
 
@@ -500,7 +556,9 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 这里记下分支形态，行标签据此加后缀，避免看起来像"多了一层空壳"。
         /// </summary>
         public string UnionBranchKind { get; set; }
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 节点是否仍挂在文档上：沿 parent 链逐级校验"这一层还有 JSON、且中线以上父级确实含有我这个键"。
         /// 直接父级放宽（正要写入的键可能还不存在）。删除/重建之后还伸手写回的陈旧节点一律被这条挡住。
@@ -517,7 +575,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     brokenAt = parent.JsonPath ?? "<root>";
                     return false;
                 }
-                if (depth == 0) continue;
+                if (depth == 0)
+                {
+                    continue;
+                }
                 if (parent.Json.Kind == McdocJsonKind.Object)
                 {
                     // 手写循环：物化每拍要对 9 万个节点各查一遍，LINQ 的闭包在 1MB 档能吃掉 20~130ms
@@ -526,7 +587,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     {
                         for (var i = 0; i < properties.Count; i++)
                         {
-                            if (properties[i].Key != child.FieldName) continue;
+                            if (properties[i].Key != child.FieldName)
+                            {
+                                continue;
+                            }
                             found = true;
                             break;
                         }
@@ -552,16 +616,21 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>首次需要子级时构建一次（投影展开时调用）。</summary>
         public void EnsureChildren()
         {
-            if (ChildrenBuilt) return;
+            if (ChildrenBuilt)
+            {
+                return;
+            }
             ChildrenBuilt = true;
             RefreshChildren?.Invoke();
         }
+        #endregion
 
         private System.Windows.Input.ICommand showMoreCommand;
         public System.Windows.Input.ICommand ShowMoreCommand
             => showMoreCommand ??= new McdocCommand(() => ItemsShown += Math.Max(1, McdocRowProjector.PageSize));
 
         private System.Windows.Input.ICommand showAllCommand;
+        #region Property
         public System.Windows.Input.ICommand ShowAllCommand
             => showAllCommand ??= new McdocCommand(() => ItemsShown = int.MaxValue);
 
@@ -588,11 +657,14 @@ namespace CBHK.Utility.Data.Mcdoc
                 }
             }
         }
+        #endregion
 
         private McdocJsonValue json;
 
+        #region Property
         public bool IsVisible { get; set; } = true;
         public bool IsRequired { get; set; } = true;
+        #endregion
 
         /// <summary>折叠状态。由 ItemContainerStyle 双向绑定，替代旧管线"在 Loaded 事件里手动设"的做法。</summary>
         private bool isExpanded;
@@ -601,7 +673,10 @@ namespace CBHK.Utility.Data.Mcdoc
             get => isExpanded;
             set
             {
-                if (isExpanded == value) return;
+                if (isExpanded == value)
+                {
+                    return;
+                }
                 isExpanded = value;
                 OnPropertyChanged();
             }
@@ -609,12 +684,16 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>选中状态。同样由 ItemContainerStyle 双向绑定。</summary>
         private bool isSelected;
+        #region Property
         public bool IsSelected
         {
             get => isSelected;
             set
             {
-                if (isSelected == value) return;
+                if (isSelected == value)
+                {
+                    return;
+                }
                 isSelected = value;
                 OnPropertyChanged();
             }
@@ -635,6 +714,7 @@ namespace CBHK.Utility.Data.Mcdoc
         internal McdocTreeNode SelectedUnionBranchNode { get; set; }
         public ObservableCollection<EnumMember> EnumOptionList { get; set; }
         public ObservableCollection<EnumMember> UnionTypeNameList { get; set; }
+        #endregion
 
         private object value;
         public object Value
@@ -642,11 +722,17 @@ namespace CBHK.Utility.Data.Mcdoc
             get => value;
             set
             {
-                if (Equals(this.value, value)) return;
+                if (Equals(this.value, value))
+                {
+                    return;
+                }
                 this.value = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(NumberText));
-                if (!SuppressValueNotifications) ValueChanged?.Invoke(this);
+                if (!SuppressValueNotifications)
+                {
+                    ValueChanged?.Invoke(this);
+                }
             }
         }
 
@@ -668,7 +754,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 if (text.Length == 0)
                 {
                     numberDraft = null;
-                    if (value is not null) Value = null;
+                    if (value is not null)
+                    {
+                        Value = null;
+                    }
                     return;
                 }
                 if (!decimal.TryParse(text, System.Globalization.NumberStyles.Float,
@@ -683,10 +772,14 @@ namespace CBHK.Utility.Data.Mcdoc
                 numberDraft = IsIncompleteNumberText(text) ? text : null;
                 Value = parsed == Math.Truncate(parsed) ? (object)(long)parsed : (double)parsed;
                 // 值没变时 Value setter 会提前返回、不发通知，这里补一下，绑定才看得到刚敲进来的小数点
-                if (numberDraft is not null) OnPropertyChanged(nameof(NumberText));
+                if (numberDraft is not null)
+                {
+                    OnPropertyChanged(nameof(NumberText));
+                }
             }
         }
 
+        #region 方法
         // 末尾是小数点/正负号/指数符号：decimal 已经解析成功，但用户显然还要继续敲
         private static bool IsIncompleteNumberText(string text)
             => text.Length > 0 && text[text.Length - 1] is '.' or '+' or '-' or 'e' or 'E';
@@ -694,20 +787,28 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>数字框失焦：收掉"正在敲"的原文，回到规范化文本（"0." → "0"、".5" → "0.5"）。</summary>
         public void CommitNumberText()
         {
-            if (numberDraft is null) return;
+            if (numberDraft is null)
+            {
+                return;
+            }
             numberDraft = null;
             OnPropertyChanged(nameof(NumberText));
         }
+        #endregion
 
         private static bool numberCommitHookInstalled;
 
+        #region 方法
         /// <summary>
         /// 数字框失焦的收口。行模板里的 TextBox 在 McdocRows.xaml（DataTemplate，无 code-behind），
         /// 于是按控件类挂一次钩子：只认真身是节点的框，其余 TextBox 一律放过。
         /// </summary>
         internal static void EnsureNumberCommitHook()
         {
-            if (numberCommitHookInstalled) return;
+            if (numberCommitHookInstalled)
+            {
+                return;
+            }
             numberCommitHookInstalled = true;
             System.Windows.EventManager.RegisterClassHandler(
                 typeof(System.Windows.Controls.TextBox),
@@ -718,8 +819,12 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static void OnNumberEditorLostKeyboardFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs args)
         {
-            if ((sender as System.Windows.FrameworkElement)?.DataContext is McdocTreeNode node) node.CommitNumberText();
+            if ((sender as System.Windows.FrameworkElement)?.DataContext is McdocTreeNode node)
+            {
+                node.CommitNumberText();
+            }
         }
+        #endregion
 
         // 缺省的 bool 行"两个都不选"：以前默认 isTrue=true，会在界面上伪装成 True 已选中
         private bool isTrue = false;
@@ -728,13 +833,25 @@ namespace CBHK.Utility.Data.Mcdoc
             get => isTrue;
             set
             {
-                if (isTrue == value) return;
+                if (isTrue == value)
+                {
+                    return;
+                }
                 isTrue = value;
                 OnPropertyChanged();
                 // 与旧模型一致的互斥语义：必选节点二选一，可选节点允许都不选
-                if (IsRequired && !value) SetFalse(true);
-                else if (value) SetFalse(false);
-                if (!SuppressValueNotifications) ValueChanged?.Invoke(this);
+                if (IsRequired && !value)
+                {
+                    SetFalse(true);
+                }
+                else if (value)
+                {
+                    SetFalse(false);
+                }
+                if (!SuppressValueNotifications)
+                {
+                    ValueChanged?.Invoke(this);
+                }
             }
         }
 
@@ -744,23 +861,39 @@ namespace CBHK.Utility.Data.Mcdoc
             get => isFalse;
             set
             {
-                if (isFalse == value) return;
+                if (isFalse == value)
+                {
+                    return;
+                }
                 isFalse = value;
                 OnPropertyChanged();
-                if (IsRequired && !value) SetTrue(true);
-                else if (value) SetTrue(false);
-                if (!SuppressValueNotifications) ValueChanged?.Invoke(this);
+                if (IsRequired && !value)
+                {
+                    SetTrue(true);
+                }
+                else if (value)
+                {
+                    SetTrue(false);
+                }
+                if (!SuppressValueNotifications)
+                {
+                    ValueChanged?.Invoke(this);
+                }
             }
         }
 
         private EnumMember selectedEnumOption;
 
+        #region Property
         public EnumMember SelectedEnumOption
         {
             get => selectedEnumOption;
             set
             {
-                if (Equals(selectedEnumOption, value)) return;
+                if (Equals(selectedEnumOption, value))
+                {
+                    return;
+                }
                 selectedEnumOption = value;
                 OnPropertyChanged();
                 // 「（未设置）」= 这个键整个不存在，**绝不能把哨兵的 -1 当成值写进文档**
@@ -768,7 +901,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 if (!SuppressValueNotifications && McdocUnionSwitch.IsUnsetOption(value))
                 {
                     // union 行上镜像的枚举分支：走 union 的 unset 出口（删键 + 清分支镜像 + 回未设置）
-                    if (Type?.Kind == McdocTypeKind.Union && McdocUnionSwitch.SwitchTo(this, value)) return;
+                    if (Type?.Kind == McdocTypeKind.Union && McdocUnionSwitch.SwitchTo(this, value))
+                    {
+                        return;
+                    }
                     // 其余可选标量（裸枚举 / #[id] 下拉）：与"清空编辑器"同一个出口 —— 删键
                     if (IsMapEntry)
                     {
@@ -791,6 +927,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 显示名可以大写/本地化，判据（值控件、写回通道、XAML 触发器）一律只看这个键。
         /// </summary>
         public string AnyTypeKey => AnyTypeKeyOf(selectedAnyType);
+        #endregion
 
         internal static string AnyTypeKeyOf(EnumMember option)
             => option is null || McdocUnionSwitch.IsUnsetOption(option)
@@ -803,7 +940,10 @@ namespace CBHK.Utility.Data.Mcdoc
             get => selectedAnyType;
             set
             {
-                if (Equals(selectedAnyType, value)) return;
+                if (Equals(selectedAnyType, value))
+                {
+                    return;
+                }
                 var previousKey = AnyTypeKeyOf(selectedAnyType);
                 selectedAnyType = value;
                 OnPropertyChanged();
@@ -826,7 +966,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     return;
                 }
                 var type = McdocHelpers.AnyTypeOf(AnyTypeKeyOf(value));
-                if (type is null) return;
+                if (type is null)
+                {
+                    return;
+                }
                 // 换 JSON 类型 = 这一行的"值编辑器 + 子级形状"一起换：旧类型建出来的子级必须当场作废。
                 // 漏掉这一步，切成 string 之后 struct 才有的「新键」子行还挂在下面（用户现场：
                 // "添加出来的子节点求解得不太对，因为交互控件不跟着类型走了"）。
@@ -841,10 +984,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>每个分支最后落过的值（切分支保值用；父级重建时要跟着搬到新实例）。</summary>
         private readonly Dictionary<string, McdocJsonValue> anyBranchDrafts = new(StringComparer.Ordinal);
 
+        #region 方法
         /// <summary>重建换了节点实例：把分支草稿搬过去，否则切回原分支只能拿到默认值。</summary>
         internal void AdoptAnyBranchDrafts(McdocTreeNode source)
         {
-            if (source?.anyBranchDrafts is not { Count: > 0 }) return;
+            if (source?.anyBranchDrafts is not { Count: > 0 })
+            {
+                return;
+            }
             foreach (var pair in source.anyBranchDrafts) anyBranchDrafts[pair.Key] = pair.Value;
         }
 
@@ -860,21 +1007,36 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var current = Json;
             var previousType = McdocHelpers.AnyTypeOf(previousKey);
-            if (current is not null && !string.IsNullOrEmpty(previousKey)) anyBranchDrafts[previousKey] = current;
+            if (current is not null && !string.IsNullOrEmpty(previousKey))
+            {
+                anyBranchDrafts[previousKey] = current;
+            }
             var options = McdocDefaults.Options(Runtime);
             McdocJsonValue draft = null;
             var hasDraft = !string.IsNullOrEmpty(nextKey) && anyBranchDrafts.TryGetValue(nextKey, out draft);
             // ① 当前值在新分支成立：原样留（一个字都不改）
-            if (current is not null && ValueFitsBranch(nextType, current)) return current;
+            if (current is not null && ValueFitsBranch(nextType, current))
+            {
+                return current;
+            }
             // ② 当前值是"用户/文档里的真值"（不是上一支的默认壳）→ 先转它、再搬它，别被草稿顶掉。
             //    顺序不能反：反了就是"刚在 String 里打 true，切回 Boolean 却是 false"。
             if (current is not null && !IsBranchDefault(previousKey, current))
             {
-                if (CoerceScalar(nextType, current) is { } coerced) return coerced;
-                if (previousType is not null) return McdocHelpers.GetChange(nextType, previousType, current, options);
+                if (CoerceScalar(nextType, current) is { } coerced)
+                {
+                    return coerced;
+                }
+                if (previousType is not null)
+                {
+                    return McdocHelpers.GetChange(nextType, previousType, current, options);
+                }
             }
             // ③ 当前值只是上一支的默认值（用户没动过）→ 优先用目标分支的草稿，把之前敲的还回去
-            if (hasDraft && ValueFitsBranch(nextType, draft)) return draft;
+            if (hasDraft && ValueFitsBranch(nextType, draft))
+            {
+                return draft;
+            }
             // ④ 都没有：getChange（无搬运规则时它自己就是新分支默认值）
             if (current is not null && previousType is not null)
             {
@@ -889,9 +1051,15 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private bool IsBranchDefault(string branchKey, McdocJsonValue value)
         {
-            if (value is null || string.IsNullOrEmpty(branchKey)) return false;
+            if (value is null || string.IsNullOrEmpty(branchKey))
+            {
+                return false;
+            }
             var type = McdocHelpers.AnyTypeOf(branchKey);
-            if (type is null) return false;
+            if (type is null)
+            {
+                return false;
+            }
             var fallback = McdocDefaults.Resolve(type, Runtime);
             return fallback is not null
                 && string.Equals(McdocJsonFormatter.Format(fallback), McdocJsonFormatter.Format(value), StringComparison.Ordinal);
@@ -906,7 +1074,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static McdocJsonValue CoerceScalar(McdocType nextType, McdocJsonValue value)
         {
-            if (nextType is null || value is null) return null;
+            if (nextType is null || value is null)
+            {
+                return null;
+            }
             switch (nextType.Kind)
             {
                 case McdocTypeKind.Double:
@@ -915,8 +1086,14 @@ namespace CBHK.Utility.Data.Mcdoc
                 case McdocTypeKind.Long:
                 case McdocTypeKind.Short:
                 case McdocTypeKind.Byte:
-                    if (value.Kind == McdocJsonKind.Boolean) return McdocJsonValue.Number(value.BooleanValue ? 1 : 0, true);
-                    if (value.Kind != McdocJsonKind.String) return null;
+                    if (value.Kind == McdocJsonKind.Boolean)
+                    {
+                        return McdocJsonValue.Number(value.BooleanValue ? 1 : 0, true);
+                    }
+                    if (value.Kind != McdocJsonKind.String)
+                    {
+                        return null;
+                    }
                     return decimal.TryParse(value.StringValue, System.Globalization.NumberStyles.Float,
                         System.Globalization.CultureInfo.InvariantCulture, out var number)
                         ? McdocJsonValue.Number(number, number == decimal.Truncate(number))
@@ -931,7 +1108,10 @@ namespace CBHK.Utility.Data.Mcdoc
                         ? McdocJsonValue.String(value.BooleanValue ? "true" : "false")
                         : null;
                 case McdocTypeKind.Boolean:
-                    if (value.Kind == McdocJsonKind.Number) return McdocJsonValue.Boolean(value.NumberValue != 0m);
+                    if (value.Kind == McdocJsonKind.Number)
+                    {
+                        return McdocJsonValue.Boolean(value.NumberValue != 0m);
+                    }
                     return value.Kind == McdocJsonKind.String && bool.TryParse(value.StringValue, out var flag)
                         ? McdocJsonValue.Boolean(flag)
                         : null;
@@ -963,8 +1143,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         internal void EnsureAnyUnsetOption()
         {
-            if (IsRequired || AnyTypeOptions is not { Count: > 0 } options) return;
-            if (McdocUnionSwitch.IsUnsetOption(options[0])) return;
+            if (IsRequired || AnyTypeOptions is not { Count: > 0 } options)
+            {
+                return;
+            }
+            if (McdocUnionSwitch.IsUnsetOption(options[0]))
+            {
+                return;
+            }
             options.Insert(0, new EnumMember
             {
                 Name = McdocNodePresenter.UnsetLabel,
@@ -990,6 +1176,7 @@ namespace CBHK.Utility.Data.Mcdoc
             selectedUnionTypeName = option;
             OnPropertyChanged(nameof(SelectedUnionTypeName));
         }
+        #endregion
 
         /// <summary>
         /// 这次分支选中是**用户在行上选的**（而不是按 JSON 值猜出来的默认支）。
@@ -1003,7 +1190,10 @@ namespace CBHK.Utility.Data.Mcdoc
             get => selectedUnionTypeName;
             set
             {
-                if (Equals(selectedUnionTypeName, value)) return;
+                if (Equals(selectedUnionTypeName, value))
+                {
+                    return;
+                }
                 var previous = selectedUnionTypeName;
                 // 切走之前的成员类型：分支子树的 getChange 要拿它当"旧类型"，否则 X↔[X] / {k:X}↔X
                 // 的搬运规则永远不成立（旧类型是 union 声明，跟哪个成员都不"同型"）。
@@ -1013,15 +1203,22 @@ namespace CBHK.Utility.Data.Mcdoc
                 // 以前只有 SwitchTo 里做，走下拉/重建这条 setter 路径时旧键会留在文档里（现场：terms 残影）。
                 var changed = McdocUnionSwitch.ResetSelectedBranch(this, previous, value);
                 // 先重建再通知：行上的 Head 是按当前分支算的，通知里重算时必须已经能看到新分支
-                if (!suppressUnionRebuild) RebuildUnionBranch(previousMember);
+                if (!suppressUnionRebuild)
+                {
+                    RebuildUnionBranch(previousMember);
+                }
                 OnPropertyChanged();
                 // 分支改写真的动过文档（剪键/补默认结构）→ 必须走值通知：文本同步与"这一支的重建"
                 // 都挂在这条通道上。以前这里一声不响，下拉切到 Modifier 支后右侧 JSON 停在 {}、
                 // 行也停在上一支（截图现场）。SwitchTo 会压住这条、在自己的收尾里只发一次。
-                if (changed) RaiseValueChanged();
+                if (changed)
+                {
+                    RaiseValueChanged();
+                }
             }
         }
 
+        #region 方法
         /// <summary>
         /// 把分支节点摆进 SelectedUnionChildren：结构分支摊平成字段行（与旧管线一致），
         /// 其它（标量/列表/枚举）作为一行无标签的壳。初始化与"切换分支"共用这一处，避免两套行为。
@@ -1044,16 +1241,28 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var members = Type?.Members;
             var index = SelectedUnionMemberIndex();
-            if (members is null || index < 0 || index >= members.Count) return;
+            if (members is null || index < 0 || index >= members.Count)
+            {
+                return;
+            }
             // 旧类型 = 切走的那个成员（不是 union 声明）：getChange 的四条搬运规则全靠它判"同型"
             var converted = McdocHelpers.GetChange(members[index], previousMember ?? DeclaredType ?? Type, Json);
-            if (converted is null) return;
+            if (converted is null)
+            {
+                return;
+            }
             if (Json is not null)
             {
                 // 形状相同：默认一个字都不动（不替用户改数据）。但**值落不进这一支**时必须转换 ——
                 // 否则文档与分支各说一套（[int] 切到 [string] 支，行上一条条"值与类型不符"）。
-                if (converted.Kind == Json.Kind && !replaceWhenUnfit) return;
-                if (replaceWhenUnfit && McdocUnionSwitch.ValueFitsMember(members[index], Json, null)) return;
+                if (converted.Kind == Json.Kind && !replaceWhenUnfit)
+                {
+                    return;
+                }
+                if (replaceWhenUnfit && McdocUnionSwitch.ValueFitsMember(members[index], Json, null))
+                {
+                    return;
+                }
             }
             // 顺序与值回写一致：EnsurePath → 改 node.Json → WriteIntoParent（颠倒会把父级 null 写回去）
             McdocCollectionEditor.Default.EnsurePath(this);
@@ -1061,7 +1270,10 @@ namespace CBHK.Utility.Data.Mcdoc
             McdocCollectionEditor.Default.WriteIntoParent(this, converted);
             // 与 misode 一致：onSelect 里就是 makeEdit(getChange(newBranch, oldBranch, node))——
             // 切分支当场把文档整成新分支的形状。文本同步由宿主做（不再触发重建）。
-            if (!SuppressValueNotifications) ValueChanged?.Invoke(this);
+            if (!SuppressValueNotifications)
+            {
+                ValueChanged?.Invoke(this);
+            }
         }
 
         /// <summary>
@@ -1071,7 +1283,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         internal void RefreshUnionBranchMirror()
         {
-            if (Type?.Kind != McdocTypeKind.Union) return;
+            if (Type?.Kind != McdocTypeKind.Union)
+            {
+                return;
+            }
             var wasSuppressed = SuppressValueNotifications;
             SuppressValueNotifications = true;   // 这不是用户编辑
             try
@@ -1080,7 +1295,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 // 标量分支（ScalarEditorKind 非空）没有分支子行，镜像落在这个 return 之后的枚举挑选上。
                 if (ScalarEditorKind is null && SelectedUnionBranchNode is { } branch)
                 {
-                    if (branch.Json is null && Json is not null) branch.Json = Json;
+                    if (branch.Json is null && Json is not null)
+                    {
+                        branch.Json = Json;
+                    }
                     branch.SyncScalarFromJson();
                     SelectedEnumOption = branch.SelectedEnumOption;
                     return;
@@ -1094,13 +1312,22 @@ namespace CBHK.Utility.Data.Mcdoc
                     return;
                 }
                 // 标量分支是镜像到本行的（没有分支子级）：直接按本行的值挑选中项，缺值就回（未设置）
-                if (EnumOptionList is not { Count: > 0 } options) return;
+                if (EnumOptionList is not { Count: > 0 } options)
+                {
+                    return;
+                }
                 var text = Json is { Kind: McdocJsonKind.String } value ? value.StringValue : null;
                 var match = text is null
                     ? null
                     : options.FirstOrDefault(option => Convert.ToString(option.Value?.LiteralValue) == text);
-                if (match is not null) SelectedEnumOption = match;
-                else if (Json is null) SelectedEnumOption = options[0];
+                if (match is not null)
+                {
+                    SelectedEnumOption = match;
+                }
+                else if (Json is null)
+                {
+                    SelectedEnumOption = options[0];
+                }
             }
             finally
             {
@@ -1112,10 +1339,16 @@ namespace CBHK.Utility.Data.Mcdoc
         private void RebuildUnionBranch(McdocType previousMember)
         {
             var members = Type?.Members;
-            if (members is null || members.Count == 0 || UnionBranchBuilder is null) return;
+            if (members is null || members.Count == 0 || UnionBranchBuilder is null)
+            {
+                return;
+            }
 
             var index = SelectedUnionMemberIndex();
-            if (index < 0 || index >= members.Count) return;
+            if (index < 0 || index >= members.Count)
+            {
+                return;
+            }
             var member = members[index];
 
             suppressUnionRebuild = true;
@@ -1134,9 +1367,18 @@ namespace CBHK.Utility.Data.Mcdoc
         private int SelectedUnionMemberIndex()
         {
             var raw = selectedUnionTypeName?.Value?.LiteralValue;
-            if (raw is int index) return index;
-            if (raw is decimal number) return (int)number;
-            if (raw is string text && int.TryParse(text, out var parsed)) return parsed;
+            if (raw is int index)
+            {
+                return index;
+            }
+            if (raw is decimal number)
+            {
+                return (int)number;
+            }
+            if (raw is string text && int.TryParse(text, out var parsed))
+            {
+                return parsed;
+            }
             return -1;
         }
 
@@ -1151,18 +1393,26 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private void SetTrue(bool newValue)
         {
-            if (isTrue == newValue) return;
+            if (isTrue == newValue)
+            {
+                return;
+            }
             isTrue = newValue;
             OnPropertyChanged(nameof(IsTrue));
         }
 
         private void SetFalse(bool newValue)
         {
-            if (isFalse == newValue) return;
+            if (isFalse == newValue)
+            {
+                return;
+            }
             isFalse = newValue;
             OnPropertyChanged(nameof(IsFalse));
         }
+        #endregion
 
+        #region Field
         // 通知风暴的自保闸门：绑定层（双向 SelectedItem / IsChecked）收到通知就同步写回源属性，
         // 写回又发通知 —— 两条路径一旦互相触发就是同步递归，最终 CLR 直接终止进程
         // （StackOverflowException 捕获不到，用户那边连日志都留不下来）。超限时把调用栈记进
@@ -1172,7 +1422,9 @@ namespace CBHK.Utility.Data.Mcdoc
         // 而这里在 1MB 全展开档会被调用上百万次（perf-stages 直接把它量出来了）。
         private static int notifyDepth;
         private static bool notifyStormReported;
+        #endregion
 
+        #region 方法
         private void OnPropertyChanged([CallerMemberName] string propertyName = null)
         {
             if (notifyDepth >= NotifyDepthLimit)
@@ -1183,7 +1435,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     // 栈只留前 48 行：足够看出"谁在通知谁"，又不至于一条记录灌几十 KB
                     var stack = (Environment.StackTrace ?? "").Split('\n');
                     var head = string.Join("\n", stack.Take(48));
-                    if (stack.Length > 48) head += "\n…（后面 " + (stack.Length - 48) + " 行省略）";
+                    if (stack.Length > 48)
+                    {
+                        head += "\n…（后面 " + (stack.Length - 48) + " 行省略）";
+                    }
                     McdocWriteTrace.Error("notify-storm depth=" + notifyDepth
                         + " path=" + (JsonPath ?? "?") + " property=" + (propertyName ?? "<null>"),
                         new InvalidOperationException(head));
@@ -1198,10 +1453,14 @@ namespace CBHK.Utility.Data.Mcdoc
             finally
             {
                 notifyDepth--;
-                if (notifyDepth == 0) notifyStormReported = false;
+                if (notifyDepth == 0)
+                {
+                    notifyStormReported = false;
+                }
             }
         }
 
         public override string ToString() => FieldName + " : " + (Type?.Kind.ToString() ?? "?");
+        #endregion
     }
 }

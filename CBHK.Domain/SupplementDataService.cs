@@ -13,15 +13,18 @@ namespace CBHK.Domain
     /// </summary>
     public sealed class SupplementDataService
     {
+        #region Field
         private const string ConfigurationFileName = "Configuration.json";
         private const string ConfigurationFieldName = "SupplementData";
         private const string DefaultRelativePath = "Resource" + "\\" + "CBHK" + "\\" + "Data" + "\\" + "SupplementalData.json";
 
         private JObject document = [];
+        #endregion
 
         /// <summary>补充数据文件的绝对路径（无论是否存在都会给出）。</summary>
         public string DataPath { get; }
 
+        #region 构造函数
         public SupplementDataService() : this(AppDomain.CurrentDomain.BaseDirectory)
         {
         }
@@ -46,7 +49,9 @@ namespace CBHK.Domain
                 document = [];
             }
         }
+        #endregion
 
+        #region 方法
         private static string ResolveRelativePath(string baseDirectory)
         {
             try
@@ -102,5 +107,6 @@ namespace CBHK.Domain
 
             return result;
         }
+        #endregion
     }
 }

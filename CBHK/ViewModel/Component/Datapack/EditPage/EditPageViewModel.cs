@@ -207,29 +207,43 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                         value = radical.ToString();
                         initRadical = value + "Radical";
                         if (!currentKey.ToString().StartsWith("commands."))
+                        {
                             currentKey.Append("commands.");
+                        }
                         currentKey.Append(radical.ToString() + '.');
                         if (!SyntaxItemDicionary.ContainsKey(initRadical))
+                        {
                             SyntaxItemDicionary.Add(initRadical, []);
+                        }
                     }
                     else
                     if (jobject["path"] is JToken token)
+                    {
                         value = token.ToString();
+                    }
                     #endregion
                     #region 确定节点的类型
                     if (jobject.ContainsKey("radical"))
+                    {
                         type = SyntaxTreeItem.SyntaxTreeItemType.Radical;
+                    }
                     else
                     if (jobject.ContainsKey("type"))
                     {
                         if (jobject["type"]!.ToString() == "reference")
+                        {
                             type = SyntaxTreeItem.SyntaxTreeItemType.Reference;
+                        }
                         else
                             if (jobject["type"]!.ToString() == "DataType")
-                            type = SyntaxTreeItem.SyntaxTreeItemType.DataType;
-                        else
+                            {
+                                type = SyntaxTreeItem.SyntaxTreeItemType.DataType;
+                            }
+                            else
                             if (jobject["type"]!.ToString() == "redirect")
-                            type = SyntaxTreeItem.SyntaxTreeItemType.Redirect;
+                            {
+                                type = SyntaxTreeItem.SyntaxTreeItemType.Redirect;
+                            }
                     }
                     #endregion
                     #region 把key或path添加进语法字典当作键
@@ -251,15 +265,21 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                         currentKey.Append(path.ToString() + ".");
                     }
                     if (jobject["format"] is JToken format)
+                    {
                         syntaxTreeItem.Description = format.ToString();
+                    }
                     #endregion
                     #region 添加子级作为父级的补全数据并加入语法字典
                     if (SyntaxItemDicionary.TryGetValue(initRadical, out Dictionary<string, List<SyntaxTreeItem>> parameterDictionaries))
                     {
                         if (!parameterDictionaries.ContainsKey(currentKey.ToString()))
+                        {
                             parameterDictionaries.Add(currentKey.ToString(), [syntaxTreeItem]);
+                        }
                         else
+                        {
                             parameterDictionaries[currentKey.ToString()].Add(syntaxTreeItem);
+                        }
                         currentTreeItem?.Children.Add(syntaxTreeItem);
                     }
                     #endregion
@@ -272,12 +292,18 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                     #endregion
                     #region 不执行递归时把最后一层的key删掉避免错误的拼接
                     if (currentKey.Length > 0)
+                    {
                         currentKey.Remove(currentKey.Length - 1, 1);
+                    }
                     int lastDotIndex = currentKey.ToString().LastIndexOf('.') + 1;
                     if (lastDotIndex != -1)
+                    {
                         currentKey.Remove(lastDotIndex, currentKey.Length - lastDotIndex);
+                    }
                     else
+                    {
                         currentKey.Clear();
+                    }
                     #endregion
                 }
             }
@@ -296,7 +322,9 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                 foreach (TreeViewItem item in DatapackTreeViewItems)
                 {
                     if (Directory.Exists(item.Uid) || File.Exists(item.Uid))
+                    {
                         allSolutionEntries.AddRange(Directory.GetFileSystemEntries(item.Uid, "*.*", SearchOption.AllDirectories));
+                    }
                 }
                 // Search for matching items
                 foreach (string item in allSolutionEntries)
@@ -329,7 +357,10 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                     {
                         TreeViewItem currentNode = queue.Dequeue();
                         // If the node is null, skip it
-                        if (currentNode.Header is null) continue;
+                        if (currentNode.Header is null)
+                        {
+                            continue;
+                        }
                         // Check if the current node matches the search criteria
                         if (NodeMatchesSearchCriteria(currentNode, searchResult))
                         {
@@ -350,9 +381,13 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                     {
                         TreeViewItem currentNode = queue.Dequeue();
                         if (nodesToDisplay.Contains(currentNode))
+                        {
                             currentNode.Visibility = Visibility.Visible;
+                        }
                         else
+                        {
                             currentNode.Visibility = Visibility.Collapsed;
+                        }
                         foreach (TreeViewItem childNode in currentNode.Items)
                             queue.Enqueue(childNode);
                     }
@@ -551,7 +586,10 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         private void AddItem()
         {
-            if (SolutionViewSelectedItem is null) return;
+            if (SolutionViewSelectedItem is null)
+            {
+                return;
+            }
             if(Directory.Exists(SolutionViewSelectedItem.Uid))
             {
                 AddFileForm addFileForm = new();
@@ -593,7 +631,10 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         private void AddExistingItems()
         {
-            if (SolutionViewSelectedItem is null) return;
+            if (SolutionViewSelectedItem is null)
+            {
+                return;
+            }
             Microsoft.Win32.OpenFileDialog openFileDialog = new()
             {
                 Filter = "Json文件|*.json;|Mcfunction文件|*.mcfunction;|Mcmeta文件|*.mcmeta;",
@@ -615,7 +656,9 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                         datapackTreeItems.Icon.Visibility = Visibility.Visible;
                         extension = Path.GetFileNameWithoutExtension(item);
                         if (Application.Current.Resources[extension] is DrawingImage drawingImage)
+                        {
                             datapackTreeItems.Icon.Source = drawingImage;
+                        }
                         TreeViewItem newItem = new()
                         {
                             Uid = SolutionViewSelectedItem.Uid + "\\" + Path.GetFileName(item),
@@ -633,7 +676,10 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         private void AddFolder()
         {
-            if (SolutionViewSelectedItem is null) return;
+            if (SolutionViewSelectedItem is null)
+            {
+                return;
+            }
             if(Directory.Exists(SolutionViewSelectedItem.Uid))
             {
                 string newUid = SolutionViewSelectedItem.Uid + (SolutionViewSelectedItem.Uid.EndsWith('\\') ? "" : "\\") + "新文件夹";
@@ -661,7 +707,10 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         private void Cut()
         {
-            if (SolutionViewSelectedItem is null) return;
+            if (SolutionViewSelectedItem is null)
+            {
+                return;
+            }
             Clipboard.SetText(SolutionViewSelectedItem.Uid);
             BeCopyOrCutNode = SolutionViewSelectedItem;
             IsCuted = true;
@@ -673,7 +722,10 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         private void Copy()
         {
-            if (SolutionViewSelectedItem is null) return;
+            if (SolutionViewSelectedItem is null)
+            {
+                return;
+            }
             Clipboard.SetText(SolutionViewSelectedItem.Uid);
             BeCopyOrCutNode = SolutionViewSelectedItem;
         }
@@ -684,13 +736,20 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         private void Paste()
         {
-            if (SolutionViewSelectedItem is null) return;
+            if (SolutionViewSelectedItem is null)
+            {
+                return;
+            }
             string path = Clipboard.GetText();
             TreeViewItem currentParent;
             if (!Directory.Exists(SolutionViewSelectedItem.Uid) && File.Exists(SolutionViewSelectedItem.Uid) && SolutionViewSelectedItem.Parent is TreeViewItem)
+            {
                 currentParent = SolutionViewSelectedItem.Parent as TreeViewItem;
+            }
             else
+            {
                 currentParent = SolutionViewSelectedItem;
+            }
             if ((Directory.Exists(path) || File.Exists(path)) && path != currentParent.Uid)
             {
                 if (IsCuted)
@@ -700,7 +759,9 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                     {
                         #region 操作被剪切的节点
                         if (BeCopyOrCutNode.Parent is TreeViewItem beCutParent)
+                        {
                             beCutParent.Items.Remove(BeCopyOrCutNode);
+                        }
                         else if (BeCopyOrCutNode.Parent is TreeView cutParent)
                         {
                             cutParent.Items.Remove(BeCopyOrCutNode);
@@ -717,7 +778,9 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                             if (tab.Uid == path)
                             {
                                 if (!Directory.Exists(SolutionViewSelectedItem.Uid))
+                                {
                                     Directory.CreateDirectory(SolutionViewSelectedItem.Uid);
+                                }
                                 tab.Uid = SolutionViewSelectedItem.Uid + "\\" + tab.Header.ToString();
                                 break;
                             }
@@ -746,7 +809,10 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         private void CopyFullPath()
         {
-            if (SolutionViewSelectedItem is null) return;
+            if (SolutionViewSelectedItem is null)
+            {
+                return;
+            }
             Clipboard.SetText(SolutionViewSelectedItem.Uid);
         }
 
@@ -756,11 +822,18 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         private void OpenWithResourceManagement()
         {
-            if (SolutionViewSelectedItem is null) return;
+            if (SolutionViewSelectedItem is null)
+            {
+                return;
+            }
             if (File.Exists(SolutionViewSelectedItem.Uid))
+            {
                 OpenFolderThenSelectFiles.ExplorerFile(SolutionViewSelectedItem.Uid);
+            }
             else
+            {
                 Process.Start("explorer.exe",SolutionViewSelectedItem.Uid);
+            }
         }
 
         [RelayCommand]
@@ -769,7 +842,10 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         private void ExcludeFromProject()
         {
-            if (SolutionViewSelectedItem is null) return;
+            if (SolutionViewSelectedItem is null)
+            {
+                return;
+            }
             #region 编辑区对应标签页改为未保存
             foreach (VectorRichTabItem tab in FunctionModifyTabItems)
             {
@@ -807,13 +883,20 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         private void Delete()
         {
-            if (SolutionViewSelectedItem is null) return;
+            if (SolutionViewSelectedItem is null)
+            {
+                return;
+            }
             #region 删除文件或文件夹
             if (Directory.Exists(SolutionViewSelectedItem.Uid))
+            {
                 Directory.Delete(SolutionViewSelectedItem.Uid, true);
+            }
             else
                 if(File.Exists(SolutionViewSelectedItem.Uid))
-                File.Delete(SolutionViewSelectedItem.Uid);
+                {
+                    File.Delete(SolutionViewSelectedItem.Uid);
+                }
             #endregion
             //删除右侧树视图中对应的节点
             ExcludeFromProject();
@@ -838,6 +921,7 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
             TreeViewItem currentItem = sender as TreeViewItem;
             DatapackView datapack = Window.GetWindow(currentItem) as DatapackView;
             if (File.Exists(currentItem.Uid))
+            {
                 await datapack.Dispatcher.InvokeAsync(() =>
                 {
                     string fileContent = File.ReadAllText(currentItem.Uid);
@@ -869,6 +953,7 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                     FunctionModifyTabItems.Add(item);
                     SelectedFileItem = item;
                 });
+            }
         }
 
         /// <summary>
@@ -888,7 +973,9 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                 {
                     string folder = Path.GetDirectoryName(parent.Uid);
                     if (!Directory.Exists(folder))
+                    {
                         Directory.CreateDirectory(folder);
+                    }
                     _ = File.WriteAllTextAsync(parent.Uid, textEditor.Text);
                     //parent.IsContentSaved = true;
                 });

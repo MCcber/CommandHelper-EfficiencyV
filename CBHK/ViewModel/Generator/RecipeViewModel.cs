@@ -157,7 +157,9 @@ namespace CBHK.ViewModel.Generator
         {
             string dataKey = RecipeVersionCatalog.ResolveDataKey(resource, version?.Text);
             if (dataKey is null)
+            {
                 return;
+            }
 
             try
             {
@@ -204,7 +206,9 @@ namespace CBHK.ViewModel.Generator
         private async Task RefreshOriginalItemsAsync(string dataKey)
         {
             if (dataKey is null)
+            {
                 return;
+            }
 
             List<ItemStructure> items = await ItemLibraryLoader.LoadOriginalItemsAsync(resource, dataKey);
             OriginalItemList.Clear();
@@ -217,7 +221,9 @@ namespace CBHK.ViewModel.Generator
         private async Task RefreshCustomItemsAsync(string dataKey)
         {
             if (dataKey is null)
+            {
                 return;
+            }
 
             List<ItemStructure> items = await ItemLibraryLoader.LoadCustomItemsAsync(resource);
             List<string> itemIds = ItemLibraryLoader.LoadItemIds(resource, dataKey);
@@ -248,7 +254,9 @@ namespace CBHK.ViewModel.Generator
         private void RemoveTab(RecipeTabViewModel tab)
         {
             if (tab is null || !RecipeList.Contains(tab))
+            {
                 return;
+            }
 
             int index = RecipeList.IndexOf(tab);
             tab.Dispose();
@@ -327,7 +335,9 @@ namespace CBHK.ViewModel.Generator
         {
             IRecipeStrategy strategy = strategies.GetByUid(uid) ?? strategies.Get(RecipeType.CraftingTable);
             if (strategy is null)
+            {
                 return;
+            }
 
             RecipeTabViewModel tab = CreateTab(strategy);
             RecipeList.Add(tab);
@@ -389,15 +399,21 @@ namespace CBHK.ViewModel.Generator
         public void AddRecipeMenuIconLoaded(object sender,RoutedEventArgs e)
         {
             if (sender is not MenuItem menuItem)
+            {
                 return;
+            }
 
             string iconFolder = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\Recipe\Image\";
             string iconPath = iconFolder + menuItem.Uid + "_icon.png";
             if (!File.Exists(iconPath))
+            {
                 iconPath = iconFolder + menuItem.Uid + ".png";
+            }
             // 图标缺失时留空，不要用不存在的路径构造 BitmapImage
             if (!File.Exists(iconPath))
+            {
                 return;
+            }
 
             menuItem.Icon = new Image
             {
@@ -428,11 +444,15 @@ namespace CBHK.ViewModel.Generator
                 ShowHiddenItems = true,
             };
             if (!openFolderDialog.ShowDialog().Value)
+            {
                 return;
+            }
 
             string selectedPath = openFolderDialog.FolderName;
             if (!selectedPath.EndsWith("\\"))
+            {
                 selectedPath += "\\";
+            }
 
             HashSet<string> usedNames = new(StringComparer.OrdinalIgnoreCase);
             List<string> failedNames = [];
@@ -449,7 +469,9 @@ namespace CBHK.ViewModel.Generator
                 {
                     string content = editor.BuildResult();
                     if (editor.BuildWarnings.Count > 0)
+                    {
                         missingMaterials.Add(tab.Title + "：" + string.Join("；", editor.BuildWarnings));
+                    }
                     await File.WriteAllTextAsync(selectedPath + fileName + ".json", content);
                 }
                 catch
@@ -492,7 +514,9 @@ namespace CBHK.ViewModel.Generator
             string name = string.IsNullOrWhiteSpace(fileName) ? title : fileName.Trim();
             name = string.Concat((name ?? "").Split(Path.GetInvalidFileNameChars()));
             if (string.IsNullOrWhiteSpace(name))
+            {
                 name = "recipe" + index;
+            }
 
             string candidate = name;
             int suffix = 2;
@@ -555,7 +579,9 @@ namespace CBHK.ViewModel.Generator
         public void SelectItemClickDown(object sender, MouseButtonEventArgs e)
         {
             if (e.OriginalSource is not Image)
+            {
                 SelectedItem = null;
+            }
             if (SelectedItem is not null)
             {
                 IsGrabingItem = true;
@@ -578,7 +604,9 @@ namespace CBHK.ViewModel.Generator
                 {
                     DataObject dataObject = new(typeof(Image), GrabedImage);
                     if (dataObject is not null)
+                    {
                         DragDrop.DoDragDrop(drag_source, dataObject, DragDropEffects.Move);
+                    }
                     IsGrabingItem = false;
                 }
             }
@@ -606,7 +634,9 @@ namespace CBHK.ViewModel.Generator
             {
                 DataObject dataObject = new(typeof(Image), GrabedImage);
                 if(dataObject is not null)
-                DragDrop.DoDragDrop(drag_source, dataObject, DragDropEffects.Move);
+                {
+                    DragDrop.DoDragDrop(drag_source, dataObject, DragDropEffects.Move);
+                }
             }
         }
 
@@ -635,7 +665,9 @@ namespace CBHK.ViewModel.Generator
                 {
                     int i = listView.Items.IndexOf(((ListViewItem)item).DataContext);
                     if (i >= 0 && i < listView.Items.Count)
+                    {
                         listView.SelectedIndex = i;
+                    }
                 }
             }
         }

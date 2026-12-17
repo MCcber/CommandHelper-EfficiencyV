@@ -2,7 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Windows.Media.Media3D;
 
-namespace CBHK.Model.Preview
+namespace CBHK.Utility.Data
 {
     /// <summary>
     /// 一个骨骼折出来的网格。坐标已在模型空间（单位是方块），轴心也已换算成方块。
@@ -33,14 +33,17 @@ namespace CBHK.Model.Preview
             {
                 Content = model,
             };
-            if (transform is not null) visual.Transform = transform;
+            if (transform is not null)
+            {
+                visual.Transform = transform;
+            }
             return visual;
         }
     }
 
     /// <summary>
     /// 一份模型源折出来的全部网格，顺序与文件里的骨骼声明顺序一致。
-    /// 它只认几何与 UV，不认盔甲架：部位与骨骼的对应关系是 <see cref="ArmorStandPartBinding"/> 的事。
+    /// 它只认几何与 UV，不认盔甲架：部位与骨骼的对应关系是 <see cref="CBHK.Model.Preview.ArmorStandPartBinding"/> 的事。
     /// </summary>
     public sealed record GeoMeshSet(
         int TextureWidth,
@@ -48,6 +51,7 @@ namespace CBHK.Model.Preview
         ImmutableArray<GeoBoneMesh> Bones,
         ImmutableArray<string> Diagnostics)
     {
+        #region Property
         public static GeoMeshSet Empty { get; } = new(0, 0, ImmutableArray<GeoBoneMesh>.Empty, ImmutableArray<string>.Empty);
 
         public bool HasTextureSize => TextureWidth > 0 && TextureHeight > 0;
@@ -57,7 +61,10 @@ namespace CBHK.Model.Preview
         {
             get
             {
-                if (Bones.IsDefaultOrEmpty) return Rect3D.Empty;
+                if (Bones.IsDefaultOrEmpty)
+                {
+                    return Rect3D.Empty;
+                }
 
                 double minX = double.MaxValue, minY = double.MaxValue, minZ = double.MaxValue;
                 double maxX = double.MinValue, maxY = double.MinValue, maxZ = double.MinValue;
@@ -66,7 +73,10 @@ namespace CBHK.Model.Preview
                 foreach (GeoBoneMesh bone in Bones)
                 {
                     Rect3D bounds = bone.Bounds;
-                    if (bounds.IsEmpty) continue;
+                    if (bounds.IsEmpty)
+                    {
+                        continue;
+                    }
 
                     any = true;
                     minX = Math.Min(minX, bounds.X);
@@ -80,15 +90,22 @@ namespace CBHK.Model.Preview
                 return any ? new Rect3D(minX, minY, minZ, maxX - minX, maxY - minY, maxZ - minZ) : Rect3D.Empty;
             }
         }
+        #endregion
 
         /// <summary>按名字找骨骼，区分大小写——归一化是映射表的事，这里不替它做。</summary>
         public GeoBoneMesh Find(string name)
         {
-            if (Bones.IsDefaultOrEmpty || string.IsNullOrEmpty(name)) return null;
+            if (Bones.IsDefaultOrEmpty || string.IsNullOrEmpty(name))
+            {
+                return null;
+            }
 
             foreach (GeoBoneMesh bone in Bones)
             {
-                if (string.Equals(bone.Name, name, StringComparison.Ordinal)) return bone;
+                if (string.Equals(bone.Name, name, StringComparison.Ordinal))
+                {
+                    return bone;
+                }
             }
             return null;
         }

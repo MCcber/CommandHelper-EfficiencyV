@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
@@ -53,7 +54,7 @@ namespace CBHK.Probe
             checks.That(Visible(head.Model) && Visible(leftArm.Model) && Visible(rightArm.Model) && Visible(basePlate),
                 "默认场景六个部位与底盘都在（上层未下发开关时与旧行为一致）");
 
-            EntityFlags defaults = EntityFlags.From(Array.Empty<string>());
+            EntityFlags defaults = EntityFlags.From([]);
             checks.That(!defaults.IsOn("ShowArms") && !defaults.IsOn("NoBasePlate") && !defaults.IsOn("Invisible")
                 && !defaults.IsOn("Small") && !defaults.IsOn("Glowing"),
                 "默认没勾任何布尔开关：ShowArms 是关的，载入后双臂默认隐藏",
@@ -346,7 +347,7 @@ namespace CBHK.Probe
                     && viewportSource.Contains("attachedScene.LayoutChanged += OnSceneLayoutChanged"),
                     "视口：高亮交给场景统一管（隐藏层不会被点亮），并监听场景尺寸变化");
                 checks.That(viewportSource.Contains("private void OnSceneLayoutChanged(object sender, EventArgs e)")
-                    && viewportSource.Contains("if (selected is not null) RebuildRings();"),
+                    && Regex.IsMatch(viewportSource, @"if\s*\(selected is not null\)\s*\{\s*RebuildRings\(\);\s*\}"),
                     "视口：场景换尺寸时选中状态下的旋转环按新包围盒重算");
                 checks.That(viewportSource.Contains("attachedScene.OutlineChanged -= OnSceneOutlineChanged")
                     && viewportSource.Contains("attachedScene.OutlineChanged += OnSceneOutlineChanged")
@@ -400,7 +401,10 @@ namespace CBHK.Probe
         {
             foreach (ModelVisual3D child in host.Visual.Children)
             {
-                if (child.Content is GeometryModel3D model && ReferenceEquals(model.Material, material)) return model;
+                if (child.Content is GeometryModel3D model && ReferenceEquals(model.Material, material))
+                {
+                    return model;
+                }
             }
             return null;
         }
@@ -409,7 +413,10 @@ namespace CBHK.Probe
         {
             foreach (ModelVisual3D child in host.Visual.Children)
             {
-                if (ReferenceEquals(child.Content, model)) return child;
+                if (ReferenceEquals(child.Content, model))
+                {
+                    return child;
+                }
             }
             return null;
         }

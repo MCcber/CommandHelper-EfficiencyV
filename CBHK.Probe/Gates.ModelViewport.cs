@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using CBHK.Interface.Data;
@@ -174,8 +175,14 @@ namespace CBHK.Probe
                 double errorIn = Math.Abs(inward - expectedInward);
                 double errorOut = Math.Abs(outward - expectedOutward);
                 worstStepError = Math.Max(worstStepError, Math.Max(errorIn, errorOut));
-                if (errorIn > 1e-9) constantInward = false;
-                if (errorOut > 1e-9) constantOutward = false;
+                if (errorIn > 1e-9)
+                {
+                    constantInward = false;
+                }
+                if (errorOut > 1e-9)
+                {
+                    constantOutward = false;
+                }
             }
             checks.That(constantInward && constantOutward && worstStepError < 1e-9,
                 "区间内任一点每格都恰好移动 0.25 格（离注视点越近也不会变慢，不呈递减趋势）",
@@ -345,7 +352,10 @@ namespace CBHK.Probe
                     Vector3D direction = light.Direction;
                     direction.Normalize();
                     double facing = Vector3D.DotProduct(normal, -direction);
-                    if (facing > 0) total += facing * light.Color.R / 255.0;
+                    if (facing > 0)
+                    {
+                        total += facing * light.Color.R / 255.0;
+                    }
                 }
                 return total;
             }
@@ -730,7 +740,7 @@ namespace CBHK.Probe
                         && source.Contains("ModelCameraPresets.OrbitTransition(", StringComparison.Ordinal)
                         && source.Contains("ViewCubeTurnMilliseconds", StringComparison.Ordinal),
                         "点击面后停掉 Helix 自带动画，恢复点击前机位并按预设绕身体中心插值");
-                    checks.That(source.Contains("if (ViewMode != ModelCameraMode.Watch) e.Handled = true;", StringComparison.Ordinal)
+                    checks.That(Regex.IsMatch(source, @"if\s*\(ViewMode != ModelCameraMode\.Watch\)\s*\{\s*e\.Handled = true;\s*\}")
                         && source.Contains("private void StopCameraTurn()", StringComparison.Ordinal)
                         && source.Contains("camera.BeginAnimation(PerspectiveCamera.PositionProperty, null)", StringComparison.Ordinal),
                         "自由视角不响应面点击（Preview 阶段吞掉事件）；插值可被拖拽/滚轮/重置/切场景中断");
@@ -780,7 +790,7 @@ namespace CBHK.Probe
                         && !iconXaml.Contains("IconThirdPerson", StringComparison.Ordinal),
                         "图标字典里删掉了第三人称/过肩图标");
                 }
-                string projectPath = System.IO.Path.Combine(repositoryRoot, "CBHK", "cbhk.csproj");
+                string projectPath = System.IO.Path.Combine(repositoryRoot, "CBHK", "CBHK.csproj");
                 if (System.IO.File.Exists(projectPath))
                 {
                     string project = System.IO.File.ReadAllText(projectPath);
@@ -879,7 +889,10 @@ namespace CBHK.Probe
                         {
                             string key = "Path=PoseEditor." + prefix + axis + ",";
                             int uses = System.Text.RegularExpressions.Regex.Matches(xaml, System.Text.RegularExpressions.Regex.Escape(key)).Count;
-                            if (uses < 2) missingAxes.Add(prefix + axis + "×" + uses);
+                            if (uses < 2)
+                            {
+                                missingAxes.Add(prefix + axis + "×" + uses);
+                            }
                         }
                     }
                     checks.That(missingAxes.Count == 0, "六个部位共十八根轴的滑块与数值框都还在（每根轴两条绑定）", string.Join(",", missingAxes));
@@ -891,7 +904,9 @@ namespace CBHK.Probe
                         if (!xaml.Contains("CanReset" + part + "Pose,", StringComparison.Ordinal)
                             || !xaml.Contains("Reset" + part + "PoseCommand", StringComparison.Ordinal)
                             || !xaml.Contains("Reset" + part + "PoseButtonForeground", StringComparison.Ordinal))
+                        {
                             missingParts.Add(part);
+                        }
                     }
                     checks.That(missingParts.Count == 0, "六个部位的「重置」开关与按钮都保留", string.Join(",", missingParts));
 
@@ -979,7 +994,10 @@ namespace CBHK.Probe
         private static bool LooksAt(CameraFrame frame, Point3D target)
         {
             Vector3D expected = target - frame.Position;
-            if (expected.LengthSquared < 1e-12) return false;
+            if (expected.LengthSquared < 1e-12)
+            {
+                return false;
+            }
 
             expected.Normalize();
             Vector3D actual = frame.LookDirection;
@@ -995,7 +1013,10 @@ namespace CBHK.Probe
 
         private static bool SameDirection(Vector3D left, Vector3D right)
         {
-            if (left.LengthSquared < 1e-12 || right.LengthSquared < 1e-12) return false;
+            if (left.LengthSquared < 1e-12 || right.LengthSquared < 1e-12)
+            {
+                return false;
+            }
             Vector3D a = left;
             Vector3D b = right;
             a.Normalize();

@@ -269,7 +269,7 @@ namespace CBHK.CustomControl.Container
 
             int frames = (int)Math.Round(maxSeconds * 20) % 20;
 
-            TotalTime = string.Format(" | {0:D2}s{1:D2}ms({2:D2}f)",seconds,milliseconds,frames);
+            TotalTime = $" | {seconds:D2}s{milliseconds:D2}ms({frames:D2}f)";
         }
 
         private void UpdateCurrentTimeDisplay()
@@ -279,7 +279,7 @@ namespace CBHK.CustomControl.Container
                 int seconds = timeline.CurrentTime.Seconds;
                 int milliseconds = timeline.CurrentTime.Milliseconds;
                 int frames = (int)(timeline.CurrentTime.TotalSeconds * 20) % 20;
-                CurrentTime = string.Format("{0:D2}s{1:D2}ms{2:D2}f", seconds, milliseconds, frames);
+                CurrentTime = $"{seconds:D2}s{milliseconds:D2}ms{frames:D2}f";
             }
         }
 

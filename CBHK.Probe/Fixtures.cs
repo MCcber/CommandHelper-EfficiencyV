@@ -10,9 +10,12 @@ namespace CBHK.Probe
     /// </summary>
     internal static class Fixtures
     {
+        #region 字段
         public const int NestedEntries = 200;
         public const int ListItems = 60;
+        #endregion
 
+        #region 方法
         public static McdocType RootType()
         {
             var root = McdocType.Create(McdocTypeKind.Struct);
@@ -369,12 +372,14 @@ namespace CBHK.Probe
             union.Members = members;
             return union;
         }
+        #endregion
 
         // ── 现场形状（截图 1/2）：condition 判别键 + 同层 spread 调度器 + block 的动态索引兄弟 ──────
 
         /// <summary>condition 调度器空间名：与真 schema 的 minecraft:loot_condition 同形（成员键不带前缀）。</summary>
         public const string ConditionRegistry = "mcdoc:probe_condition";
 
+        #region 方法
         /// <summary>
         /// criteria(map) → tset → conditions → location(列表) → 条目 → condition(必选枚举 + ...调度器[[condition]])。
         /// 与既有夹具的差别只有一处，但就是现场那一处：分支字段靠**同层兄弟键**做动态索引。
@@ -399,7 +404,7 @@ namespace CBHK.Probe
             var entry = McdocType.Create(McdocTypeKind.Struct);
             var spread = McdocType.Create(McdocTypeKind.Dispatcher);
             spread.Registry = ConditionRegistry;
-            spread.Indices = [ McdocIndex.Dynamic(new List<string> { "condition" }) ];
+            spread.Indices = [ McdocIndex.Dynamic(["condition"]) ];
             entry.Fields =
             [
                 new McdocStructField
@@ -422,7 +427,7 @@ namespace CBHK.Probe
 
             var properties = McdocType.Create(McdocTypeKind.Dispatcher);
             properties.Registry = McdocBlockStates.Registry;
-            properties.Indices = [ McdocIndex.Dynamic(new List<string> { "block" }) ];
+            properties.Indices = [ McdocIndex.Dynamic(["block"]) ];
             var blockStateProperty = McdocType.Create(McdocTypeKind.Struct);
             blockStateProperty.Fields =
             [
@@ -443,11 +448,13 @@ namespace CBHK.Probe
             type.Attributes = [ new McdocAttribute { Name = "id", Value = McdocAttrValue.Of(registry) } ];
             return type;
         }
+        #endregion
         // ── 真形状：IntProvider<T> = (T | struct { type: #[id]; ...int_provider[[type]]<T> }) ──────
         // dimension_type.monster_spawn_light_level 就是这一句（泛型 dispatcher 的 spread 落在 union 的一支里）。
 
         public const string IntProviderRegistry = "mcdoc:probe_int_provider";
 
+        #region 方法
         public static McdocType DimensionLikeRootType()
         {
             var value = McdocType.Create(McdocTypeKind.Int);
@@ -455,7 +462,7 @@ namespace CBHK.Probe
 
             var dispatcher = McdocType.Create(McdocTypeKind.Dispatcher);
             dispatcher.Registry = IntProviderRegistry;
-            dispatcher.Indices = [ McdocIndex.Dynamic(new List<string> { "type" }) ];
+            dispatcher.Indices = [ McdocIndex.Dynamic(["type"]) ];
             var indexed = McdocType.Create(McdocTypeKind.Indexed);
             indexed.Item = dispatcher;
             var concrete = McdocType.Create(McdocTypeKind.Concrete);
@@ -483,13 +490,13 @@ namespace CBHK.Probe
             var uniform = McdocType.Create(McdocTypeKind.Struct);
             uniform.Fields = [ Static("min_inclusive", typeArg), Static("max_inclusive", typeArg) ];
             var template = McdocType.Create(McdocTypeKind.Template);
-            template.TypeParams = new List<string> { "T" };
+            template.TypeParams = ["T"];
             template.Item = uniform;
 
             var constant = McdocType.Create(McdocTypeKind.Struct);
             constant.Fields = [ Static("value", typeArg) ];
             var constantTemplate = McdocType.Create(McdocTypeKind.Template);
-            constantTemplate.TypeParams = new List<string> { "T" };
+            constantTemplate.TypeParams = ["T"];
             constantTemplate.Item = constant;
 
             index.RegisterDispatch(IntProviderRegistry, "uniform", template);
@@ -506,7 +513,7 @@ namespace CBHK.Probe
             var value = McdocType.Create(McdocTypeKind.Int);
             var dispatcher = McdocType.Create(McdocTypeKind.Dispatcher);
             dispatcher.Registry = IntProviderRegistry;
-            dispatcher.Indices = [ McdocIndex.Dynamic(new List<string> { "type" }) ];
+            dispatcher.Indices = [ McdocIndex.Dynamic(["type"]) ];
             var indexed = McdocType.Create(McdocTypeKind.Indexed);
             indexed.Item = dispatcher;
             var concrete = McdocType.Create(McdocTypeKind.Concrete);
@@ -540,7 +547,9 @@ namespace CBHK.Probe
             root.Fields = [ Static("list", list) ];
             return root;
         }
+        #endregion
 
+        #region 字段
         // ── 泛型实参自带动态索引：NonEmptyWeightedList<T> / WeightedEntry<T> 的真形状 ──────────
         // 现场：distribution: NonEmptyWeightedList<IntProvider<T>>，实参 IntProvider 自己带 [[type]]。
 
@@ -548,7 +557,9 @@ namespace CBHK.Probe
         public const string WeightedListPath = "::probe::NonEmptyWeightedList";
         public const string IntProviderPath = "::probe::IntProvider";
         public const string UniformProviderPath = "::probe::UniformIntProvider";
+        #endregion
 
+        #region 方法
         /// <summary>type UniformIntProvider&lt;T&gt; = struct { min_inclusive: T, max_inclusive: T }。</summary>
         private static McdocType UniformProviderTemplate()
         {
@@ -556,7 +567,7 @@ namespace CBHK.Probe
             var shape = McdocType.Create(McdocTypeKind.Struct);
             shape.Fields = [ Static("min_inclusive", typeArg), Static("max_inclusive", typeArg) ];
             var template = McdocType.Create(McdocTypeKind.Template);
-            template.TypeParams = new List<string> { "T" };
+            template.TypeParams = ["T"];
             template.Item = shape;
             return template;
         }
@@ -578,13 +589,13 @@ namespace CBHK.Probe
             var union = McdocType.Create(McdocTypeKind.Union);
             union.Members = [ legacy, alias ];
             var template0 = McdocType.Create(McdocTypeKind.Template);
-            template0.TypeParams = new List<string> { "T" };
+            template0.TypeParams = ["T"];
             template0.Item = union;
             return template0;
 
             // 先只复现"目标是泛型别名"这一跳（版本过滤那层单独再说，避免一次改两个变量）
             var template = McdocType.Create(McdocTypeKind.Template);
-            template.TypeParams = new List<string> { "T" };
+            template.TypeParams = ["T"];
             template.Item = alias;
             return template;
         }
@@ -625,7 +636,7 @@ namespace CBHK.Probe
             var typeArg = new McdocType { Kind = McdocTypeKind.Reference, Path = "T" };
             var dispatcher = McdocType.Create(McdocTypeKind.Dispatcher);
             dispatcher.Registry = IntProviderRegistry;
-            dispatcher.Indices = [ McdocIndex.Dynamic(new List<string> { "type" }) ];
+            dispatcher.Indices = [ McdocIndex.Dynamic(["type"]) ];
             var indexed = McdocType.Create(McdocTypeKind.Indexed);
             indexed.Item = dispatcher;
             var spread = McdocType.Create(McdocTypeKind.Concrete);
@@ -641,7 +652,7 @@ namespace CBHK.Probe
             var union = McdocType.Create(McdocTypeKind.Union);
             union.Members = [ typeArg, provider ];
             var template = McdocType.Create(McdocTypeKind.Template);
-            template.TypeParams = new List<string> { "T" };
+            template.TypeParams = ["T"];
             template.Item = union;
             return template;
         }
@@ -654,7 +665,7 @@ namespace CBHK.Probe
             var entry = McdocType.Create(McdocTypeKind.Struct);
             entry.Fields = [ Static("weight", McdocType.Create(McdocTypeKind.Int)), Static("data", typeArg) ];
             var entryTemplate = McdocType.Create(McdocTypeKind.Template);
-            entryTemplate.TypeParams = new List<string> { "T" };
+            entryTemplate.TypeParams = ["T"];
             entryTemplate.Item = entry;
             index.RegisterTypeDef(WeightedEntryPath, entryTemplate);
 
@@ -664,7 +675,7 @@ namespace CBHK.Probe
             var list = McdocType.Create(McdocTypeKind.List);
             list.Item = entryConcrete;
             var listTemplate = McdocType.Create(McdocTypeKind.Template);
-            listTemplate.TypeParams = new List<string> { "T" };
+            listTemplate.TypeParams = ["T"];
             listTemplate.Item = list;
             index.RegisterTypeDef(WeightedListPath, listTemplate);
 
@@ -678,14 +689,18 @@ namespace CBHK.Probe
             index.RegisterDispatch(IntProviderRegistry, "weighted", GenericArgDistributionType());
             index.RegisterDispatch(IntProviderRegistry, "uniform_alias", UniformAliasMember());
         }
+        #endregion
 
+        #region 字段
         // ── 现场形状（bug 1/3）：必填描别键的代数默认值是空串 → 同层 spread 解成 %none ──────
         // 与真 schema java/data/loot/mod.mcdoc:124-130 同形：type 是 #[id="<space>_type"] string，
         // 同层 ...dispatch[[type]] 靠它做动态索引。两者差的只有"空串算不算没有值"。
 
         public const string LootEntryRegistry = "mcdoc:probe_loot_entry";
         public const string LootEntryTypeRegistry = "mcdoc:probe_loot_entry_type";
+        #endregion
 
+        #region 方法
         /// <summary>struct { entries: [ struct { type: #[id="…_type"] string, ...dispatch[[type]] } ] }。</summary>
         public static McdocType LootEntryRootType()
         {
@@ -704,7 +719,7 @@ namespace CBHK.Probe
         {
             var spread = McdocType.Create(McdocTypeKind.Dispatcher);
             spread.Registry = LootEntryRegistry;
-            spread.Indices = [ McdocIndex.Dynamic(new List<string> { "type" }) ];
+            spread.Indices = [ McdocIndex.Dynamic(["type"]) ];
             var entry = McdocType.Create(McdocTypeKind.Struct);
             entry.Fields =
             [
@@ -729,6 +744,7 @@ namespace CBHK.Probe
             index.RegisterDispatch(LootEntryRegistry, "beta", beta);
             return 2;
         }
+        #endregion
 
     }
 }

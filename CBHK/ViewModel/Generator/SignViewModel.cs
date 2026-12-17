@@ -166,7 +166,9 @@ namespace CBHK.ViewModel.Generator
                             SignPageViewModel signPageDataContext = signPage.DataContext as SignPageViewModel;
                             signPageDataContext.Run();
                             if (!ShowResult)
+                            {
                                 result.Append(signPageDataContext.Result + "\r\n");
+                            }
                             displayerViewModel.GeneratorResult(signPageDataContext.Result, "告示牌", iconPath);
                         }
                     });
@@ -182,7 +184,7 @@ namespace CBHK.ViewModel.Generator
                     {
                         Message = "生成成功！告示牌已进入剪切板",
                         SubMessage = "告示牌生成器",
-                        Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "sign.png", UriKind.RelativeOrAbsolute))
+                        Icon = Resource.GetGeneratorIcon("sign")
                     });
                 }
             }

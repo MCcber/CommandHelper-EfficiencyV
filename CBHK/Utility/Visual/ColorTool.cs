@@ -157,7 +157,10 @@ namespace CBHK.Utility.Visual
                 }
 
                 h *= 60.0;
-                if (h < 0) h += 360.0;
+                if (h < 0)
+                {
+                    h += 360.0;
+                }
             }
 
             // 为了保持和 HslToRgb 的兼容，通常把 H 转为 0-1
@@ -191,11 +194,26 @@ namespace CBHK.Utility.Visual
 
         private static double HueToRgb(double p, double q, double t)
         {
-            if (t < 0) t += 1;
-            if (t > 1) t -= 1;
-            if (t < 1.0 / 6.0) return p + (q - p) * 6.0 * t;
-            if (t < 1.0 / 2.0) return q;
-            if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+            if (t < 0)
+            {
+                t += 1;
+            }
+            if (t > 1)
+            {
+                t -= 1;
+            }
+            if (t < 1.0 / 6.0)
+            {
+                return p + (q - p) * 6.0 * t;
+            }
+            if (t < 1.0 / 2.0)
+            {
+                return q;
+            }
+            if (t < 2.0 / 3.0)
+            {
+                return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+            }
             return p;
         }
 
@@ -223,7 +241,10 @@ namespace CBHK.Utility.Visual
         /// </summary>
         private static Color BlendWithWhite(Color color)
         {
-            if (color.A == 255) return color;
+            if (color.A == 255)
+            {
+                return color;
+            }
 
             double alpha = color.A / 255.0;
             // 混合公式：混合后 = 前景 * Alpha + 背景 * (1 - Alpha)

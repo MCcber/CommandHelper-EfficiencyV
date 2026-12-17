@@ -159,7 +159,10 @@ namespace CBHK.ViewModel.Generator
             if (page is not null)
             {
                 var failure = "";
-                if (page.ImportFromCommand(textOrPath, isPath, message => failure = message)) return;
+                if (page.ImportFromCommand(textOrPath, isPath, message => failure = message))
+                {
+                    return;
+                }
                 PushImportFailure(failure);
                 return;
             }
@@ -207,10 +210,14 @@ namespace CBHK.ViewModel.Generator
                     JObject resultJSON = JObject.Parse(nbt);
                     string entityIDPath = "";
                     if (result.StartsWith("give"))
+                    {
                         entityIDPath = "EntityTag.CustomName";
+                    }
                     else
                         if (nbt.Length > 0)
-                        entityIDPath = "CustomName";
+                        {
+                            entityIDPath = "CustomName";
+                        }
                     JToken name = resultJSON.SelectToken(entityIDPath);
                     FileNameList.Add(context.SelectedItem.Text + (name is not null ? "-" + name.ToString() : ""));
                     Result.Add(result);
@@ -267,7 +274,10 @@ namespace CBHK.ViewModel.Generator
             }
             if (AsInternalTool)
             {
-                if (view is not null) view.DialogResult = true;
+                if (view is not null)
+                {
+                    view.DialogResult = true;
+                }
                 return;
             }
             if (ShowGeneratorResult)
@@ -286,7 +296,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "物品全部生成成功！数据已进入剪切板",
                     SubMessage = "物品生成器",
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "item_frame.png", UriKind.RelativeOrAbsolute))
+                    Icon = Resource.GetGeneratorIcon("item")
                 });
             }
         }

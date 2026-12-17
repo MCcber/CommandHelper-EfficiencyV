@@ -15,6 +15,7 @@ namespace CBHK.Utility.Visual
                 typeof(TextBlockInlineHelper),
                 new PropertyMetadata(null, OnBindableInlinesChanged));
 
+        #region 方法
         public static void SetBindableInlines(DependencyObject element, IEnumerable<InlineData> value)
         {
             element.SetValue(BindableInlinesProperty, value);
@@ -52,5 +53,6 @@ namespace CBHK.Utility.Visual
                 }
             }
         }
+        #endregion
     }
 }

@@ -263,7 +263,7 @@ namespace CBHK.ViewModel.Component.Spawner.Control
                 {
                     Message = "生成成功！",
                     SubMessage = "刷怪笼生成器",
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "spawner.png", UriKind.RelativeOrAbsolute))
+                    Icon = Resource.GetGeneratorIcon("spawner")
                 });
             }
             #endregion
@@ -288,7 +288,9 @@ namespace CBHK.ViewModel.Component.Spawner.Control
                 string entityID = "";
                 ExternalCommandParser.TryGetSpawnerNbt(Result, out string data, out _);
                 if (JObject.Parse(data).SelectToken("SpawnData.entity.oldID") is JToken id)
+                {
                     entityID = id.ToString().Replace("minecraft:", "");
+                }
                 File.WriteAllTextAsync(openFolderDialog.FolderName + entityID + "SpawnerPageView" + ".command", Result);
             }
         }

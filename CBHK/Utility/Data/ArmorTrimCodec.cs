@@ -18,9 +18,12 @@ namespace CBHK.Utility.Data
     /// </summary>
     public static class ArmorTrimCodec
     {
+        #region Field
         private const string TagKey = "Trim";
         private const string ComponentKey = "minecraft:trim";
+        #endregion
 
+        #region 方法
         /// <summary>写法的键名；<see cref="TrimSyntax.None"/> 没有键名。</summary>
         public static string KeyOf(TrimSyntax syntax)
         {
@@ -47,7 +50,10 @@ namespace CBHK.Utility.Data
         public static ItemStack Apply(ItemStack item, ArmorTrim trim, TrimSyntax syntax)
         {
             string key = KeyOf(syntax);
-            if (item is null || key is null || trim is null || !trim.IsComplete) return item;
+            if (item is null || key is null || trim is null || !trim.IsComplete)
+            {
+                return item;
+            }
 
             // 写严：先抹掉两套键名再写当前这一套。切过版本的物品上可能留着另一套，
             // 不清掉就会一边显示这一份、一边把旧的那份也写出去。
@@ -57,7 +63,10 @@ namespace CBHK.Utility.Data
         /// <summary>抹掉纹饰：两套键名都抹。没有纹饰时原样返回。</summary>
         public static ItemStack Remove(ItemStack item)
         {
-            if (item is null) return item;
+            if (item is null)
+            {
+                return item;
+            }
 
             return item with { Components = StripAll(item.Components) };
         }
@@ -70,9 +79,15 @@ namespace CBHK.Utility.Data
         {
             trim = null;
             string key = KeyOf(syntax);
-            if (item is null || key is null || !item.HasComponents) return false;
+            if (item is null || key is null || !item.HasComponents)
+            {
+                return false;
+            }
 
-            if (!TryGetByKey(item, key, out trim) && !TryGetByKey(item, OtherKeyOf(syntax), out trim)) return false;
+            if (!TryGetByKey(item, key, out trim) && !TryGetByKey(item, OtherKeyOf(syntax), out trim))
+            {
+                return false;
+            }
             return trim.IsComplete;
         }
 
@@ -84,9 +99,15 @@ namespace CBHK.Utility.Data
         public static bool TryGetAny(ItemStack item, out ArmorTrim trim)
         {
             trim = null;
-            if (item is null || !item.HasComponents) return false;
+            if (item is null || !item.HasComponents)
+            {
+                return false;
+            }
 
-            if (!TryGetByKey(item, TagKey, out trim) && !TryGetByKey(item, ComponentKey, out trim)) return false;
+            if (!TryGetByKey(item, TagKey, out trim) && !TryGetByKey(item, ComponentKey, out trim))
+            {
+                return false;
+            }
             return trim.IsComplete;
         }
 
@@ -105,14 +126,27 @@ namespace CBHK.Utility.Data
         private static bool TryGetByKey(ItemStack item, string key, out ArmorTrim trim)
         {
             trim = null;
-            if (string.IsNullOrEmpty(key) || !item.HasComponents) return false;
-            if (!SnbtEditor.TryGet(item.Components, key, out string valueText)) return false;
-            if (!SnbtEditor.TryGet(valueText, "pattern", out string pattern)) return false;
-            if (!SnbtEditor.TryGet(valueText, "material", out string material)) return false;
+            if (string.IsNullOrEmpty(key) || !item.HasComponents)
+            {
+                return false;
+            }
+            if (!SnbtEditor.TryGet(item.Components, key, out string valueText))
+            {
+                return false;
+            }
+            if (!SnbtEditor.TryGet(valueText, "pattern", out string pattern))
+            {
+                return false;
+            }
+            if (!SnbtEditor.TryGet(valueText, "material", out string material))
+            {
+                return false;
+            }
 
             trim = new ArmorTrim(MinecraftId.StripNamespace(SnbtEditor.Unquote(pattern)),
                 MinecraftId.StripNamespace(SnbtEditor.Unquote(material)));
             return trim.IsComplete;
         }
+        #endregion
     }
 }

@@ -138,8 +138,14 @@ namespace CBHK.ViewModel.Generator
             get => previewPose;
             set
             {
-                if (!SetProperty(ref previewPose, value)) return;
-                if (syncing) return;
+                if (!SetProperty(ref previewPose, value))
+                {
+                    return;
+                }
+                if (syncing)
+                {
+                    return;
+                }
 
                 // 视口拖拽只写这一处；命令写出读的是十八个轴属性，所以必须摊回去，
                 // 否则拖完再生成，命令里还是旧姿态。
@@ -172,6 +178,7 @@ namespace CBHK.ViewModel.Generator
             }
         }
 
+        #region 方法
         /// <summary>把界面上十八个滑块收拢成一份姿态。顺序与 <see cref="PoseState"/> 的部位顺序一致。</summary>
         public PoseState BuildPose()
         {
@@ -215,6 +222,7 @@ namespace CBHK.ViewModel.Generator
                 syncing = false;
             }
         }
+        #endregion
 
         /// <summary>
         /// 姿态的十八根轴。姿态同步、一次编辑的合并键、撤销的覆盖范围都问这一份名单。
@@ -229,6 +237,7 @@ namespace CBHK.ViewModel.Generator
             "RLegX", "RLegY", "RLegZ",
         ];
 
+        #region 方法
         /// <summary>
         /// 合并键取到"部位"这一级。三轴合一控件一次拖动会同时改 X 与 Y（三块 TextBlock 的 Tag 各绑一根轴），
         /// 按轴分组会把一次拖动拆成好几步；单根滑块也落在这个窗口里，照样只算一步。
@@ -238,13 +247,20 @@ namespace CBHK.ViewModel.Generator
         protected override void OnPropertyChanged(PropertyChangedEventArgs e)
         {
             base.OnPropertyChanged(e);
-            if (e.PropertyName is null) return;
-            if (syncing) return;
+            if (e.PropertyName is null)
+            {
+                return;
+            }
+            if (syncing)
+            {
+                return;
+            }
             if (PoseAxisNames.Contains(e.PropertyName))
             {
                 // 轴动了：重算 PreviewPose（视口拖拽与界面滑块共用的那一份）。
                 PreviewPose = BuildPose();
             }
         }
+        #endregion
     }
 }

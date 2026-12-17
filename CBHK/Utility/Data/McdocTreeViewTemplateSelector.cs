@@ -11,6 +11,7 @@ namespace CBHK.Utility.Data
     /// </summary>
     public class McdocTreeViewTemplateSelector : DataTemplateSelector
     {
+        #region Property
         public DataTemplate StructTemplate { get; set; }
         public DataTemplate UnionTemplate { get; set; }
         public DataTemplate ListTemplate { get; set; }
@@ -21,6 +22,7 @@ namespace CBHK.Utility.Data
         public DataTemplate StringTemplate { get; set; }
         /// <summary>动态键行（键可编辑 + 增/删）。</summary>
         public DataTemplate DynamicKeyTemplate { get; set; }
+        #endregion
 
         public override DataTemplate SelectTemplate(object item, DependencyObject container)
         {

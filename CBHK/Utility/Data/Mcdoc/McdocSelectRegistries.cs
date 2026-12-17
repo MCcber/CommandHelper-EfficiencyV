@@ -82,6 +82,7 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public static int Count => Registries.Count;
 
+        #region 方法
         public static bool Contains(string registry)
             => !string.IsNullOrEmpty(registry) && Registries.Contains(registry);
 
@@ -91,5 +92,6 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 原样照抄成"该分支不成立"，不自创版本语义。
         /// </summary>
         public static bool IsSelect(string registry, string version) => Contains(registry);
+        #endregion
     }
 }

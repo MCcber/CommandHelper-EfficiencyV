@@ -15,6 +15,7 @@ namespace CBHK.Utility.Data
     /// </summary>
     public sealed class ArmorStandPreviewAssets
     {
+        #region Property
         /// <summary>盔甲渲染资源包（模型 + attachable + 图集）的根目录。</summary>
         public static string EquipmentRendererDirectory =>
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resource", "Common", "ArmorStandEquipmentRenderer");
@@ -22,7 +23,9 @@ namespace CBHK.Utility.Data
         /// <summary>人形盔甲层的纹饰遮罩目录：64×32，按纹饰材质着色后叠在盔甲外面。</summary>
         public static string TrimEntityDirectory =>
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resource", "Common", "Image", "Trims", "entity");
+        #endregion
 
+        #region Field
         /// <summary>
         /// 架体图集的目录前缀：给 armor_stand.geo.json 的 64×64 UV 布局用，木头与石质底盘都在同一张图里。
         /// 文件名按版本选：1.18 起是新木纹+新石纹，1.14–1.17 是新木纹+旧石纹，更早是旧木纹+旧石纹。
@@ -30,11 +33,13 @@ namespace CBHK.Utility.Data
         public const string StandTextureDirectory = @"Resource\Common\ArmorStandEquipmentRenderer\textures\entity\";
 
         /// <summary>装备与纹饰的渲染器。资源包缺失时是 <c>null</c>，视口只显示裸架体。</summary>
-        private ArmorEquipmentRenderer armorRenderer;
+        private ArmorRenderer armorRenderer;
+        #endregion
 
         /// <summary>当前渲染器；没读成或没读过时为 <c>null</c>。</summary>
-        public ArmorEquipmentRenderer Renderer => armorRenderer;
+        public ArmorRenderer Renderer => armorRenderer;
 
+        #region 方法
         /// <summary>
         /// 读当前版本的架体贴图做成材质。缺版本图时退回现代档，再缺退回旧位置；都没有就返回 <c>null</c>（场景退回纯灰），
         /// 并把期望路径写进 <paramref name="note"/>。
@@ -54,7 +59,10 @@ namespace CBHK.Utility.Data
             foreach (string relative in candidates)
             {
                 BitmapSource image = ArmorTextureLoader.TryLoad(Path.Combine(baseDirectory, relative));
-                if (image is not null) return ArmorEquipmentRenderer.TexturedMaterial(image);
+                if (image is not null)
+                {
+                    return TextureMaterialFactory.Create(image);
+                }
             }
 
             note = "缺少预览模型贴图：" + StandTextureDirectory + style + ".png（版本 " + version + "）";
@@ -90,8 +98,8 @@ namespace CBHK.Utility.Data
         public bool TryCreateRenderer(out string note)
         {
             armorRenderer = null;
-            if (!ArmorEquipmentRenderer.TryCreate(EquipmentRendererDirectory, TrimEntityDirectory,
-                    out ArmorEquipmentRenderer created, out string error))
+            if (!ArmorRenderer.TryCreate(EquipmentRendererDirectory, TrimEntityDirectory,
+                    out ArmorRenderer created, out string error))
             {
                 note = error;
                 return false;
@@ -112,5 +120,6 @@ namespace CBHK.Utility.Data
             }
             return armorRenderer.Build(equipment, trims, syntax, out notes);
         }
+        #endregion
     }
 }

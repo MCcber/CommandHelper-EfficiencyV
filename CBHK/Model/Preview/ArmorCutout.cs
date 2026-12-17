@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
+using CBHK.Utility.Data;
 using HelixToolkit.Wpf;
 
 namespace CBHK.Model.Preview
@@ -23,11 +24,18 @@ namespace CBHK.Model.Preview
         /// <summary>alpha 达到这个值的纹素算实体。交进来的图集已由 ArmorTextureLoader.NormalizeAlpha 归成 0 与 255，取中间只是留余量。</summary>
         public const byte OpaqueThreshold = 128;
 
+        #region 方法
         /// <summary>整份网格集合逐骨骼裁切。没有几何的骨骼原样保留。</summary>
         public static GeoMeshSet Cut(GeoMeshSet set, BitmapSource image)
         {
-            if (set is null) throw new ArgumentNullException(nameof(set));
-            if (image is null || set.Bones.IsDefaultOrEmpty) return set;
+            if (set is null)
+            {
+                throw new ArgumentNullException(nameof(set));
+            }
+            if (image is null || set.Bones.IsDefaultOrEmpty)
+            {
+                return set;
+            }
 
             ImmutableArray<GeoBoneMesh>.Builder bones = ImmutableArray.CreateBuilder<GeoBoneMesh>(set.Bones.Length);
             foreach (GeoBoneMesh bone in set.Bones)
@@ -44,17 +52,32 @@ namespace CBHK.Model.Preview
         /// </summary>
         public static MeshGeometry3D Cut(MeshGeometry3D geometry, BitmapSource image)
         {
-            if (geometry is null) throw new ArgumentNullException(nameof(geometry));
-            if (image is null) return geometry;
+            if (geometry is null)
+            {
+                throw new ArgumentNullException(nameof(geometry));
+            }
+            if (image is null)
+            {
+                return geometry;
+            }
 
             Point3DCollection positions = geometry.Positions;
             PointCollection uvs = geometry.TextureCoordinates;
             Int32Collection indices = geometry.TriangleIndices;
-            if (positions is null || uvs is null || indices is null) return geometry;
-            if (positions.Count == 0 || indices.Count < 3 || uvs.Count < positions.Count) return geometry;
+            if (positions is null || uvs is null || indices is null)
+            {
+                return geometry;
+            }
+            if (positions.Count == 0 || indices.Count < 3 || uvs.Count < positions.Count)
+            {
+                return geometry;
+            }
 
             byte[] alpha = ReadAlpha(image, out int width, out int height);
-            if (width <= 0 || height <= 0) return geometry;
+            if (width <= 0 || height <= 0)
+            {
+                return geometry;
+            }
 
             MeshBuilder builder = new();
             // 同一纹素可能落在相邻/重叠三角形里：每个纹素只发一个小四边形，否则半透明纹饰会叠亮。
@@ -64,9 +87,18 @@ namespace CBHK.Model.Preview
                 int i0 = indices[index];
                 int i1 = indices[index + 1];
                 int i2 = indices[index + 2];
-                if (i0 < 0 || i1 < 0 || i2 < 0) continue;
-                if (i0 >= positions.Count || i1 >= positions.Count || i2 >= positions.Count) continue;
-                if (i0 >= uvs.Count || i1 >= uvs.Count || i2 >= uvs.Count) continue;
+                if (i0 < 0 || i1 < 0 || i2 < 0)
+                {
+                    continue;
+                }
+                if (i0 >= positions.Count || i1 >= positions.Count || i2 >= positions.Count)
+                {
+                    continue;
+                }
+                if (i0 >= uvs.Count || i1 >= uvs.Count || i2 >= uvs.Count)
+                {
+                    continue;
+                }
 
                 Point3D p0 = positions[i0];
                 Point3D p1 = positions[i1];
@@ -103,12 +135,21 @@ namespace CBHK.Model.Preview
                 {
                     for (int tx = firstX; tx <= lastX; tx++)
                     {
-                        if (alpha[ty * width + tx] < OpaqueThreshold) continue;
+                        if (alpha[ty * width + tx] < OpaqueThreshold)
+                        {
+                            continue;
+                        }
 
                         double cu = (tx + 0.5) / width;
                         double cv = (ty + 0.5) / height;
-                        if (!Inside(cu, cv)) continue;
-                        if (!emitted.Add((tx, ty))) continue;
+                        if (!Inside(cu, cv))
+                        {
+                            continue;
+                        }
+                        if (!emitted.Add((tx, ty)))
+                        {
+                            continue;
+                        }
 
                         double u0 = (double)tx / width;
                         double u1 = (tx + 1.0) / width;
@@ -173,5 +214,6 @@ namespace CBHK.Model.Preview
             }
             return alpha;
         }
+        #endregion
     }
 }

@@ -1,7 +1,9 @@
 using CBHK.CustomControl.Container;
 using CBHK.CustomControl.VectorCheckBox;
 using CBHK.CustomControl.VectorComboBox;
+using CBHK.Model.Constant;
 using CBHK.Model.Data;
+using CBHK.Model.Generator.FireworkRokect;
 using CBHK.Utility.Common;
 using CBHK.Utility.Visual.MessageTip;
 using CBHK.View;
@@ -16,17 +18,15 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using Newtonsoft.Json.Linq;
 using System.Text.RegularExpressions;
-using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Generator
 {
@@ -48,10 +48,6 @@ namespace CBHK.ViewModel.Generator
         /// 原版颜色库面板
         /// </summary>
         public List<VectorTextCheckBox> StructureColorList = [];
-        /// <summary>
-        /// 形状路径
-        /// </summary>
-        string shapePath = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\FireworkRocket\Data\shapes.ini";
         private IContainerProvider container;
         #endregion
 
@@ -61,13 +57,6 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         [ObservableProperty]
         private bool showGeneratorResult = false;
-
-        #region 正方体侧面、上面和下面的纹理，烟花火箭纹理
-        public BitmapImage GrassBlockSide { get; set; }
-        public BitmapImage GrassBlockTop { get; set; }
-        public BitmapImage GrassBlockBottom { get; set; }
-        public BitmapImage FireworkImage { get; set; }
-        #endregion
 
         /// <summary>
         /// 烟花火箭标签页
@@ -94,6 +83,7 @@ namespace CBHK.ViewModel.Generator
         #region 版本数据源
         [ObservableProperty]
         public ObservableCollection<VectorTextComboBoxItem> versionSource = [
+            new VectorTextComboBoxItem() { Text = "1.20.5"},
             new VectorTextComboBoxItem() { Text = "1.20.2"},
             new VectorTextComboBoxItem() { Text = "1.12.0"}
             ];
@@ -107,29 +97,24 @@ namespace CBHK.ViewModel.Generator
         public FireworkRocketViewModel(IContainerProvider Container,MainView mainView, Resource resource)
         {
             Resource = resource;
-            #region 初始化数据
-            if (ShapeList.Count == 0 && File.Exists(shapePath))
-            {
-                string[] shapes = File.ReadAllLines(shapePath);
-                foreach (string shape in shapes)
-                {
-                    ShapeList.Add(new VectorTextComboBoxItem() { Text = shape[(shape.LastIndexOf(':') + 1)..] });
-                }
-            }
-            #endregion
-
-            #region 初始化成员
             container = Container;
             home = mainView;
+            foreach (string label in FireworkConfig.ShapeLabels)
+                ShapeList.Add(new VectorTextComboBoxItem() { Text = label });
             FireworkRocketPageView fireworkRocketPages = container.Resolve<FireworkRocketPageView>();
+            FireworkRocketPageViewModel page = container.Resolve<FireworkRocketPageViewModel>();
+            PreparePage(page);
+            fireworkRocketPages.DataContext = page;
             FireworkRocketPageList[0].Content = fireworkRocketPages;
-            fireworkRocketPages.DataContext = container.Resolve<FireworkRocketPageViewModel>();
             FireworkRocketPageList[0].FontWeight = FontWeights.Normal;
-            GrassBlockSide = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\FireworkRocket\Image\grass_block_side.png", UriKind.Absolute));
-            GrassBlockTop = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\FireworkRocket\Image\grass_block_top.png", UriKind.Absolute));
-            GrassBlockBottom = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\FireworkRocket\Image\grass_block_bottom.png", UriKind.Absolute));
-            FireworkImage = new BitmapImage(new Uri(AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\FireworkRocket\Image\firework_rocket.png", UriKind.Absolute));
-            #endregion
+            SelectedFireworkRocketPage = FireworkRocketPageList[0];
+        }
+
+        private void PreparePage(FireworkRocketPageViewModel page)
+        {
+            page.ShapeList = ShapeList;
+            page.VersionSource = VersionSource;
+            page.SelectedVersion = VersionSource.FirstOrDefault(item => item.Text == page.SelectedVersion?.Text) ?? VersionSource.FirstOrDefault();
         }
         #endregion
 
@@ -141,6 +126,9 @@ namespace CBHK.ViewModel.Generator
         private void AddFireworkRocket()
         {
             FireworkRocketPageView fireworkRocketPages = new() { FontWeight = FontWeights.Normal };
+            FireworkRocketPageViewModel page = container.Resolve<FireworkRocketPageViewModel>();
+            PreparePage(page);
+            fireworkRocketPages.DataContext = page;
             VectorTextTabItem textTabItem = new()
             {
                 Title = "烟花" + (FireworkRocketPageList.Count + 1),
@@ -150,12 +138,7 @@ namespace CBHK.ViewModel.Generator
                 Style = Application.Current.Resources["VectorTextTabItemStyle"] as Style
             };
             FireworkRocketPageList.Add(textTabItem);
-
-            if (FireworkRocketPageList.Count == 1)
-            {
-                TabControl tabControl = textTabItem.FindParent<TabControl>();
-                tabControl.SelectedIndex = 0;
-            }
+            SelectedFireworkRocketPage = textTabItem;
         }
 
         [RelayCommand]
@@ -165,6 +148,7 @@ namespace CBHK.ViewModel.Generator
         private void ClearFireworkRocket()
         {
             FireworkRocketPageList.Clear();
+            SelectedFireworkRocketPage = null;
         }
 
         [RelayCommand]
@@ -183,10 +167,12 @@ namespace CBHK.ViewModel.Generator
                 Title = "请选择一个Minecraft烟花火箭数据文件"
             };
             if (dialog.ShowDialog().Value)
+            {
                 if (File.Exists(dialog.FileName))
                 {
                     ImportFireworkData(dialog.FileName, messagePopup);
                 }
+            }
         }
 
         [RelayCommand]
@@ -221,12 +207,15 @@ namespace CBHK.ViewModel.Generator
             StringBuilder Result = new();
             foreach (var itemPage in FireworkRocketPageList)
             {
-                await itemPage.Dispatcher.InvokeAsync(() =>
+                string result = await itemPage.Dispatcher.InvokeAsync(() =>
                 {
-                    FireworkRocketPageViewModel context = (itemPage.Content as FireworkRocketPageView).DataContext as FireworkRocketPageViewModel;
-                    string result = context.Run(false) + "\r\n";
-                    Result.Append(result);
+                    FireworkRocketPageViewModel context = (itemPage.Content as FireworkRocketPageView)?.DataContext as FireworkRocketPageViewModel;
+                    return context?.BuildResult();
                 });
+                if (!string.IsNullOrEmpty(result))
+                {
+                    Result.Append(result).Append("\r\n");
+                }
             }
             if (ShowGeneratorResult)
             {
@@ -244,7 +233,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "烟花全部生成成功！数据已进入剪切板",
                     SubMessage = "烟花火箭生成器",
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.RelativeOrAbsolute))
+                    Icon = Resource.GetGeneratorIcon("firework")
                 });
             }
         }
@@ -255,18 +244,19 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private async Task SaveAll()
         {
-            List<string> Result = [];
-            List<string> FileNameList = [];
+            List<(string Name, string Command)> Result = [];
 
             foreach (var itemPage in FireworkRocketPageList)
             {
-                await itemPage.Dispatcher.InvokeAsync(() =>
+                (string Name, string Command) item = await itemPage.Dispatcher.InvokeAsync(() =>
                 {
-                    FireworkRocketPageViewModel context = (itemPage.Content as FireworkRocketPageView).DataContext as FireworkRocketPageViewModel;
-                    string result = context.Run(false);
-                    FileNameList.Add(context.Give ? "FireworkStar" : "FireworkRocket");
-                    Result.Add(result);
+                    FireworkRocketPageViewModel context = (itemPage.Content as FireworkRocketPageView)?.DataContext as FireworkRocketPageViewModel;
+                    return context is null ? default : (context.Give ? "FireworkStar" : "FireworkRocket", context.BuildResult());
                 });
+                if (item.Command is not null)
+                {
+                    Result.Add(item);
+                }
             }
             OpenFolderDialog openFolderDialog = new()
             {
@@ -274,11 +264,32 @@ namespace CBHK.ViewModel.Generator
                 InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 ShowHiddenItems = true
             };
-            if (openFolderDialog.ShowDialog().Value)
+            if (openFolderDialog.ShowDialog() == true && Directory.Exists(openFolderDialog.FolderName))
             {
-                if (Directory.Exists(openFolderDialog.FolderName))
-                    for (int i = 0; i < Result.Count; i++)
-                        File.WriteAllText(openFolderDialog.FolderName + FileNameList[i] + ".command", Result[i]);
+                HashSet<string> usedNames = new(StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    foreach ((string name, string command) in Result)
+                    {
+                        string fileName = name;
+                        int suffix = 2;
+                        while (usedNames.Contains(fileName) || File.Exists(Path.Combine(openFolderDialog.FolderName, fileName + ".command")))
+                            fileName = name + "_" + suffix++;
+                        usedNames.Add(fileName);
+                        await File.WriteAllTextAsync(Path.Combine(openFolderDialog.FolderName, fileName + ".command"), command);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    messagePopup.PushMessage(new GeneratorMessage()
+                    {
+                        Message = "保存失败：" + ex.Message,
+                        MessageBrush = Brushes.Red,
+                        SubMessage = "烟花火箭生成器",
+                        SubMessageBrush = Brushes.DarkGray,
+                        Icon = Resource.GetGeneratorIcon("firework")
+                    });
+                }
             }
         }
         #endregion
@@ -287,30 +298,42 @@ namespace CBHK.ViewModel.Generator
         public void ImportFireworkData(string filePathOrData, MessagePopup messagePopup, bool isPath = true)
         {
             string GeneratorMode;
-            bool version1_12 = false;
+            string importVersion;
 
 
             string data = isPath ? File.ReadAllText(filePathOrData) : filePathOrData;
 
+            //1.20.5+ 组件写法：[fireworks=...]/[firework_explosion=...]、物品 NBT 的 components，或组件字段名本身
+            bool isComponentSyntax = Regex.IsMatch(data, @"\b(firework_rocket|firework_star)\s*\[")
+                || Regex.IsMatch(data, @"\bcomponents\s*:")
+                || Regex.IsMatch(data, @"\b(flight_duration|fade_colors|has_twinkle|has_trail)\b");
+            //旧版格式特征：旧版物品ID或带独立数据值的 1.12 give 语法
+            bool version1_12 = !isComponentSyntax && (Regex.IsMatch(data, @"\b(fireworks|firework_charge)\b")
+                || Regex.IsMatch(data, @"\s1\s+0\s*\{"));
+            importVersion = version1_12 ? "1.12.0" : isComponentSyntax ? "1.20.5" : "1.20.2";
+
             #region 提取可用NBT数据和烟花ID
             string nbtData = "";
             if (data.Contains('{') && data.Contains('}'))
+            {
                 nbtData = data[data.IndexOf('{')..(data.LastIndexOf('}') + 1)];
+            }
             //补齐缺失双引号对的key
             nbtData = Regex.Replace(nbtData, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
+            //旧版 summon 的物品 id 值不带引号（如 id:fireworks），补成合法的 JSON 字符串
+            nbtData = Regex.Replace(nbtData, "(\"id\"\\s*:\\s*)([^\"\\s,}\\[\\{]+)", "$1\"$2\"");
             //清除数值型数据的单位
             nbtData = Regex.Replace(nbtData, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
 
             //召唤实体
             if (Regex.IsMatch(data, @"^/?summon"))
+            {
                 GeneratorMode = "Summon";
+            }
             else//给予怪物蛋
                 if (Regex.IsMatch(data, @"^/?give (@[apesr])|(\w+) ((minecraft:)?(firework_rocket))"))
             {
                 GeneratorMode = "Give";
-                bool v1_13 = Regex.IsMatch(data, @"(?<=/?give\s@[apesr]\s)(\w+)");
-                if (!v1_13)
-                    version1_12 = true;
             }
             else
             {
@@ -320,7 +343,7 @@ namespace CBHK.ViewModel.Generator
                     MessageBrush = Brushes.Red,
                     SubMessage = "烟花火箭生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
+                    Icon = Resource.GetGeneratorIcon("firework")
                 });
                 return;
             }
@@ -337,7 +360,7 @@ namespace CBHK.ViewModel.Generator
                     MessageBrush = Brushes.Red,
                     SubMessage = "烟花火箭生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
+                    Icon = Resource.GetGeneratorIcon("firework")
                 });
                 return;
             }
@@ -347,7 +370,7 @@ namespace CBHK.ViewModel.Generator
             {
                 JObject nbtObj = JObject.Parse(nbtData);
                 //添加实体命令
-                AddFireworkCommand(nbtObj, version1_12, GeneratorMode, isPath ? filePathOrData : "");
+                AddFireworkCommand(nbtObj, importVersion, GeneratorMode, isPath ? filePathOrData : "");
             }
             catch
             {
@@ -357,7 +380,7 @@ namespace CBHK.ViewModel.Generator
                     MessageBrush = Brushes.Red,
                     SubMessage = "烟花火箭生成器",
                     SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
+                    Icon = Resource.GetGeneratorIcon("firework")
                 });
             }
         }
@@ -365,7 +388,7 @@ namespace CBHK.ViewModel.Generator
         /// <summary>
         /// 添加烟花
         /// </summary>
-        private void AddFireworkCommand(JObject externData, bool version1_12, string mode, string filePath)
+        private void AddFireworkCommand(JObject externData, string importVersion, string mode, string filePath)
         {
             VectorTextTabItem richTabItems = new()
             {
@@ -374,24 +397,25 @@ namespace CBHK.ViewModel.Generator
                 Foreground = new SolidColorBrush(Colors.White)
             };
             FireworkRocketPageView itemPages = new() { FontWeight = FontWeights.Normal };
-            FireworkRocketPageViewModel context = itemPages.DataContext as FireworkRocketPageViewModel;
+            FireworkRocketPageViewModel context = container.Resolve<FireworkRocketPageViewModel>();
+            PreparePage(context);
+            itemPages.DataContext = context;
             if (externData is not null)
             {
                 context.Give = mode != "Summon";
                 context.ImportMode = true;
+                context.ImportVersion = importVersion;
+                context.SelectedVersion = VersionSource.FirstOrDefault(item => item.Text == importVersion) ?? VersionSource.FirstOrDefault();
                 if (filePath.Length > 0 && File.Exists(filePath))
+                {
                     context.ExternFilePath = filePath;
+                }
                 context.ExternallyReadEntityData = externData;
-                if (version1_12)
-                    context.SelectedVersion.Text = "1.12-";
-            }
-            FireworkRocketPageList.Add(richTabItems);
-            if (FireworkRocketPageList.Count == 1)
-            {
-                TabControl tabControl = richTabItems.FindParent<TabControl>();
-                tabControl.SelectedIndex = 0;
+                context.ApplyImport();
             }
             richTabItems.Content = itemPages;
+            FireworkRocketPageList.Add(richTabItems);
+            SelectedFireworkRocketPage = richTabItems;
         }
         #endregion
     }

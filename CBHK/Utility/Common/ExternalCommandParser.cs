@@ -16,8 +16,14 @@ namespace CBHK.Utility.Common
         /// <summary>文本或文件内容（isPath 时读文件；读不到当空串）。</summary>
         public static string Read(string textOrPath, bool isPath)
         {
-            if (string.IsNullOrEmpty(textOrPath)) return "";
-            if (!isPath) return textOrPath;
+            if (string.IsNullOrEmpty(textOrPath))
+            {
+                return "";
+            }
+            if (!isPath)
+            {
+                return textOrPath;
+            }
             try
             {
                 return File.ReadAllText(textOrPath);
@@ -31,7 +37,10 @@ namespace CBHK.Utility.Common
         /// <summary>把花括号里那段 NBT 抠出来，并补齐缺引号的 key、清掉数值单位（NBT 写法差异）。</summary>
         public static string ExtractBracedNbt(string data)
         {
-            if (string.IsNullOrEmpty(data) || !data.Contains('{') || !data.Contains('}')) return "";
+            if (string.IsNullOrEmpty(data) || !data.Contains('{') || !data.Contains('}'))
+            {
+                return "";
+            }
             var nbt = data[data.IndexOf('{')..(data.LastIndexOf('}') + 1)];
             nbt = Regex.Replace(nbt, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
             nbt = Regex.Replace(nbt, @"(\d+[,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
@@ -44,12 +53,18 @@ namespace CBHK.Utility.Common
         /// </summary>
         public static string RemoveOldId(string nbt)
         {
-            if (string.IsNullOrWhiteSpace(nbt)) return nbt;
+            if (string.IsNullOrWhiteSpace(nbt))
+            {
+                return nbt;
+            }
             try
             {
                 var obj = JObject.Parse(nbt);
                 obj.Remove("oldID");
-                if (obj.SelectToken("EntityTag") is JObject entityTag) entityTag.Remove("oldID");
+                if (obj.SelectToken("EntityTag") is JObject entityTag)
+                {
+                    entityTag.Remove("oldID");
+                }
                 return obj.ToString();
             }
             catch (Exception)
@@ -61,7 +76,10 @@ namespace CBHK.Utility.Common
         /// <summary>去掉资源 id 的命名空间（命令里是 minecraft:x，下拉候选是裸 id）。</summary>
         public static string StripNamespace(string id)
         {
-            if (string.IsNullOrEmpty(id)) return id;
+            if (string.IsNullOrEmpty(id))
+            {
+                return id;
+            }
             var colon = id.LastIndexOf(':');
             return colon >= 0 && colon + 1 < id.Length ? id[(colon + 1)..] : id;
         }
@@ -75,7 +93,10 @@ namespace CBHK.Utility.Common
             nbt = "";
             itemId = "";
             summon = IsSummonCommand(data);
-            if (string.IsNullOrEmpty(data)) return false;
+            if (string.IsNullOrEmpty(data))
+            {
+                return false;
+            }
             if (Regex.IsMatch(data, @"^/?give (@[apesr])|(\w+) ([\w]+_)?"))
             {
                 itemId = Regex.Match(data, @"(?<=/?give\s@[apesr]\s)([\w:]+)").ToString();
@@ -84,7 +105,10 @@ namespace CBHK.Utility.Common
             if (nbt.Length == 0)
             {
                 // 命令里没带 NBT（give @p minecraft:stone）也要能用：id 还在，内容交空对象
-                if (itemId.Length == 0) return false;
+                if (itemId.Length == 0)
+                {
+                    return false;
+                }
                 nbt = "{}";
                 return true;
             }
@@ -125,7 +149,10 @@ namespace CBHK.Utility.Common
             nbt = "";
             entityId = "";
             summon = IsSummonCommand(data);
-            if (string.IsNullOrEmpty(data)) return false;
+            if (string.IsNullOrEmpty(data))
+            {
+                return false;
+            }
             if (Regex.IsMatch(data, @"^/?summon"))
             {
                 entityId = Regex.Match(data, @"(?<=/?summon\s)([\w:]+)").ToString();
@@ -143,7 +170,10 @@ namespace CBHK.Utility.Common
             if (nbt.Length == 0)
             {
                 // 命令里没带 NBT（summon minecraft:pig ~ ~ ~）也要能用：id 还在，合成一份最小 NBT
-                if (entityId.Length == 0) return false;
+                if (entityId.Length == 0)
+                {
+                    return false;
+                }
                 // 必须是严格 JSON：这条路的下游（JsonText / mcdoc 文档）只吃 JSON，不吃 NBT 的裸键写法
                 nbt = new JObject { ["id"] = "minecraft:" + StripNamespace(entityId) }.ToString();
                 return true;

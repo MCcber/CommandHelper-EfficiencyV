@@ -12,6 +12,7 @@ namespace CBHK.ViewModel.Component.Spawner.Control
     /// </summary>
     public partial class SpawnPotentialViewModel : ObservableObject
     {
+        #region Field
         private readonly Action<SpawnPotentialViewModel> requestDelete;
 
         [ObservableProperty]
@@ -49,10 +50,12 @@ namespace CBHK.ViewModel.Component.Spawner.Control
 
         [ObservableProperty]
         private string skyLightMax = "15";
+        #endregion
 
         /// <summary>这一项要生成的实体（引用实体槽的 ViewModel，文本与图标都在它自己那里）。</summary>
         public ReferenceEntityViewModel EntitySlot { get; } = new();
 
+        #region 构造函数
         public SpawnPotentialViewModel() : this(null, null) { }
 
         public SpawnPotentialViewModel(Action<SpawnPotentialViewModel> requestDelete, Resource resource)
@@ -60,12 +63,16 @@ namespace CBHK.ViewModel.Component.Spawner.Control
             this.requestDelete = requestDelete;
             EntitySlot.Resource = resource;
         }
+        #endregion
 
+        #region Property
         /// <summary>整数模式的输入框是否可见；区间模式的整块反过来。</summary>
         public Visibility SingleValueVisibility => BlockLightUseSingleValue ? Visibility.Visible : Visibility.Collapsed;
 
         public Visibility RangeVisibility => BlockLightUseSingleValue ? Visibility.Collapsed : Visibility.Visible;
+        #endregion
 
+        #region 方法
         partial void OnBlockLightUseSingleValueChanged(bool value)
         {
             OnPropertyChanged(nameof(SingleValueVisibility));
@@ -101,7 +108,10 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         private static string BuildLightRule(string key, bool useDefault, bool singleValue,
             string value, string min, string max)
         {
-            if (useDefault) return "";
+            if (useDefault)
+            {
+                return "";
+            }
             if (singleValue)
             {
                 return TryParseInt(value, out var single) ? key + ":" + single + "," : "";
@@ -116,5 +126,6 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         /// <summary>解析整数：允许空/空白/带符号，失败不抛。</summary>
         private static bool TryParseInt(string text, out int value)
             => int.TryParse((text ?? "").Trim(), out value);
+        #endregion
     }
 }

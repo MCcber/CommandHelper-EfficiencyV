@@ -17,6 +17,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public sealed class McdocTreeRowView : ListBox
     {
+        #region Field
         private INotifyCollectionChanged observed;
         private ScrollViewer scrollViewer;
         private double anchorOffset = -1;
@@ -26,6 +27,7 @@ namespace CBHK.Utility.Data.Mcdoc
         private Point dragStartPoint;
         private McdocRow dragCandidate;
         private bool dragging;
+        #endregion
 
         public McdocTreeRowView()
         {
@@ -48,6 +50,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>页面级文档动作（复制/另存 JSON）：快捷键统一在这里接，页面不用各写按钮。</summary>
         private IMcdocDocumentActions DocumentActions => DataContext as IMcdocDocumentActions;
 
+        #region 方法
         protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
         {
             var modifiers = System.Windows.Input.Keyboard.Modifiers;
@@ -100,11 +103,20 @@ namespace CBHK.Utility.Data.Mcdoc
                     row.IsExpanded = !row.IsExpanded;
                     e.Handled = true; break;
                 case System.Windows.Input.Key.Right:
-                    if (row.HasChildren && !row.IsExpanded) row.IsExpanded = true;
-                    else SelectRow(Math.Min(Items.Count - 1, index + 1));
+                    if (row.HasChildren && !row.IsExpanded)
+                    {
+                        row.IsExpanded = true;
+                    }
+                    else
+                    {
+                        SelectRow(Math.Min(Items.Count - 1, index + 1));
+                    }
                     e.Handled = true; break;
                 case System.Windows.Input.Key.Left:
-                    if (row.IsExpanded) row.IsExpanded = false;
+                    if (row.IsExpanded)
+                    {
+                        row.IsExpanded = false;
+                    }
                     else
                     {
                         for (var i = index - 1; i >= 0; i--)
@@ -123,7 +135,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private void SelectRow(int index)
         {
-            if (index < 0 || index >= Items.Count) return;
+            if (index < 0 || index >= Items.Count)
+            {
+                return;
+            }
             SelectedIndex = index;
             ScrollIntoView(Items[index]);
         }
@@ -133,8 +148,14 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             for (var current = target; current is not null; current = ParentOf(current))
             {
-                if (current is McdocKeyBox or TextBoxBase or PasswordBox or ComboBox) return true;
-                if (current is ListBoxItem or McdocTreeRowView) return false;
+                if (current is McdocKeyBox or TextBoxBase or PasswordBox or ComboBox)
+                {
+                    return true;
+                }
+                if (current is ListBoxItem or McdocTreeRowView)
+                {
+                    return false;
+                }
             }
             return false;
         }
@@ -146,12 +167,21 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 if (current is not McdocKeyBox box)
                 {
-                    if (current is ListBoxItem or McdocTreeRowView) return false;
+                    if (current is ListBoxItem or McdocTreeRowView)
+                    {
+                        return false;
+                    }
                     continue;
                 }
-                if (box.DataContext is not McdocRow row) return false;
+                if (box.DataContext is not McdocRow row)
+                {
+                    return false;
+                }
                 var command = row.Node?.AddEntryCommand;
-                if (command?.CanExecute(null) != true) return false;
+                if (command?.CanExecute(null) != true)
+                {
+                    return false;
+                }
                 command.Execute(null);
                 return true;
             }
@@ -163,8 +193,14 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             for (var current = target; current is not null; current = ParentOf(current))
             {
-                if (current is ListBoxItem item) return item.DataContext as McdocRow;
-                if (ReferenceEquals(current, this)) return null;
+                if (current is ListBoxItem item)
+                {
+                    return item.DataContext as McdocRow;
+                }
+                if (ReferenceEquals(current, this))
+                {
+                    return null;
+                }
             }
             return null;
         }
@@ -172,7 +208,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>整表 Reset 后 WPF 会清掉选中项：按路径恢复。</summary>
         private void RestoreSelection()
         {
-            if (string.IsNullOrEmpty(lastSelectedPath)) return;
+            if (string.IsNullOrEmpty(lastSelectedPath))
+            {
+                return;
+            }
             foreach (var item in Items)
             {
                 if (item is McdocRow row && row.Node.JsonPath == lastSelectedPath)
@@ -190,8 +229,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static bool IsExpanderButton(DependencyObject element)
         {
-            if (element is not ButtonBase button) return false;
-            if (button is ToggleButton) return true;
+            if (element is not ButtonBase button)
+            {
+                return false;
+            }
+            if (button is ToggleButton)
+            {
+                return true;
+            }
             var style = Application.Current?.TryFindResource("McdocRowExpanderStyle");
             return style is not null && ReferenceEquals(button.Style, style);
         }
@@ -207,7 +252,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 var onExpander = false;
                 for (var current = source; current is not null; current = ParentOf(current))
                 {
-                    if (IsExpanderButton(current)) onExpander = true;
+                    if (IsExpanderButton(current))
+                    {
+                        onExpander = true;
+                    }
                     if (current is ListBoxItem { DataContext: McdocRow hit })
                     {
                         row = hit;
@@ -217,7 +265,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 if (row is not null && onExpander)
                 {
                     var command = row.IsExpanded ? row.CollapseAllCommand : row.ExpandAllCommand;
-                    if (command.CanExecute(null)) command.Execute(null);
+                    if (command.CanExecute(null))
+                    {
+                        command.Execute(null);
+                    }
                     e.Handled = true;
                 }
                 return;
@@ -225,9 +276,15 @@ namespace CBHK.Utility.Data.Mcdoc
 
             // 普通左键按下只登记候选；真正开始拖拽要等移动超过系统阈值。
             dragCandidate = null;
-            if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
+            if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed)
+            {
+                return;
+            }
             var hitRow = RowFrom(source);
-            if (hitRow is null || !CanStartListDrag(hitRow) || IsDragBlocker(source)) return;
+            if (hitRow is null || !CanStartListDrag(hitRow) || IsDragBlocker(source))
+            {
+                return;
+            }
             dragStartPoint = e.GetPosition(this);
             dragCandidate = hitRow;
         }
@@ -237,7 +294,10 @@ namespace CBHK.Utility.Data.Mcdoc
             base.OnPreviewMouseMove(e);
             ActivateFrom(e.OriginalSource as DependencyObject);
 
-            if (dragging || dragCandidate is null) return;
+            if (dragging || dragCandidate is null)
+            {
+                return;
+            }
             if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed)
             {
                 dragCandidate = null;
@@ -252,7 +312,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
             var row = dragCandidate;
             dragCandidate = null;
-            if (row?.Node is null) return;
+            if (row?.Node is null)
+            {
+                return;
+            }
             dragging = true;
             try
             {
@@ -293,7 +356,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 {
                     return true;
                 }
-                if (current is ListBoxItem) return false;
+                if (current is ListBoxItem)
+                {
+                    return false;
+                }
             }
             return false;
         }
@@ -302,11 +368,20 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             source = null;
             target = null;
-            if (!e.Data.GetDataPresent(ListItemDragFormat)) return false;
+            if (!e.Data.GetDataPresent(ListItemDragFormat))
+            {
+                return false;
+            }
             source = e.Data.GetData(ListItemDragFormat) as McdocRow;
             target = RowFrom(e.OriginalSource as DependencyObject);
-            if (source?.Node is null || target?.Node is null) return false;
-            if (!source.IsListChild || !target.IsListChild) return false;
+            if (source?.Node is null || target?.Node is null)
+            {
+                return false;
+            }
+            if (!source.IsListChild || !target.IsListChild)
+            {
+                return false;
+            }
             if (source.Kind is McdocRowKind.More or McdocRowKind.AddTail
                 || target.Kind is McdocRowKind.More or McdocRowKind.AddTail)
             {
@@ -317,14 +392,20 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private void OnRowPreviewDragOver(object sender, DragEventArgs e)
         {
-            if (!e.Data.GetDataPresent(ListItemDragFormat)) return;
+            if (!e.Data.GetDataPresent(ListItemDragFormat))
+            {
+                return;
+            }
             e.Effects = TryGetDragPair(e, out _, out _) ? DragDropEffects.Move : DragDropEffects.None;
             e.Handled = true;
         }
 
         private void OnRowPreviewDrop(object sender, DragEventArgs e)
         {
-            if (!e.Data.GetDataPresent(ListItemDragFormat)) return;
+            if (!e.Data.GetDataPresent(ListItemDragFormat))
+            {
+                return;
+            }
             if (TryGetDragPair(e, out var source, out var target)
                 && McdocCollectionEditor.Default.SwapListItems(source.Node, target.Node))
             {
@@ -344,7 +425,9 @@ namespace CBHK.Utility.Data.Mcdoc
             base.OnLostKeyboardFocus(e);
             // 焦点离开行视图：把"打字期间推迟掉的重建"补上（树不能永远停在上一代）
             if (!IsKeyboardFocusWithin)
+            {
                 (DataContext as CBHK.ViewModel.Generator.McdocGeneratorViewModelBase)?.FlushDeferredRebuild();
+            }
         }
 
         protected override void OnSelectionChanged(SelectionChangedEventArgs e)
@@ -401,9 +484,15 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private void Hook()
         {
-            if (observed is not null) observed.CollectionChanged -= OnRowsChanged;
+            if (observed is not null)
+            {
+                observed.CollectionChanged -= OnRowsChanged;
+            }
             observed = ItemsSource as INotifyCollectionChanged;
-            if (observed is not null) observed.CollectionChanged += OnRowsChanged;
+            if (observed is not null)
+            {
+                observed.CollectionChanged += OnRowsChanged;
+            }
             scrollViewer ??= FindScroll(this);
         }
 
@@ -413,32 +502,51 @@ namespace CBHK.Utility.Data.Mcdoc
             for (var i = 0; i < count; i++)
             {
                 var child = VisualTreeHelper.GetChild(root, i);
-                if (child is ScrollViewer hit) return hit;
+                if (child is ScrollViewer hit)
+                {
+                    return hit;
+                }
                 var nested = FindScroll(child);
-                if (nested is not null) return nested;
+                if (nested is not null)
+                {
+                    return nested;
+                }
             }
             return null;
         }
 
         private void OnRowsChanged(object sender, NotifyCollectionChangedEventArgs args)
         {
-            if (args.Action != NotifyCollectionChangedAction.Reset) return;
+            if (args.Action != NotifyCollectionChangedAction.Reset)
+            {
+                return;
+            }
             scrollViewer ??= FindScroll(this);
-            if (scrollViewer is null || scrollViewer.VerticalOffset <= 0) return;
+            if (scrollViewer is null || scrollViewer.VerticalOffset <= 0)
+            {
+                return;
+            }
             anchorOffset = scrollViewer.VerticalOffset;
             // 先在同帧的 Render 拍恢复（早于绘制，用户看不到中间态），再在 Loaded 补一次
             // —— 原来只在 Loaded 恢复，那一帧已经画出去了，"点一下按钮列表往上跳一小段"就是这么来的。
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (anchorOffset < 0) return;
+                if (anchorOffset < 0)
+                {
+                    return;
+                }
                 scrollViewer?.ScrollToVerticalOffset(anchorOffset);
             }), DispatcherPriority.Render);
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (anchorOffset < 0) return;
+                if (anchorOffset < 0)
+                {
+                    return;
+                }
                 scrollViewer?.ScrollToVerticalOffset(anchorOffset);
                 anchorOffset = -1;
             }), DispatcherPriority.Loaded);
         }
+        #endregion
     }
 }

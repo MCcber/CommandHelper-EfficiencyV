@@ -36,6 +36,7 @@ namespace CBHK.Model.Generator.ArmorStand
         string Until,
         string DeclaredBy)
     {
+        #region Property
         /// <summary>盔甲架自己声明的字段。其余来自 <c>...super::</c> 的继承链。</summary>
         public bool IsOwn => DeclaredBy == "ArmorStand";
 
@@ -70,11 +71,18 @@ namespace CBHK.Model.Generator.ArmorStand
                 {
                     return Since + " 到 " + Until + " 之前";
                 }
-                if (!string.IsNullOrWhiteSpace(Since)) return Since + " 起";
-                if (!string.IsNullOrWhiteSpace(Until)) return Until + " 之前";
+                if (!string.IsNullOrWhiteSpace(Since))
+                {
+                    return Since + " 起";
+                }
+                if (!string.IsNullOrWhiteSpace(Until))
+                {
+                    return Until + " 之前";
+                }
                 return "";
             }
         }
+        #endregion
 
         /// <summary>
         /// 这个字段在指定版本里存不存在。
@@ -88,10 +96,19 @@ namespace CBHK.Model.Generator.ArmorStand
         {
             // 空区间判定顺带当"版本号认不认得"的探针：解析不了的目标版本一律按存在处理，
             // 否则 since 侧放行、until 侧拦下，同一个认不出的版本会得到自相矛盾的答案。
-            if (!VersionRangeChecker.IsInRange("", version)) return true;
+            if (!VersionRangeChecker.IsInRange("", version))
+            {
+                return true;
+            }
 
-            if (!string.IsNullOrWhiteSpace(Since) && VersionRangeChecker.IsLessThan(version, Since)) return false;
-            if (!string.IsNullOrWhiteSpace(Until) && !VersionRangeChecker.IsLessThan(version, Until)) return false;
+            if (!string.IsNullOrWhiteSpace(Since) && VersionRangeChecker.IsLessThan(version, Since))
+            {
+                return false;
+            }
+            if (!string.IsNullOrWhiteSpace(Until) && !VersionRangeChecker.IsLessThan(version, Until))
+            {
+                return false;
+            }
             return true;
         }
     }

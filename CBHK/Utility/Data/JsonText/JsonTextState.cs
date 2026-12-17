@@ -12,10 +12,12 @@ namespace CBHK.Utility.Data.JsonText
     /// <summary>一个 JSON 节点在文本中的锚点（值区间 + 整段属性区间）。</summary>
     public sealed class JsonNodeAnchors
     {
+        #region Field
         public TextAnchor ValueStart;
         public TextAnchor ValueEnd;
         public TextAnchor PairStart;
         public TextAnchor PairEnd;
+        #endregion
 
         /// <summary>锚点仍指向合法区间时返回 true（被外部删除后为 false，需要 Reparse）。</summary>
         public bool IsValid => ValueStart is { IsDeleted: false } && ValueEnd is { IsDeleted: false };
@@ -23,6 +25,7 @@ namespace CBHK.Utility.Data.JsonText
 
     public sealed class JsonTextState
     {
+        #region Field
         private readonly TextDocument document;
         private readonly Dictionary<McdocJsonValue, JsonNodeAnchors> anchors = [];
 
@@ -32,6 +35,7 @@ namespace CBHK.Utility.Data.JsonText
         /// 而不是拿一批假偏移去切片。本类的四条全量登记出口（Reparse / 整篇写回 / 换根拼接）会把它重新立起来。
         /// </summary>
         private bool anchorsTrusted = true;
+        #endregion
 
         public JsonTextState(TextDocument document)
         {
@@ -40,6 +44,7 @@ namespace CBHK.Utility.Data.JsonText
             Reparse();
         }
 
+        #region 方法
         /// <summary>把状态挂到（很可能已经有内容的）文档上。</summary>
         public static JsonTextState Attach(TextDocument document) => new(document);
 
@@ -49,16 +54,24 @@ namespace CBHK.Utility.Data.JsonText
         /// </summary>
         private void OnDocumentChanged(object sender, DocumentChangeEventArgs e)
         {
-            if (!anchorsTrusted || e.Offset != 0) return;
+            if (!anchorsTrusted || e.Offset != 0)
+            {
+                return;
+            }
             var before = document.TextLength - e.InsertionLength + e.RemovalLength;
-            if (before <= 0 || e.RemovalLength < before) return;
+            if (before <= 0 || e.RemovalLength < before)
+            {
+                return;
+            }
             anchorsTrusted = false;
             // 有人整篇写了文本（Document.Text = … / Load）：锚点全塌在替换边界上，这一刻只能降级。
             // 留一条 WARN，以后"某个地方卡了一下"能顺着日志直接点出是谁干的好事。
             McdocWriteTrace.Log("[WARN] anchors dropped, fallback to span rebuild", null,
                 "整篇替换 offset=" + e.Offset + " 删=" + e.RemovalLength + " 增=" + e.InsertionLength);
         }
+        #endregion
 
+        #region Property
         public TextDocument Document => document;
 
         /// <summary>整篇接管次数（Reload / 新代文本落地）。门禁用：树侧编辑必须一次都不涨。</summary>
@@ -78,10 +91,14 @@ namespace CBHK.Utility.Data.JsonText
 
         /// <summary>写回落地后把光标放回去（按这次写回真正动过的那一段做一次算术映射）。</summary>
         public Action<int> CaretOffsetRestorer { get; set; }
+        #endregion
 
+        #region Field
         private bool writing;
         private string pendingText;
+        #endregion
 
+        #region Property
         public McdocJsonValue Root { get; private set; } = McdocJsonValue.Null();
 
         /// <summary>产生当前 <see cref="Root"/> 的那份文本（精确字符串）。</summary>
@@ -108,7 +125,10 @@ namespace CBHK.Utility.Data.JsonText
                 var snapshot = new Dictionary<McdocJsonValue, McdocJsonSpan>(anchors.Count);
                 foreach (var pair in anchors)
                 {
-                    if (pair.Value is not { IsValid: true } anchor) continue;
+                    if (pair.Value is not { IsValid: true } anchor)
+                    {
+                        continue;
+                    }
                     snapshot[pair.Key] = new McdocJsonSpan(anchor.ValueStart.Offset, anchor.ValueEnd.Offset,
                         anchor.PairStart.Offset, anchor.PairEnd.Offset);
                 }
@@ -117,7 +137,9 @@ namespace CBHK.Utility.Data.JsonText
         }
 
         public IReadOnlyDictionary<McdocJsonValue, JsonNodeAnchors> Anchors => anchors;
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 重新解析全文并重建锚点。**只从 <see cref="Document"/> 的当前文本重解析**（外部改过文本、或整体重排之后）。
         /// </summary>
@@ -142,15 +164,30 @@ namespace CBHK.Utility.Data.JsonText
         /// </summary>
         public bool TryIncrementalReparse(string text)
         {
-            if (text is null) return false;
+            if (text is null)
+            {
+                return false;
+            }
             // 同代契约：只认 Document 的当前文本；外部旧快照会让 AST 退代
-            if (!string.Equals(text, document.Text, StringComparison.Ordinal)) return false;
+            if (!string.Equals(text, document.Text, StringComparison.Ordinal))
+            {
+                return false;
+            }
             var oldText = RootText ?? "";
-            if (string.Equals(text, oldText, StringComparison.Ordinal)) return true;
+            if (string.Equals(text, oldText, StringComparison.Ordinal))
+            {
+                return true;
+            }
 
             var root = Root;
-            if (root is null || (root.Kind != McdocJsonKind.Object && root.Kind != McdocJsonKind.Array)) return false;
-            if (!TryGetSpan(root, out _)) return false;
+            if (root is null || (root.Kind != McdocJsonKind.Object && root.Kind != McdocJsonKind.Array))
+            {
+                return false;
+            }
+            if (!TryGetSpan(root, out _))
+            {
+                return false;
+            }
 
             // 公共前后缀 → 旧脏区间 [prefix, oldDirtyEnd)：一次算好，往下找容器时复用
             var oldLength = oldText.Length;
@@ -183,50 +220,89 @@ namespace CBHK.Utility.Data.JsonText
             {
                 foreach (var item in container.Items ?? []) members.Add(item);
             }
-            if (members.Count == 0) return false;
+            if (members.Count == 0)
+            {
+                return false;
+            }
             foreach (var member in members)
             {
                 // 没有区间就拼不出新容器：宁可回落整篇
-                if (member is null || !TryGetSpan(member, out _)) return false;
+                if (member is null || !TryGetSpan(member, out _))
+                {
+                    return false;
+                }
             }
 
             var first = -1;
             var last = -1;
             for (var index = 0; index < members.Count; index++)
             {
-                if (!TryGetSpan(members[index], out var span)) return false;
+                if (!TryGetSpan(members[index], out var span))
+                {
+                    return false;
+                }
                 // 空脏区间（纯插入）没有宽度可交，只能看插入点是否落在成员内部
                 var hit = prefix < oldDirtyEnd
                     ? span.PairStart < oldDirtyEnd && prefix < span.PairEnd
                     : span.PairStart < prefix && prefix < span.PairEnd;
-                if (!hit) continue;
-                if (first < 0) first = index;
+                if (!hit)
+                {
+                    continue;
+                }
+                if (first < 0)
+                {
+                    first = index;
+                }
                 last = index;
             }
-            if (first < 0) return false;
+            if (first < 0)
+            {
+                return false;
+            }
 
-            if (!TryGetSpan(members[first], out var firstSpan) || !TryGetSpan(members[last], out var lastSpan)) return false;
+            if (!TryGetSpan(members[first], out var firstSpan) || !TryGetSpan(members[last], out var lastSpan))
+            {
+                return false;
+            }
             var runStart = firstSpan.PairStart;
             var runEnd = lastSpan.PairEnd;
             // 脏区间出了成员段（或段本身自相矛盾）→ 边界要重算，增量拼接必然错位
-            if (prefix < runStart || oldDirtyEnd > runEnd || runEnd > oldLength) return false;
-            if (TouchesTopLevelSeparator(oldText, runStart, prefix, oldDirtyEnd)) return false;
+            if (prefix < runStart || oldDirtyEnd > runEnd || runEnd > oldLength)
+            {
+                return false;
+            }
+            if (TouchesTopLevelSeparator(oldText, runStart, prefix, oldDirtyEnd))
+            {
+                return false;
+            }
 
             var newRunEnd = runEnd + delta;
-            if (newRunEnd < runStart || newRunEnd > newLength) return false;
+            if (newRunEnd < runStart || newRunEnd > newLength)
+            {
+                return false;
+            }
             var runLength = last - first + 1;
             // 复用既有解析器：片段补上容器外壳就能整段解析，多出的一个字符由 pairStart-1 抵消
             var wrapped = (isObject ? "{" : "[") + text.Substring(runStart, newRunEnd - runStart) + (isObject ? "}" : "]");
             McdocJsonParseResult fragment;
             using (McdocWriteTrace.Stage("json.fragmentParse")) fragment = McdocJsonTextParser.Parse(wrapped);
             var fragmentRoot = fragment.Root;
-            if (fragmentRoot is null || fragmentRoot.Kind != (isObject ? McdocJsonKind.Object : McdocJsonKind.Array)) return false;
+            if (fragmentRoot is null || fragmentRoot.Kind != (isObject ? McdocJsonKind.Object : McdocJsonKind.Array))
+            {
+                return false;
+            }
             // 解析器很宽容（非法内容也能吐出一个值）；只有吃掉整段外壳才算语法成立
             if (!fragment.Spans.TryGetValue(fragmentRoot, out var fragmentSpan)
-                || fragmentSpan.ValueStart != 0 || fragmentSpan.ValueEnd != wrapped.Length) return false;
+                || fragmentSpan.ValueStart != 0 || fragmentSpan.ValueEnd != wrapped.Length)
+            {
+                return false;
+            }
             var parsedCount = isObject ? fragmentRoot.Properties?.Count ?? 0 : fragmentRoot.Items?.Count ?? 0;
             // 成员数会变（增删成员）就不是"改一个值"，回落整篇
-            if (parsedCount != runLength) return false;
+            if (parsedCount != runLength)
+            {
+                return false;
+            }
 
             var rebuilt = isObject ? McdocJsonValue.Object() : McdocJsonValue.Array();
             var expectedKeys = new List<string>(members.Count);
@@ -249,10 +325,16 @@ namespace CBHK.Utility.Data.JsonText
             // 质量守卫：拼出来的键序列必须与"旧键 + 受影响成员解析结果"逐一相等（拼错一位就会在树里显形）
             if (isObject)
             {
-                if (rebuilt.Properties.Count != expectedKeys.Count) return false;
+                if (rebuilt.Properties.Count != expectedKeys.Count)
+                {
+                    return false;
+                }
                 for (var index = 0; index < expectedKeys.Count; index++)
                 {
-                    if (!string.Equals(rebuilt.Properties[index].Key, expectedKeys[index], StringComparison.Ordinal)) return false;
+                    if (!string.Equals(rebuilt.Properties[index].Key, expectedKeys[index], StringComparison.Ordinal))
+                    {
+                        return false;
+                    }
                 }
             }
             else if (rebuilt.Items.Count != members.Count)
@@ -262,8 +344,14 @@ namespace CBHK.Utility.Data.JsonText
 
             // 以下开始改状态：上面的判据全部成立才允许落地
             // 容器**原地**换子列表：根与各级祖先的标识保持不变，它们的锚点已经跟着文档编辑平移过了
-            if (isObject) container.Properties = rebuilt.Properties;
-            else container.Items = rebuilt.Items;
+            if (isObject)
+            {
+                container.Properties = rebuilt.Properties;
+            }
+            else
+            {
+                container.Items = rebuilt.Items;
+            }
             for (var index = first; index <= last; index++) DropSubtree(members[index]);
             if (delta != 0)
             {
@@ -283,14 +371,23 @@ namespace CBHK.Utility.Data.JsonText
             }
             foreach (var pair in fragment.Spans)
             {
-                if (ReferenceEquals(pair.Key, fragmentRoot)) continue;
+                if (ReferenceEquals(pair.Key, fragmentRoot))
+                {
+                    continue;
+                }
                 anchors[pair.Key] = CreateNodeAnchors(pair.Value);
             }
             // 容器自己与各级祖先的右边界随编辑走；它们在这一层之后的兄弟整体平移
-            if (container.End >= 0) container.End += delta;
+            if (container.End >= 0)
+            {
+                container.End += delta;
+            }
             foreach (var (parent, index) in path)
             {
-                if (parent.End >= 0) parent.End += delta;
+                if (parent.End >= 0)
+                {
+                    parent.End += delta;
+                }
                 var count = parent.Kind == McdocJsonKind.Object ? parent.Properties?.Count ?? 0 : parent.Items?.Count ?? 0;
                 for (var sibling = index + 1; sibling < count; sibling++)
                 {
@@ -315,11 +412,23 @@ namespace CBHK.Utility.Data.JsonText
             for (var i = 0; i < count; i++)
             {
                 var candidate = isObject ? container.Properties[i].Value : container.Items[i];
-                if (candidate is null) continue;
-                if (candidate.Kind != McdocJsonKind.Object && candidate.Kind != McdocJsonKind.Array) continue;
-                if (!TryGetSpan(candidate, out var span)) continue;
+                if (candidate is null)
+                {
+                    continue;
+                }
+                if (candidate.Kind != McdocJsonKind.Object && candidate.Kind != McdocJsonKind.Array)
+                {
+                    continue;
+                }
+                if (!TryGetSpan(candidate, out var span))
+                {
+                    continue;
+                }
                 // 碰成员自己的括号就说明改的是这一层，不能再往下走
-                if (span.ValueStart >= from || span.ValueEnd <= to) continue;
+                if (span.ValueStart >= from || span.ValueEnd <= to)
+                {
+                    continue;
+                }
                 if (index >= 0)
                 {
                     // 脏区间跨了两个成员：交给这一层处理
@@ -357,7 +466,10 @@ namespace CBHK.Utility.Data.JsonText
                 if (inString)
                 {
                     if (current == '\\') { index++; continue; }
-                    if (current == '"') inString = false;
+                    if (current == '"')
+                    {
+                        inString = false;
+                    }
                     continue;
                 }
                 if (current == '"') { inString = true; continue; }
@@ -365,10 +477,16 @@ namespace CBHK.Utility.Data.JsonText
                 if (current == '}' || current == ']')
                 {
                     depth--;
-                    if (depth < 0) return true;
+                    if (depth < 0)
+                    {
+                        return true;
+                    }
                     continue;
                 }
-                if (current == ',' && depth <= 0 && index >= from) return true;
+                if (current == ',' && depth <= 0 && index >= from)
+                {
+                    return true;
+                }
             }
             return false;
         }
@@ -376,7 +494,10 @@ namespace CBHK.Utility.Data.JsonText
         /// <summary>被重解析的旧成员整棵子树要从登记表里摘掉，否则旧对象会把区间表越撑越大。</summary>
         private void DropSubtree(McdocJsonValue node)
         {
-            if (node is null) return;
+            if (node is null)
+            {
+                return;
+            }
             anchors.Remove(node);
             if (node.Kind == McdocJsonKind.Object)
             {
@@ -391,9 +512,18 @@ namespace CBHK.Utility.Data.JsonText
         /// <summary>复用的子树随文本平移：节点自身的 Start/End 与各层区间必须一起挪，否则锚点与树对不上。</summary>
         private static void ShiftSubtree(McdocJsonValue node, int delta, IReadOnlyDictionary<McdocJsonValue, McdocJsonSpan> source)
         {
-            if (node is null) return;
-            if (node.Start >= 0) node.Start += delta;
-            if (node.End >= 0) node.End += delta;
+            if (node is null)
+            {
+                return;
+            }
+            if (node.Start >= 0)
+            {
+                node.Start += delta;
+            }
+            if (node.End >= 0)
+            {
+                node.End += delta;
+            }
             if (source is not null && source.TryGetValue(node, out var span))
             {
                 if (source is Dictionary<McdocJsonValue, McdocJsonSpan> mutable)
@@ -420,9 +550,18 @@ namespace CBHK.Utility.Data.JsonText
         private bool TryGetAnchors(McdocJsonValue node, out JsonNodeAnchors anchor)
         {
             anchor = null;
-            if (!anchorsTrusted) return false;
-            if (node is null || !anchors.TryGetValue(node, out anchor) || anchor is null) return false;
-            if (anchor.IsValid) return true;
+            if (!anchorsTrusted)
+            {
+                return false;
+            }
+            if (node is null || !anchors.TryGetValue(node, out anchor) || anchor is null)
+            {
+                return false;
+            }
+            if (anchor.IsValid)
+            {
+                return true;
+            }
             anchors.Remove(node);
             anchor = null;
             return false;
@@ -432,7 +571,10 @@ namespace CBHK.Utility.Data.JsonText
         private bool TryGetSpan(McdocJsonValue node, out McdocJsonSpan span)
         {
             span = default;
-            if (!TryGetAnchors(node, out var anchor)) return false;
+            if (!TryGetAnchors(node, out var anchor))
+            {
+                return false;
+            }
             span = new McdocJsonSpan(anchor.ValueStart.Offset, anchor.ValueEnd.Offset,
                 anchor.PairStart.Offset, anchor.PairEnd.Offset);
             return true;
@@ -452,7 +594,10 @@ namespace CBHK.Utility.Data.JsonText
         /// </summary>
         public McdocJsonValue FindByPath(string path)
         {
-            if (string.IsNullOrEmpty(path) || path[0] != '$') return null;
+            if (string.IsNullOrEmpty(path) || path[0] != '$')
+            {
+                return null;
+            }
             var current = Root;
             var index = 1;
             while (index < path.Length && current is not null)
@@ -467,8 +612,14 @@ namespace CBHK.Utility.Data.JsonText
                 else if (path[index] == '[')
                 {
                     var close = path.IndexOf(']', index);
-                    if (close < 0) return null;
-                    if (!int.TryParse(path.Substring(index + 1, close - index - 1), out var item)) return null;
+                    if (close < 0)
+                    {
+                        return null;
+                    }
+                    if (!int.TryParse(path.Substring(index + 1, close - index - 1), out var item))
+                    {
+                        return null;
+                    }
                     current = current.Items is not null && item >= 0 && item < current.Items.Count ? current.Items[item] : null;
                     index = close + 1;
                 }
@@ -484,7 +635,10 @@ namespace CBHK.Utility.Data.JsonText
         {
             start = 0;
             length = 0;
-            if (!TryGetAnchors(node, out var anchor)) return false;
+            if (!TryGetAnchors(node, out var anchor))
+            {
+                return false;
+            }
             start = anchor.ValueStart.Offset;
             length = Math.Max(0, anchor.ValueEnd.Offset - anchor.ValueStart.Offset);
             return true;
@@ -500,9 +654,15 @@ namespace CBHK.Utility.Data.JsonText
         /// </summary>
         public void ReplaceValue(McdocJsonValue node, McdocJsonValue newValue)
         {
-            if (node is null || newValue is null || writing) return;
+            if (node is null || newValue is null || writing)
+            {
+                return;
+            }
             var parent = FindParent(Root, node);
-            if (parent is null) return;   // 根节点整体替换请直接 Reload
+            if (parent is null)
+            {
+                return;   // 根节点整体替换请直接 Reload
+            }
             ReplaceInParent(parent, node, newValue);
             // AST 里换成了新对象：锚点/区间登记要跟着搬过去，否则下次按 Root 取到的新节点查不到
             MigrateRegistration(node, newValue);
@@ -529,9 +689,15 @@ namespace CBHK.Utility.Data.JsonText
         /// <summary>删除整个属性（键 + 冒号 + 值），并吃掉多余的逗号。</summary>
         public void RemoveProperty(McdocJsonValue node)
         {
-            if (node is null || writing) return;
+            if (node is null || writing)
+            {
+                return;
+            }
             var parent = FindParent(Root, node);
-            if (parent is null || parent.Kind != McdocJsonKind.Object || !TryGetAnchors(node, out var anchor)) return;
+            if (parent is null || parent.Kind != McdocJsonKind.Object || !TryGetAnchors(node, out var anchor))
+            {
+                return;
+            }
 
             var start = anchor.PairStart.Offset;
             var end = anchor.PairEnd.Offset;
@@ -545,8 +711,14 @@ namespace CBHK.Utility.Data.JsonText
             else
             {
                 var comma = document.Text.LastIndexOf(',', Math.Max(0, start - 1));
-                if (comma >= 0) document.Remove(comma, end - comma);
-                else document.Remove(start, end - start);
+                if (comma >= 0)
+                {
+                    document.Remove(comma, end - comma);
+                }
+                else
+                {
+                    document.Remove(start, end - start);
+                }
             }
             Reformat();
         }
@@ -592,11 +764,23 @@ namespace CBHK.Utility.Data.JsonText
         /// <param name="node">被改的那棵子树的根，必须仍挂在模型上且自己的区间锚点还在。</param>
         public bool SpliceSubtree(McdocJsonValue modelRoot, McdocJsonValue node, int indentSize = 2)
         {
-            if (writing || node is null || indentSize <= 0) return false;
-            if (!anchorsTrusted || !ReferenceEquals(Root, modelRoot) || !IsInStepWithDocument) return false;
-            if (!TryGetCurrentSpan(node, out var valueStart, out var valueLength)) return false;
+            if (writing || node is null || indentSize <= 0)
+            {
+                return false;
+            }
+            if (!anchorsTrusted || !ReferenceEquals(Root, modelRoot) || !IsInStepWithDocument)
+            {
+                return false;
+            }
+            if (!TryGetCurrentSpan(node, out var valueStart, out var valueLength))
+            {
+                return false;
+            }
             var valueEnd = valueStart + valueLength;
-            if (valueStart < 0 || valueEnd > document.TextLength) return false;
+            if (valueStart < 0 || valueEnd > document.TextLength)
+            {
+                return false;
+            }
 
             var localSpans = new Dictionary<McdocJsonValue, McdocJsonSpan>();
             var target = McdocJsonFormatter.FormatAt(node, IndentLevelAt(valueStart, indentSize), indentSize, localSpans);
@@ -610,12 +794,27 @@ namespace CBHK.Utility.Data.JsonText
         /// </summary>
         public bool SpliceItemInsert(McdocJsonValue modelRoot, McdocJsonValue container, int indentSize = 2)
         {
-            if (writing || indentSize <= 0 || container?.Items is not { Count: > 0 } items) return false;
-            if (!anchorsTrusted || !ReferenceEquals(Root, modelRoot) || !IsInStepWithDocument) return false;
-            if (!TryGetCurrentSpan(container, out var containerStart, out _)) return false;
+            if (writing || indentSize <= 0 || container?.Items is not { Count: > 0 } items)
+            {
+                return false;
+            }
+            if (!anchorsTrusted || !ReferenceEquals(Root, modelRoot) || !IsInStepWithDocument)
+            {
+                return false;
+            }
+            if (!TryGetCurrentSpan(container, out var containerStart, out _))
+            {
+                return false;
+            }
             var item = items[^1];
-            if (item is null || TryGetAnchors(item, out _)) return false;
-            if (items.Count >= 2 && !TryGetAnchors(items[^2], out _)) return false;
+            if (item is null || TryGetAnchors(item, out _))
+            {
+                return false;
+            }
+            if (items.Count >= 2 && !TryGetAnchors(items[^2], out _))
+            {
+                return false;
+            }
 
             var level = IndentLevelAt(containerStart, indentSize);
             var localSpans = new Dictionary<McdocJsonValue, McdocJsonSpan>();
@@ -623,7 +822,10 @@ namespace CBHK.Utility.Data.JsonText
             var indent = Indent(level + 1, indentSize);
             if (items.Count >= 2)
             {
-                if (!TryGetCurrentSpan(items[^2], out var prevStart, out var prevLength)) return false;
+                if (!TryGetCurrentSpan(items[^2], out var prevStart, out var prevLength))
+                {
+                    return false;
+                }
                 // 前一条的末尾正好是插入点：逗号、换行、缩进都是这一段新文本，条目本体从缩进后面开始
                 var target = ",\n" + indent + itemText;
                 return WriteSubtreeRegion(prevStart + prevLength, 0, target, localSpans, leadingOffset: 2 + indent.Length);
@@ -641,28 +843,50 @@ namespace CBHK.Utility.Data.JsonText
         public bool SpliceItemDelete(McdocJsonValue modelRoot, McdocJsonValue container, McdocJsonValue removedItem,
             int indentSize = 2)
         {
-            if (writing || indentSize <= 0 || container is null || removedItem is null) return false;
-            if (!anchorsTrusted || !ReferenceEquals(Root, modelRoot) || !IsInStepWithDocument) return false;
-            if (!TryGetCurrentSpan(container, out var containerStart, out var containerLength)) return false;
-            if (!TryGetCurrentSpan(removedItem, out var itemStart, out var itemLength)) return false;
+            if (writing || indentSize <= 0 || container is null || removedItem is null)
+            {
+                return false;
+            }
+            if (!anchorsTrusted || !ReferenceEquals(Root, modelRoot) || !IsInStepWithDocument)
+            {
+                return false;
+            }
+            if (!TryGetCurrentSpan(container, out var containerStart, out var containerLength))
+            {
+                return false;
+            }
+            if (!TryGetCurrentSpan(removedItem, out var itemStart, out var itemLength))
+            {
+                return false;
+            }
             var text = document.Text ?? "";
             var closing = containerStart + containerLength - 1;
             var itemEnd = itemStart + itemLength;
-            if (closing <= containerStart || closing >= text.Length || itemEnd > closing) return false;
+            if (closing <= containerStart || closing >= text.Length || itemEnd > closing)
+            {
+                return false;
+            }
             // 这一条之后必须只剩空白：后面还有条目就不能条目级删（下标全要挪）
             var cursor = closing - 1;
             while (cursor > containerStart && char.IsWhiteSpace(text[cursor])) cursor--;
-            if (cursor + 1 != itemEnd) return false;
+            if (cursor + 1 != itemEnd)
+            {
+                return false;
+            }
             // 前面是逗号 → 连逗号一起删；前面是开括号 → 只剩这一条，把括号之间整段清空（空数组排版就是 "[]"）
             var comma = itemStart - 1;
             while (comma > containerStart && char.IsWhiteSpace(text[comma])) comma--;
             if (comma > containerStart && text[comma] == ',')
+            {
                 return WriteSubtreeRegion(comma, itemEnd - comma, "", NoSpans);
+            }
             return WriteSubtreeRegion(containerStart + 1, closing - containerStart - 1, "", NoSpans);
         }
+        #endregion
 
         private static readonly Dictionary<McdocJsonValue, McdocJsonSpan> NoSpans = new();
 
+        #region 方法
         private static string Indent(int level, int indentSize)
             => level <= 0 ? "" : new string(' ', level * indentSize);
 
@@ -731,9 +955,18 @@ namespace CBHK.Utility.Data.JsonText
             foreach (var pair in anchors)
             {
                 var anchor = pair.Value;
-                if (anchor is null || !anchor.IsValid) continue;
-                if (anchor.ValueStart.Offset < start || anchor.ValueEnd.Offset > end) continue;
-                if (targetSpans.ContainsKey(pair.Key)) continue;
+                if (anchor is null || !anchor.IsValid)
+                {
+                    continue;
+                }
+                if (anchor.ValueStart.Offset < start || anchor.ValueEnd.Offset > end)
+                {
+                    continue;
+                }
+                if (targetSpans.ContainsKey(pair.Key))
+                {
+                    continue;
+                }
                 (stale ??= []).Add(pair.Key);
             }
             return stale;
@@ -743,7 +976,10 @@ namespace CBHK.Utility.Data.JsonText
         private int IndentLevelAt(int offset, int indentSize)
         {
             var text = document.Text ?? "";
-            if (indentSize <= 0 || text.Length == 0) return 0;
+            if (indentSize <= 0 || text.Length == 0)
+            {
+                return 0;
+            }
             var from = Math.Max(0, Math.Min(offset, text.Length) - 1);
             var lineStart = text.LastIndexOf('\n', from);
             lineStart = lineStart < 0 ? 0 : lineStart + 1;
@@ -767,7 +1003,10 @@ namespace CBHK.Utility.Data.JsonText
             // 换根、或锚点已经不认（整篇被外部拍平过）：目标区间就是全文，整表按它重建
             if (adoptRoot is not null || !anchorsTrusted)
             {
-                if (adoptRoot is not null) Root = adoptRoot;
+                if (adoptRoot is not null)
+                {
+                    Root = adoptRoot;
+                }
                 anchors.Clear();
                 foreach (var pair in targetSpans ?? new Dictionary<McdocJsonValue, McdocJsonSpan>())
                 {
@@ -817,7 +1056,10 @@ namespace CBHK.Utility.Data.JsonText
         /// <summary>写回落地后把光标放回去：同一次写回只有一段脏区间，一次算术足够（不需要节点级别二次定位）。</summary>
         private void RestoreSplicedCaret(int caret, int start, int removed, int inserted)
         {
-            if (caret < 0 || CaretOffsetRestorer is null) return;
+            if (caret < 0 || CaretOffsetRestorer is null)
+            {
+                return;
+            }
             CaretOffsetRestorer(MapSplicedCaret(caret, start, removed, inserted, document.TextLength));
         }
 
@@ -829,14 +1071,26 @@ namespace CBHK.Utility.Data.JsonText
         private void ReanchorSplicedRegion(IDictionary<McdocJsonValue, McdocJsonSpan> targetSpans,
             int oldStart, int oldEnd, int newEnd)
         {
-            if (targetSpans is null) return;
+            if (targetSpans is null)
+            {
+                return;
+            }
             List<McdocJsonValue> stale = null;
             foreach (var pair in anchors)
             {
                 var anchor = pair.Value;
-                if (anchor is null || !anchor.IsValid) continue;
-                if (anchor.ValueEnd.Offset < oldStart || anchor.ValueStart.Offset > oldEnd) continue;
-                if (!targetSpans.ContainsKey(pair.Key)) (stale ??= []).Add(pair.Key);
+                if (anchor is null || !anchor.IsValid)
+                {
+                    continue;
+                }
+                if (anchor.ValueEnd.Offset < oldStart || anchor.ValueStart.Offset > oldEnd)
+                {
+                    continue;
+                }
+                if (!targetSpans.ContainsKey(pair.Key))
+                {
+                    (stale ??= []).Add(pair.Key);
+                }
             }
             if (stale is not null)
             {
@@ -844,7 +1098,10 @@ namespace CBHK.Utility.Data.JsonText
             }
             foreach (var pair in targetSpans)
             {
-                if (pair.Value.ValueEnd < oldStart || pair.Value.ValueStart > newEnd) continue;
+                if (pair.Value.ValueEnd < oldStart || pair.Value.ValueStart > newEnd)
+                {
+                    continue;
+                }
                 anchors[pair.Key] = CreateNodeAnchors(pair.Value);
             }
         }
@@ -901,7 +1158,10 @@ namespace CBHK.Utility.Data.JsonText
                 {
                     writing = false;
                 }
-                if (pendingText is null) return landed;
+                if (pendingText is null)
+                {
+                    return landed;
+                }
                 value = pendingText;
                 pendingText = null;
             }
@@ -929,14 +1189,17 @@ namespace CBHK.Utility.Data.JsonText
             RestoreSplicedCaret(caret, start, removed, inserted);
             return landed;
         }
+        #endregion
 
         /// <summary>一次"值编辑"在文本里的定位：父容器 + 下标 + 该值改前的区间。</summary>
         public readonly struct JsonMemberSlot
         {
+            #region Field
             public readonly McdocJsonValue Parent;
             public readonly int Index;
             public readonly int Start;
             public readonly int Length;
+            #endregion
 
             public JsonMemberSlot(McdocJsonValue parent, int index, int start, int length)
             {
@@ -949,6 +1212,7 @@ namespace CBHK.Utility.Data.JsonText
             public bool IsValid => Parent is not null && Index >= 0;
         }
 
+        #region 方法
         /// <summary>
         /// 在改 AST **之前**抓一次定位（父容器 + 下标 + 当前区间）。
         /// 值编辑的快路径靠它：改完只替换这一段文本，不整篇重排。
@@ -956,9 +1220,15 @@ namespace CBHK.Utility.Data.JsonText
         public bool TryCaptureMember(McdocJsonValue value, out JsonMemberSlot slot)
         {
             slot = default;
-            if (value is null || !TryGetCurrentSpan(value, out var start, out var length)) return false;
+            if (value is null || !TryGetCurrentSpan(value, out var start, out var length))
+            {
+                return false;
+            }
             var parent = FindParent(Root, value);
-            if (parent is null) return false;
+            if (parent is null)
+            {
+                return false;
+            }
             var index = -1;
             if (parent.Kind == McdocJsonKind.Object && parent.Properties is not null)
             {
@@ -974,7 +1244,10 @@ namespace CBHK.Utility.Data.JsonText
                     if (ReferenceEquals(parent.Items[i], value)) { index = i; break; }
                 }
             }
-            if (index < 0) return false;
+            if (index < 0)
+            {
+                return false;
+            }
             slot = new JsonMemberSlot(parent, index, start, length);
             return true;
         }
@@ -985,10 +1258,19 @@ namespace CBHK.Utility.Data.JsonText
         /// </summary>
         public bool TryRewriteMember(in JsonMemberSlot slot, McdocJsonValue newValue)
         {
-            if (writing || newValue is null || !slot.IsValid) return false;
-            if (newValue.Kind is McdocJsonKind.Object or McdocJsonKind.Array) return false;
+            if (writing || newValue is null || !slot.IsValid)
+            {
+                return false;
+            }
+            if (newValue.Kind is McdocJsonKind.Object or McdocJsonKind.Array)
+            {
+                return false;
+            }
             var text = McdocJsonFormatter.Format(newValue);
-            if (text is null || text.Contains('\n')) return false;
+            if (text is null || text.Contains('\n'))
+            {
+                return false;
+            }
 
             // 换下来的旧节点必须一起从登记表里摘掉：两张表的键是强引用，
             // 留在里面的旧 AST 会被一直吊着 —— 每改一次值就多一项（实测连改 200 次 +200 项）
@@ -1013,7 +1295,10 @@ namespace CBHK.Utility.Data.JsonText
             {
                 return false;
             }
-            if (previous is not null && !ReferenceEquals(previous, newValue)) anchors.Remove(previous);
+            if (previous is not null && !ReferenceEquals(previous, newValue))
+            {
+                anchors.Remove(previous);
+            }
 
             var start = Math.Max(0, Math.Min(slot.Start, document.TextLength));
             var length = Math.Max(0, Math.Min(slot.Length, document.TextLength - start));
@@ -1028,8 +1313,14 @@ namespace CBHK.Utility.Data.JsonText
         /// <summary>把某个节点登记的锚点/区间搬到替换后的新节点上。</summary>
         private void MigrateRegistration(McdocJsonValue from, McdocJsonValue to)
         {
-            if (ReferenceEquals(from, to)) return;
-            if (anchors.Remove(from, out var anchor)) anchors[to] = anchor;
+            if (ReferenceEquals(from, to))
+            {
+                return;
+            }
+            if (anchors.Remove(from, out var anchor))
+            {
+                anchors[to] = anchor;
+            }
         }
 
         private JsonNodeAnchors CreateNodeAnchors(McdocJsonSpan span)
@@ -1057,12 +1348,18 @@ namespace CBHK.Utility.Data.JsonText
 
         private static void ReplaceInParent(McdocJsonValue parent, McdocJsonValue oldValue, McdocJsonValue newValue)
         {
-            if (parent is null) return;
+            if (parent is null)
+            {
+                return;
+            }
             if (parent.Kind == McdocJsonKind.Object && parent.Properties is not null)
             {
                 for (var i = 0; i < parent.Properties.Count; i++)
                 {
-                    if (!ReferenceEquals(parent.Properties[i].Value, oldValue)) continue;
+                    if (!ReferenceEquals(parent.Properties[i].Value, oldValue))
+                    {
+                        continue;
+                    }
                     parent.Properties[i] = new KeyValuePair<string, McdocJsonValue>(parent.Properties[i].Key, newValue);
                     return;
                 }
@@ -1071,7 +1368,10 @@ namespace CBHK.Utility.Data.JsonText
             {
                 for (var i = 0; i < parent.Items.Count; i++)
                 {
-                    if (!ReferenceEquals(parent.Items[i], oldValue)) continue;
+                    if (!ReferenceEquals(parent.Items[i], oldValue))
+                    {
+                        continue;
+                    }
                     parent.Items[i] = newValue;
                     return;
                 }
@@ -1080,26 +1380,42 @@ namespace CBHK.Utility.Data.JsonText
 
         private static McdocJsonValue FindParent(McdocJsonValue root, McdocJsonValue target)
         {
-            if (root is null || ReferenceEquals(root, target)) return null;
+            if (root is null || ReferenceEquals(root, target))
+            {
+                return null;
+            }
             if (root.Kind == McdocJsonKind.Object)
             {
                 foreach (var pair in root.Properties ?? [])
                 {
-                    if (ReferenceEquals(pair.Value, target)) return root;
+                    if (ReferenceEquals(pair.Value, target))
+                    {
+                        return root;
+                    }
                     var found = FindParent(pair.Value, target);
-                    if (found is not null) return found;
+                    if (found is not null)
+                    {
+                        return found;
+                    }
                 }
             }
             else if (root.Kind == McdocJsonKind.Array)
             {
                 foreach (var item in root.Items ?? [])
                 {
-                    if (ReferenceEquals(item, target)) return root;
+                    if (ReferenceEquals(item, target))
+                    {
+                        return root;
+                    }
                     var found = FindParent(item, target);
-                    if (found is not null) return found;
+                    if (found is not null)
+                    {
+                        return found;
+                    }
                 }
             }
             return null;
         }
+        #endregion
     }
 }

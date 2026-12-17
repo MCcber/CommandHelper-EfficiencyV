@@ -138,7 +138,7 @@
             BorderThickness="0"
             ItemsSource="{Binding FireworkRocketPageList}"
             SelectedIndex="0"
-            SelectedItem="{Binding SelectedFireworkRocketPage, Mode=OneWayToSource}"
+            SelectedItem="{Binding SelectedFireworkRocketPage, Mode=TwoWay}"
             Style="{DynamicResource VectorTabControlStyle}"
             VirtualizingPanel.IsVirtualizing="False" />
     </Grid>

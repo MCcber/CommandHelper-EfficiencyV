@@ -14,6 +14,7 @@ namespace CBHK.Model.Preview
     /// </summary>
     public static class ModelOrientation
     {
+        #region Field
         /// <summary>原始网格里的正面方向（贴图正面贴在北面）。</summary>
         public static readonly Vector3D RawFront = new(0, 0, -1);
 
@@ -27,12 +28,16 @@ namespace CBHK.Model.Preview
         public const double YawDegrees = -90;
 
         private static readonly Transform3D rotation = CreateRotation();
+        #endregion
 
+        #region Property
         /// <summary>挂到场景根节点上的旋转（冻结共享）。</summary>
         public static Transform3D Rotation => rotation;
 
         public static Matrix3D Matrix => rotation.Value;
+        #endregion
 
+        #region 方法
         /// <summary>原始模型空间的向量 → 视口世界空间。旋转不含平移：x'=-z、y'=y、z'=x。</summary>
         public static Vector3D ToWorld(Vector3D local) => new(-local.Z, local.Y, local.X);
 
@@ -42,7 +47,10 @@ namespace CBHK.Model.Preview
         /// <summary>把原始模型空间的轴对齐包围盒转成世界空间包围盒（-90°绕Y 只交换 X/Z 并取反一侧）。</summary>
         public static Rect3D ToWorld(Rect3D local)
         {
-            if (local.IsEmpty || double.IsNaN(local.X) || local.SizeX < 0) return Rect3D.Empty;
+            if (local.IsEmpty || double.IsNaN(local.X) || local.SizeX < 0)
+            {
+                return Rect3D.Empty;
+            }
             return new Rect3D(-(local.Z + local.SizeZ), local.Y, local.X, local.SizeZ, local.SizeY, local.SizeX);
         }
 
@@ -52,5 +60,6 @@ namespace CBHK.Model.Preview
             transform.Freeze();
             return transform;
         }
+        #endregion
     }
 }

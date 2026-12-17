@@ -13,6 +13,7 @@ namespace CBHK.Model.Preview
     /// </summary>
     public static class ModelLighting
     {
+        #region Field
         /// <summary>环境光强度（0..1），所有面都拿到。</summary>
         public const double AmbientIntensity = 0.4;
 
@@ -49,7 +50,9 @@ namespace CBHK.Model.Preview
             (new Vector3D(0, 0, -1), 0.2),  // 照亮 +Z 面（右侧）→ 0.6
             (new Vector3D(0, 0, 1), 0.2),   // 照亮 -Z 面（左侧）→ 0.6
         ];
+        #endregion
 
+        #region 方法
         /// <summary>新建一套灯光（1 盏环境光 + 6 盏平行光），可直接挂到 <c>HelixViewport3D.Lights</c>。</summary>
         public static Model3DGroup Create()
         {
@@ -66,7 +69,10 @@ namespace CBHK.Model.Preview
         /// 两种模式都会追加小景里的暖色点光源（关闭自然光时全强度，开启时按 <see cref="DaylightStageLightScale"/> 减弱）。</summary>
         public static void Apply(Model3DGroup lights, bool naturalLight, PreviewStage stage)
         {
-            if (lights is null) return;
+            if (lights is null)
+            {
+                return;
+            }
             lights.Children.Clear();
             if (naturalLight)
             {
@@ -76,7 +82,10 @@ namespace CBHK.Model.Preview
             {
                 lights.Children.Add(new AmbientLight(Shade(DarkAmbientIntensity)));
             }
-            if (stage is null) return;
+            if (stage is null)
+            {
+                return;
+            }
             double scale = naturalLight ? DaylightStageLightScale : 1.0;
             foreach (Light light in stage.CreateLights(scale))
             {
@@ -91,7 +100,10 @@ namespace CBHK.Model.Preview
         /// </summary>
         public static void ApplyForModel(Model3DGroup lights, bool naturalLight, PreviewStage stage)
         {
-            if (lights is null) return;
+            if (lights is null)
+            {
+                return;
+            }
             if (stage is null)
             {
                 Apply(lights, naturalLight, null);
@@ -120,22 +132,34 @@ namespace CBHK.Model.Preview
         private static void AddBounceLight(Model3DGroup lights, PreviewStage stage, PreviewLightKind kind, int level, int maxLevel, double strength)
         {
             double gain = PreviewStage.LightLevelGain(level, maxLevel);
-            if (gain <= 0 || strength <= 0) return;
+            if (gain <= 0 || strength <= 0)
+            {
+                return;
+            }
             Color color = default;
             bool found = false;
             foreach (PreviewLight item in stage.Lights)
             {
-                if (item.Kind != kind) continue;
+                if (item.Kind != kind)
+                {
+                    continue;
+                }
                 color = item.Color;
                 found = true;
                 break;
             }
-            if (!found) return;
+            if (!found)
+            {
+                return;
+            }
             double factor = strength * gain;
             byte red = ScaleChannel(color.R, factor);
             byte green = ScaleChannel(color.G, factor);
             byte blue = ScaleChannel(color.B, factor);
-            if (red == 0 && green == 0 && blue == 0) return;
+            if (red == 0 && green == 0 && blue == 0)
+            {
+                return;
+            }
             DirectionalLight light = new(Color.FromRgb(red, green, blue), ModelBounceDirection);
             light.Freeze();
             lights.Children.Add(light);
@@ -167,5 +191,6 @@ namespace CBHK.Model.Preview
             byte channel = (byte)Math.Round(Math.Clamp(intensity, 0, 1) * 255.0);
             return Color.FromRgb(channel, channel, channel);
         }
+        #endregion
     }
 }

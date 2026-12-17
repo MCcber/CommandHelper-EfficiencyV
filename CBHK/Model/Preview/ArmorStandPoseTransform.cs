@@ -26,7 +26,10 @@ namespace CBHK.Model.Preview
     {
         public static ImmutableArray<PartPose> Build(ArmorStandPartBinding binding, PoseState pose)
         {
-            if (binding is null || binding.Parts.IsDefaultOrEmpty) return ImmutableArray<PartPose>.Empty;
+            if (binding is null || binding.Parts.IsDefaultOrEmpty)
+            {
+                return ImmutableArray<PartPose>.Empty;
+            }
 
             List<PartPose> poses = [];
             foreach (PartBinding part in binding.Parts)
@@ -40,11 +43,23 @@ namespace CBHK.Model.Preview
         {
             Transform3DGroup group = new();
             // 没有骨骼就没有可旋转的东西：留着角度只会让上层以为这个部位存在。
-            if (!part.HasBone) return group;
+            if (!part.HasBone)
+            {
+                return group;
+            }
 
-            if (angles.X != 0) group.Children.Add(Rotate(new Vector3D(1, 0, 0), RotationSign(RotationRingAxis.X) * angles.X, part.Pivot));
-            if (angles.Y != 0) group.Children.Add(Rotate(new Vector3D(0, 1, 0), RotationSign(RotationRingAxis.Y) * angles.Y, part.Pivot));
-            if (angles.Z != 0) group.Children.Add(Rotate(new Vector3D(0, 0, 1), RotationSign(RotationRingAxis.Z) * angles.Z, part.Pivot));
+            if (angles.X != 0)
+            {
+                group.Children.Add(Rotate(new Vector3D(1, 0, 0), RotationSign(RotationRingAxis.X) * angles.X, part.Pivot));
+            }
+            if (angles.Y != 0)
+            {
+                group.Children.Add(Rotate(new Vector3D(0, 1, 0), RotationSign(RotationRingAxis.Y) * angles.Y, part.Pivot));
+            }
+            if (angles.Z != 0)
+            {
+                group.Children.Add(Rotate(new Vector3D(0, 0, 1), RotationSign(RotationRingAxis.Z) * angles.Z, part.Pivot));
+            }
             return group;
         }
 

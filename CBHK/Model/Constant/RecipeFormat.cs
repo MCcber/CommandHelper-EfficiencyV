@@ -22,6 +22,7 @@ namespace CBHK.Model.Constant
             return string.IsNullOrWhiteSpace(version) ? Legacy : new RecipeFormat(version);
         }
 
+        #region Property
         /// <summary>
         /// 结果物品字段名：1.20.5 起是 id，之前是 item
         /// </summary>
@@ -46,7 +47,9 @@ namespace CBHK.Model.Constant
         /// smithing_trim 是否需要 pattern：1.21.5 起必填
         /// </summary>
         public bool TrimNeedsPattern => AtLeast("1.21.5");
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 结果物品对象（不含结尾大括号，调用方自行补 count 与收尾）
         /// </summary>
@@ -63,7 +66,9 @@ namespace CBHK.Model.Constant
             if (IngredientAsString)
             {
                 if (!string.IsNullOrEmpty(tag))
+                {
                     return "\"#" + (tag.Contains(':') ? tag : "minecraft:" + tag) + "\"";
+                }
                 return "\"minecraft:" + itemId + "\"";
             }
 
@@ -90,9 +95,12 @@ namespace CBHK.Model.Constant
                     ? leftNumber.CompareTo(rightNumber)
                     : string.CompareOrdinal(leftPart, rightPart);
                 if (result != 0)
+                {
                     return result;
+                }
             }
             return 0;
         }
+        #endregion
     }
 }

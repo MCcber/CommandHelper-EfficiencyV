@@ -15,6 +15,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public static class McdocBlockStates
     {
+        #region Field
         /// <summary>schema 里 <c>mcdoc:block_states</c> 的调度器空间名。</summary>
         public const string Registry = "mcdoc:block_states";
 
@@ -30,11 +31,13 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 不能整表清空：schema 自己也往 mcdoc:block_states dispatch（block_state.mcdoc 的 %unknown/%none）。
         /// </summary>
         private static readonly Dictionary<(McdocTypeIndex Index, string Registry), HashSet<string>> RegisteredIds = new();
+        #endregion
 
         /// <summary>运行期资产目录：与 Resource 里的拼法一致（相对 exe，不写绝对路径）。</summary>
         public static string DefaultDirectory =>
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resource", "Registries", "BlockState");
 
+        #region 方法
         /// <summary>
         /// 读某个版本的 BlockState 资产，产出「方块 id（去掉 minecraft: 前缀）→ 属性结构」。
         /// 版本文件不存在时按「不高于当前版本的最近一份，再不行取最高可用」回退；同一版本只解析一次。
@@ -43,7 +46,10 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var directory = string.IsNullOrWhiteSpace(blockStateDir) ? DefaultDirectory : blockStateDir;
             var versionFile = ResolveVersionFile(directory, gameVersion);
-            if (versionFile is null) return new Dictionary<string, McdocType>(StringComparer.Ordinal);
+            if (versionFile is null)
+            {
+                return new Dictionary<string, McdocType>(StringComparer.Ordinal);
+            }
             return Cache.GetOrAdd(versionFile, file => Parse(file));
         }
 
@@ -54,7 +60,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static int Register(McdocTypeIndex index, string gameVersion, string blockStateDir = null)
         {
-            if (index is null) return 0;
+            if (index is null)
+            {
+                return 0;
+            }
             var members = Load(gameVersion, blockStateDir);
             var registry = McdocTypeIndex.VersionedRegistry(Registry, gameVersion);
             lock (Gate)
@@ -81,20 +90,32 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>版本选择：精确 → 不高于当前版本的最近一份 → 最高可用（与注册表数据的回退口径一致）。</summary>
         private static string ResolveVersionFile(string directory, string gameVersion)
         {
-            if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return null;
+            if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
+            {
+                return null;
+            }
             var files = Directory.GetFiles(directory, "*.json");
-            if (files.Length == 0) return null;
+            if (files.Length == 0)
+            {
+                return null;
+            }
             var available = files
                 .Select(file => (File: file, Key: Path.GetFileNameWithoutExtension(file)))
                 .Where(entry => ParseVersionKey(entry.Key) is not null)
                 .ToList();
-            if (available.Count == 0) return null;
+            if (available.Count == 0)
+            {
+                return null;
+            }
 
             if (!string.IsNullOrWhiteSpace(gameVersion))
             {
                 var exact = available.FirstOrDefault(entry =>
                     string.Equals(entry.Key, gameVersion, StringComparison.OrdinalIgnoreCase));
-                if (exact.File is not null) return exact.File;
+                if (exact.File is not null)
+                {
+                    return exact.File;
+                }
             }
 
             var requested = ParseVersionKey(gameVersion);
@@ -104,7 +125,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     .Where(entry => ParseVersionKey(entry.Key) <= requested)
                     .OrderByDescending(entry => ParseVersionKey(entry.Key))
                     .FirstOrDefault();
-                if (notAbove.File is not null) return notAbove.File;
+                if (notAbove.File is not null)
+                {
+                    return notAbove.File;
+                }
             }
 
             return available.OrderByDescending(entry => ParseVersionKey(entry.Key)).First().File;
@@ -112,12 +136,18 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static Version ParseVersionKey(string key)
         {
-            if (string.IsNullOrWhiteSpace(key)) return null;
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                return null;
+            }
             var pieces = key.Trim().Split('.');
             var numbers = new List<int>(pieces.Length);
             foreach (var piece in pieces)
             {
-                if (!int.TryParse(piece, out var number)) return null;
+                if (!int.TryParse(piece, out var number))
+                {
+                    return null;
+                }
                 numbers.Add(number);
             }
             while (numbers.Count < 4) numbers.Add(0);
@@ -134,7 +164,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var root = JObject.Parse(File.ReadAllText(path));
             foreach (var block in root.Properties())
             {
-                if (block.Value is not JArray states || states.Count == 0 || states[0] is not JObject properties) continue;
+                if (block.Value is not JArray states || states.Count == 0 || states[0] is not JObject properties)
+                {
+                    continue;
+                }
                 var id = block.Name.StartsWith(BlockPrefix, StringComparison.Ordinal)
                     ? block.Name.Substring(BlockPrefix.Length)
                     : block.Name;
@@ -143,12 +176,18 @@ namespace CBHK.Utility.Data.Mcdoc
                 structure.Fields = [];
                 foreach (var property in properties.Properties())
                 {
-                    if (property.Value is not JArray candidates) continue;
+                    if (property.Value is not JArray candidates)
+                    {
+                        continue;
+                    }
                     var values = candidates
                         .Select(candidate => Convert.ToString(candidate))
                         .Where(value => !string.IsNullOrEmpty(value))
                         .ToList();
-                    if (values.Count == 0) continue;
+                    if (values.Count == 0)
+                    {
+                        continue;
+                    }
 
                     var enumType = McdocType.Create(McdocTypeKind.Enum);
                     enumType.EnumKind = McdocTypeKind.String;
@@ -168,5 +207,6 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             return result;
         }
+        #endregion
     }
 }

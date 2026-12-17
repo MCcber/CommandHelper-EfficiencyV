@@ -5,10 +5,13 @@ namespace CBHK.Utility.Visual
 {
     public struct HsvColor(double h, double s, double v)
     {
+        #region Field
         public double H = h; // 0-360
         public double S = s; // 0-1
         public double V = v; // 0-1
+        #endregion
 
+        #region 方法
         public readonly Color ToRgb()
         {
             if (double.IsNaN(H) ||
@@ -53,14 +56,27 @@ namespace CBHK.Utility.Visual
             double h = 0;
             if (delta != 0)
             {
-                if (max == r) h = 60 * (((g - b) / delta) % 6);
-                else if (max == g) h = 60 * (((b - r) / delta) + 2);
-                else h = 60 * (((r - g) / delta) + 4);
+                if (max == r)
+                {
+                    h = 60 * (((g - b) / delta) % 6);
+                }
+                else if (max == g)
+                {
+                    h = 60 * (((b - r) / delta) + 2);
+                }
+                else
+                {
+                    h = 60 * (((r - g) / delta) + 4);
+                }
             }
-            if (h < 0) h += 360;
+            if (h < 0)
+            {
+                h += 360;
+            }
 
             double s = max == 0 ? 0 : delta / max;
             return new HsvColor(h, s, max);
         }
+        #endregion
     }
 }

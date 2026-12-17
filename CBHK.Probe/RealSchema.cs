@@ -28,7 +28,10 @@ namespace CBHK.Probe
                 };
                 foreach (var candidate in candidates)
                 {
-                    if (Directory.Exists(candidate)) return candidate;
+                    if (Directory.Exists(candidate))
+                    {
+                        return candidate;
+                    }
                 }
                 // 源码树里只有构建输出的那份（CBHK\bin\Debug\<tfm>\Resource\vanilla-mcdoc）
                 var buildRoot = Path.Combine(directory.FullName, "CBHK", "bin", "Debug");
@@ -37,7 +40,10 @@ namespace CBHK.Probe
                     foreach (var tfm in Directory.GetDirectories(buildRoot))
                     {
                         var candidate = Path.Combine(tfm, "Resource", "vanilla-mcdoc");
-                        if (Directory.Exists(candidate)) return candidate;
+                        if (Directory.Exists(candidate))
+                        {
+                            return candidate;
+                        }
                     }
                 }
             }
@@ -55,9 +61,15 @@ namespace CBHK.Probe
                 var parser = new mcdocParser(new CommonTokenStream(new mcdocLexer(new AntlrInputStream(File.ReadAllText(file)))));
                 parser.RemoveErrorListeners();
                 parser.file();
-                if (parser.NumberOfSyntaxErrors <= 0) continue;
+                if (parser.NumberOfSyntaxErrors <= 0)
+                {
+                    continue;
+                }
                 bad++;
-                if (bad <= 15) report.Add("[scan] 解析失败 " + Path.GetRelativePath(root, file) + " errors=" + parser.NumberOfSyntaxErrors);
+                if (bad <= 15)
+                {
+                    report.Add("[scan] 解析失败 " + Path.GetRelativePath(root, file) + " errors=" + parser.NumberOfSyntaxErrors);
+                }
             }
             report.Add("[scan] total=" + total + " bad=" + bad);
             return report;
@@ -69,7 +81,10 @@ namespace CBHK.Probe
         /// </summary>
         public static string ParseOne(string file)
         {
-            if (!File.Exists(file)) return "文件缺失";
+            if (!File.Exists(file))
+            {
+                return "文件缺失";
+            }
             try
             {
                 var parser = new mcdocParser(new CommonTokenStream(new mcdocLexer(new AntlrInputStream(File.ReadAllText(file)))));
@@ -127,7 +142,10 @@ namespace CBHK.Probe
 
         public static int Load(McdocTypeIndex index, string root)
         {
-            if (index is null || string.IsNullOrEmpty(root) || !Directory.Exists(root)) return 0;
+            if (index is null || string.IsNullOrEmpty(root) || !Directory.Exists(root))
+            {
+                return 0;
+            }
             var loaded = 0;
             foreach (var file in Directory.GetFiles(root, "*.mcdoc", SearchOption.AllDirectories))
             {

@@ -60,9 +60,13 @@ namespace CBHK.ViewModel.Component.Recipe
         private string ResolveSmithingPart(RecipeSlotViewModel slot, bool optional, string slotName)
         {
             if (slot.Items.Count > 0)
+            {
                 return RecipeSlotViewModel.GetItemId(slot.Items[0]);
+            }
             if (optional)
+            {
                 return "";
+            }
 
             AddBuildWarning(slotName + "没放材料，已用 minecraft:" + PlaceholderItemId + " 占位");
             return PlaceholderItemId;
@@ -117,7 +121,9 @@ namespace CBHK.ViewModel.Component.Recipe
             LoadSlot(json.SelectToken("result") as JObject, ResultSlot);
 
             if (json.SelectToken("result.count") is JToken countToken && int.TryParse(countToken.ToString(), out int count))
+            {
                 Count = count;
+            }
         }
 
         /// <summary>
@@ -126,7 +132,9 @@ namespace CBHK.ViewModel.Component.Recipe
         private void LoadSlot(JObject ingredient, RecipeSlotViewModel slot)
         {
             if (ingredient?.SelectToken("item") is not JToken itemToken)
+            {
                 return;
+            }
 
             string itemID = itemToken.ToString().Replace("minecraft:", "");
             slot.Items.Add(CreateItem(itemID));
@@ -134,7 +142,9 @@ namespace CBHK.ViewModel.Component.Recipe
             if (ingredient.SelectToken("tag") is JToken tagToken)
             {
                 if (slot.Tags.Count == 0)
+                {
                     slot.Tags.Add("");
+                }
                 slot.Tags[0] = tagToken.ToString();
             }
             slot.Refresh();

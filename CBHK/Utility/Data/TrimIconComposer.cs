@@ -17,12 +17,13 @@ namespace CBHK.Utility.Data
     /// </para>
     /// <para>
     /// 这里只做 2D 物品图标（16×16 的 <c>items</c> 遮罩）。视口里给盔甲层贴纹饰是另一条管线：
-    /// 用 64×32 的 <c>entityhumanoid*</c> 遮罩，几何在 <c>ArmorStandEquipmentRenderer</c> 里，
-    /// 见 <see cref="ArmorEquipmentRenderer"/>。
+    /// 用 64×32 的 <c>entityhumanoid*</c> 遮罩，几何来自 <c>Resource\Common\ArmorStandEquipmentRenderer</c>，
+    /// 由 <see cref="ArmorRenderer"/> 装配。
     /// </para>
     /// </summary>
     public static class TrimIconComposer
     {
+        #region Field
         /// <summary>纹饰材质 → 着色。认不出的材质按铁色处理，至少不会画成一片黑。</summary>
         private static readonly Dictionary<string, Color> MaterialTints = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -40,11 +41,16 @@ namespace CBHK.Utility.Data
         };
 
         private static readonly Color IronTint = Color.FromRgb(0xEC, 0xEC, 0xEC);
+        #endregion
 
+        #region 方法
         /// <summary>纹饰材质的颜色。</summary>
         public static Color TintOf(string material)
         {
-            if (string.IsNullOrWhiteSpace(material)) return IronTint;
+            if (string.IsNullOrWhiteSpace(material))
+            {
+                return IronTint;
+            }
 
             string name = StripNamespace(material.Trim());
             return MaterialTints.TryGetValue(name, out Color tint) ? tint : IronTint;
@@ -74,7 +80,10 @@ namespace CBHK.Utility.Data
         public static byte[] Compose(byte[] basePixels, int width, int height,
             byte[] maskPixels, int maskWidth, int maskHeight, Color tint)
         {
-            if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width), "图标尺寸必须为正");
+            if (width <= 0 || height <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(width), "图标尺寸必须为正");
+            }
 
             byte[] result = new byte[width * height * 4];
             if (basePixels is not null)
@@ -95,7 +104,10 @@ namespace CBHK.Utility.Data
                     int maskX = x * maskWidth / width;
                     int maskIndex = (maskY * maskWidth + maskX) * 4;
                     double coverage = maskPixels[maskIndex + 3] / 255.0;
-                    if (coverage <= 0) continue;
+                    if (coverage <= 0)
+                    {
+                        continue;
+                    }
 
                     // 灰度图 R=G=B，取一个通道就够；再乘材质色得到这一像素的颜色。
                     int gray = maskPixels[maskIndex + 2];
@@ -120,12 +132,18 @@ namespace CBHK.Utility.Data
         /// <param name="scale">放大倍数，最近邻，界面放大显示用。</param>
         public static BitmapSource Render(string baseIconPath, string maskPath, Color tint, int scale = 1)
         {
-            if (string.IsNullOrEmpty(maskPath) || !File.Exists(maskPath)) return null;
+            if (string.IsNullOrEmpty(maskPath) || !File.Exists(maskPath))
+            {
+                return null;
+            }
 
             int maskWidth = 0;
             int maskHeight = 0;
             byte[] mask = ReadPixels(maskPath, out maskWidth, out maskHeight);
-            if (mask is null) return null;
+            if (mask is null)
+            {
+                return null;
+            }
 
             int width = maskWidth;
             int height = maskHeight;
@@ -170,7 +188,10 @@ namespace CBHK.Utility.Data
 
                 width = source.PixelWidth;
                 height = source.PixelHeight;
-                if (width <= 0 || height <= 0) return null;
+                if (width <= 0 || height <= 0)
+                {
+                    return null;
+                }
 
                 int stride = width * 4;
                 byte[] pixels = new byte[stride * height];
@@ -215,5 +236,6 @@ namespace CBHK.Utility.Data
         {
             return MinecraftId.StripNamespace(id);
         }
+        #endregion
     }
 }

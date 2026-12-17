@@ -19,12 +19,15 @@ namespace CBHK.ViewModel.Component.Recipe
         {
         }
 
+        #region Property
         public override RecipeType Kind => RecipeType.BlastFurnace;
 
         protected override string JsonType => "minecraft:blasting";
 
         protected override string SuccessMessage => "高炉配方生成成功！";
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 载入外部导入的配方数据，只写槽位
         /// </summary>
@@ -44,7 +47,9 @@ namespace CBHK.ViewModel.Component.Recipe
             }
 
             if (json.SelectToken("result") is JToken recipeResult)
+            {
                 ResultSlot.Items.Add(CreateItem(recipeResult.ToString().Replace("minecraft:", "")));
+            }
 
             MaterialSlot.EnsureTagSlots();
             MaterialSlot.Refresh();
@@ -57,11 +62,15 @@ namespace CBHK.ViewModel.Component.Recipe
         private void AddMaterial(JToken item)
         {
             if (item.SelectToken("item") is not JToken itemIDObj)
+            {
                 return;
+            }
             MaterialSlot.Items.Add(CreateItem(itemIDObj.ToString().Replace("minecraft:", "")));
             MaterialSlot.EnsureTagSlots();
             if (item.SelectToken("tag") is JToken itemTagObj)
+            {
                 MaterialSlot.Tags[MaterialSlot.Items.Count - 1] = itemTagObj.ToString();
+            }
         }
 
         /// <summary>
@@ -75,5 +84,6 @@ namespace CBHK.ViewModel.Component.Recipe
                 IDAndName = itemID
             };
         }
+        #endregion
     }
 }

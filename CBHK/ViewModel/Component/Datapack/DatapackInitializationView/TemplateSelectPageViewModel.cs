@@ -119,7 +119,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                 SetProperty(ref selectedDeveloperName, value);
                 ClearAllParametersVisibility = SelectedVersionIndex <= 0 && SelectedDeveloperNameIndex <= 0 && SelectedFunctionTypeIndex <= 0 && SearchText.Length == 0 ? Visibility.Hidden : Visibility.Visible;
                 if (IsLoaded)
+                {
                     SolutionTemplateSource.View?.Refresh();
+                }
             }
         }
 
@@ -137,7 +139,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                 SetProperty(ref selectedFunctionType, value);
                 ClearAllParametersVisibility = SelectedVersionIndex <= 0 && SelectedDeveloperNameIndex <= 0 && SelectedFunctionTypeIndex <= 0 && SearchText.Length == 0 ? Visibility.Hidden : Visibility.Visible;
                 if (IsLoaded)
+                {
                     SolutionTemplateSource.View?.Refresh();
+                }
             }
         }
 
@@ -172,7 +176,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                 SetProperty(ref searchText, value);
                 ClearAllParametersVisibility = SelectedVersionIndex <= 0 && SelectedDeveloperNameIndex <= 0 && SelectedFunctionTypeIndex <= 0 && SearchText.Length == 0 ? Visibility.Hidden : Visibility.Visible;
                 if (IsLoaded)
+                {
                     SolutionTemplateSource.View?.Refresh();
+                }
             }
         }
         #endregion
@@ -222,7 +228,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                         for (int i = 0; i < BlankSolutions.Count; i++)
                             SolutionTemplateArray.Add(BlankSolutions[i]);
                         if (solutionTemplateContent.Length > 0)
+                        {
                             SolutionTemplateArray = JArray.Parse(solutionTemplateContent);
+                        }
                         if (SolutionTemplateArray is not null)
                         {
                             //读取空白解决方案
@@ -247,25 +255,37 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                                     if (data is not null)
                                     {
                                         if (data.SelectToken("Name") is JToken name)
+                                        {
                                             solutionTemplateItems.SolutionName.Text = name.ToString();
+                                        }
                                         if (data.SelectToken("Description") is JToken description)
+                                        {
                                             solutionTemplateItems.Description.Text = description.ToString();
+                                        }
                                         string versionData = "";
                                         if (data.SelectToken("Version") is JToken version)
+                                        {
                                             versionData += "包版本-" + version.ToString();
+                                        }
                                         if (data.SelectToken("SolutionVersion") is JToken solutionVersion)
+                                        {
                                             versionData += " 方案版本-" + solutionVersion.ToString();
+                                        }
                                         solutionTemplateItems.Version.Text = versionData;
                                         if (data.SelectToken("Developer") is JToken developer)
                                         {
                                             solutionTemplateItems.Developer.Text = developer.ToString();
                                             if (!DeveloperNameList.Any(item => item.Text == developer.ToString()))
+                                            {
                                                 DeveloperNameList.Add(new VectorTextComboBoxItem() { Text = developer.ToString() });
+                                            }
                                         }
                                         if (data.SelectToken("Type") is JToken type)
                                         {
                                             if (!FunctionTypeList.Any(item => item.Text == type.ToString()))
+                                            {
                                                 FunctionTypeList.Add(new VectorTextComboBoxItem() { Text = type.ToString() });
+                                            }
                                             TextBlock textBlock = new()
                                             {
                                                 VerticalAlignment = VerticalAlignment.Center,
@@ -312,7 +332,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                 context.DatapackGenerateSetupPage ??= new();
                 DatapackGenerateSetupPageViewModel setUpContext = context.DatapackGenerateSetupPage.DataContext as DatapackGenerateSetupPageViewModel;
                 if (LastSelectedSolution is not null)
+                {
                     setUpContext.SolutionTemplatePath = LastSelectedSolution.Uid;
+                }
                 NavigationService.GetNavigationService(context.Frame).Navigate(context.DatapackGenerateSetupPage);
             });
         }
@@ -410,7 +432,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
             foreach (Border item in solutionTemplateItems.TypePanel.Children)
             {
                 if (item.Child is TextBlock textBlock)
+                {
                     typeValue.Add(textBlock.Text);
+                }
             }
             bool developer = false;
             if (SelectedDeveloperName is not null)

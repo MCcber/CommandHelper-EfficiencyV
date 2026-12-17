@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
+using System.Text.Json;
 using CBHK.Model.Generator.ArmorStand;
 
 namespace CBHK.Utility.Data
@@ -73,14 +75,23 @@ namespace CBHK.Utility.Data
         {
             List<string> fragments = [];
 
-            string name = BuildCustomName(state.Name, profile.Format);
-            if (name.Length > 0) fragments.Add(name);
+            string name = BuildCustomName(state.Name, profile);
+            if (name.Length > 0)
+            {
+                fragments.Add(name);
+            }
 
             string flags = BuildFlags(state.Flags);
-            if (flags.Length > 0) fragments.Add(flags);
+            if (flags.Length > 0)
+            {
+                fragments.Add(flags);
+            }
 
             string equipment = BuildEquipment(state.Equipment, state.Trims, profile);
-            if (equipment.Length > 0) fragments.Add(equipment);
+            if (equipment.Length > 0)
+            {
+                fragments.Add(equipment);
+            }
 
             if (state.Disabled != DisabledSlotsMask.None)
             {
@@ -93,10 +104,16 @@ namespace CBHK.Utility.Data
             }
 
             string tags = BuildTags(state.Tags);
-            if (tags.Length > 0) fragments.Add(tags);
+            if (tags.Length > 0)
+            {
+                fragments.Add(tags);
+            }
 
             string pose = BuildPose(state.Pose);
-            if (pose.Length > 0) fragments.Add(pose);
+            if (pose.Length > 0)
+            {
+                fragments.Add(pose);
+            }
 
             return string.Join(",", fragments);
         }
@@ -111,17 +128,63 @@ namespace CBHK.Utility.Data
         /// 之前只在数组里出现单引号时才转义，结果 JSON 自带的双引号会把 NBT 字符串提前截断。
         /// </para>
         /// </summary>
-        private static string BuildCustomName(NameState name, ArmorStandOutputFormat format)
+        private static string BuildCustomName(NameState name, ArmorStandOutputProfile profile)
         {
-            if (!name.HasName) return "";
+            if (!name.HasName)
+            {
+                return "";
+            }
 
             string json = name.CustomName.Replace("\r", "").Replace("\n", "");
-            if (format == ArmorStandOutputFormat.LegacySignCommandBlock)
+            if (profile.Format == ArmorStandOutputFormat.LegacySignCommandBlock)
             {
                 return "CustomName:" + QuoteNbt(json);
             }
+            if (profile.UsesInlineTextComponent)
+            {
+                string snbt = ToSnbtTextComponent(json);
+                if (snbt.Length > 0)
+                {
+                    return "CustomName:" + snbt;
+                }
+            }
 
             return "CustomName:" + QuoteNbt("[" + json + "]");
+        }
+
+        /// <summary>把名称 JSON 片段（多个对象以逗号连接，无外层方括号）转成 1.21.5+ 的 SNBT 文本组件。</summary>
+        private static string ToSnbtTextComponent(string json)
+        {
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse("[" + json + "]");
+                return JsonToSnbt(document.RootElement);
+            }
+            catch (JsonException)
+            {
+                return "";
+            }
+        }
+
+        private static string JsonToSnbt(JsonElement element)
+        {
+            return element.ValueKind switch
+            {
+                JsonValueKind.String => QuoteNbt(element.GetString() ?? ""),
+                JsonValueKind.Number => element.GetRawText(),
+                JsonValueKind.True => "1b",
+                JsonValueKind.False => "0b",
+                JsonValueKind.Null => "\"\"",
+                JsonValueKind.Array => "[" + string.Join(",", element.EnumerateArray().Select(JsonToSnbt)) + "]",
+                JsonValueKind.Object => "{" + string.Join(",", element.EnumerateObject().Select(p => SnbtKey(p.Name) + ":" + JsonToSnbt(p.Value))) + "}",
+                _ => "\"\"",
+            };
+        }
+
+        private static string SnbtKey(string key)
+        {
+            bool simple = key.Length > 0 && key.All(c => char.IsLetterOrDigit(c) || c is '_' or '-' or '.' or '+');
+            return simple ? key : QuoteNbt(key);
         }
 
         /// <summary>布尔开关按 <see cref="EntityFlags.Names"/> 的顺序逐个写出，只写打开的那些。</summary>
@@ -130,7 +193,10 @@ namespace CBHK.Utility.Data
             List<string> parts = [];
             foreach (string name in EntityFlags.Names)
             {
-                if (flags.IsOn(name)) parts.Add(name + ":1b");
+                if (flags.IsOn(name))
+                {
+                    parts.Add(name + ":1b");
+                }
             }
             return string.Join(",", parts);
         }
@@ -179,7 +245,10 @@ namespace CBHK.Utility.Data
         {
             foreach (EquipmentSlot slot in slots)
             {
-                if (equipment.Get(slot) is not null) return true;
+                if (equipment.Get(slot) is not null)
+                {
+                    return true;
+                }
             }
             return false;
         }
@@ -242,7 +311,10 @@ namespace CBHK.Utility.Data
 
         private static string BuildTags(System.Collections.Immutable.ImmutableArray<string> tags)
         {
-            if (tags.IsDefaultOrEmpty) return "";
+            if (tags.IsDefaultOrEmpty)
+            {
+                return "";
+            }
             List<string> quoted = [];
             foreach (string tag in tags)
             {
@@ -257,7 +329,10 @@ namespace CBHK.Utility.Data
         /// <summary>只写非零部位，与旧实现一致。</summary>
         private static string BuildPose(PoseState pose)
         {
-            if (pose.IsDefault) return "";
+            if (pose.IsDefault)
+            {
+                return "";
+            }
 
             List<string> parts = [];
             Append(parts, "Head", pose.Head);
@@ -270,7 +345,10 @@ namespace CBHK.Utility.Data
 
             static void Append(List<string> parts, string name, EulerAngles angles)
             {
-                if (angles.IsZero) return;
+                if (angles.IsZero)
+                {
+                    return;
+                }
                 parts.Add(name + ":[" + Angle(angles.X) + "," + Angle(angles.Y) + "," + Angle(angles.Z) + "]");
             }
         }
@@ -315,7 +393,10 @@ namespace CBHK.Utility.Data
         /// <summary>角度：度、带 `f` 后缀、三位小数、不走区域设置。</summary>
         private static string Angle(double value)
         {
-            if (value == 0) return "0f";
+            if (value == 0)
+            {
+                return "0f";
+            }
             string text = value.ToString("0.###", CultureInfo.InvariantCulture);
             return (text == "-0" ? "0" : text) + "f";
         }

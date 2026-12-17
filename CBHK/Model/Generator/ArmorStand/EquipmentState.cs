@@ -9,19 +9,28 @@ namespace CBHK.Model.Generator.ArmorStand
     /// </summary>
     public sealed record EquipmentState(ImmutableArray<EquipmentEntry> Entries)
     {
+        #region Property
         /// <summary>六个槽位全空。</summary>
         public static EquipmentState Empty { get; } = new(ImmutableArray<EquipmentEntry>.Empty);
 
         public bool IsEmpty => Entries.IsDefaultOrEmpty;
+        #endregion
 
+        #region 方法
         /// <summary>取某个槽位的物品；空槽返回 <c>null</c>。</summary>
         public ItemStack Get(EquipmentSlot slot)
         {
-            if (Entries.IsDefaultOrEmpty) return null;
+            if (Entries.IsDefaultOrEmpty)
+            {
+                return null;
+            }
 
             foreach (EquipmentEntry entry in Entries)
             {
-                if (entry.Slot == slot) return entry.Item;
+                if (entry.Slot == slot)
+                {
+                    return entry.Item;
+                }
             }
             return null;
         }
@@ -76,5 +85,6 @@ namespace CBHK.Model.Generator.ArmorStand
         {
             return Entries.IsDefaultOrEmpty ? 0 : Entries.Length;
         }
+        #endregion
     }
 }

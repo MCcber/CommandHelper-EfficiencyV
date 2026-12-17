@@ -26,7 +26,10 @@ namespace CBHK.Utility.Visual
 
         protected override void OnRender(DrawingContext dc)
         {
-            if (editor == null) return;
+            if (editor == null)
+            {
+                return;
+            }
 
             // 1. 获取鼠标相对于 RichTextBox 的位置
             Point mousePos = Mouse.GetPosition(editor);
@@ -83,7 +86,10 @@ namespace CBHK.Utility.Visual
                 while (tp != null && tp.CompareTo(end) < 0)
                 {
                     Rect charRect = tp.GetCharacterRect(LogicalDirection.Forward);
-                    if (charRect.Contains(mousePoint)) return true;
+                    if (charRect.Contains(mousePoint))
+                    {
+                        return true;
+                    }
                     tp = tp.GetNextInsertionPosition(LogicalDirection.Forward);
                 }
             }

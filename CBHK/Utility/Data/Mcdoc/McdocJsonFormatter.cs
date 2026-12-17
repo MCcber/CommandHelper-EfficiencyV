@@ -80,7 +80,10 @@ namespace CBHK.Utility.Data.Mcdoc
                         {
                             spans[properties[i].Value] = new McdocJsonSpan(valueStart, builder.Length, pairStart, builder.Length);
                         }
-                        if (i < properties.Count - 1) builder.Append(',');
+                        if (i < properties.Count - 1)
+                        {
+                            builder.Append(',');
+                        }
                         builder.Append('\n');
                     }
                     Indent(builder, indent, indentSize);
@@ -101,7 +104,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     {
                         Indent(builder, indent + 1, indentSize);
                         Write(builder, items[i], indent + 1, indentSize, spans);
-                        if (i < items.Count - 1) builder.Append(',');
+                        if (i < items.Count - 1)
+                        {
+                            builder.Append(',');
+                        }
                         builder.Append('\n');
                     }
                     Indent(builder, indent, indentSize);

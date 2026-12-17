@@ -300,13 +300,19 @@ namespace CBHK.CustomControl.Container
 
         private static IntPtr SetWindowLongPtrCompat(IntPtr hWnd, int nIndex, IntPtr dwNewLong)
         {
-            if (IntPtr.Size == 8) return SetWindowLongPtr64(hWnd, nIndex, dwNewLong);
+            if (IntPtr.Size == 8)
+            {
+                return SetWindowLongPtr64(hWnd, nIndex, dwNewLong);
+            }
             return new IntPtr(SetWindowLong32(hWnd, nIndex, dwNewLong.ToInt32()));
         }
 
         private static IntPtr GetWindowLongPtrCompat(IntPtr hWnd, int nIndex)
         {
-            if (IntPtr.Size == 8) return GetWindowLongPtr64(hWnd, nIndex);
+            if (IntPtr.Size == 8)
+            {
+                return GetWindowLongPtr64(hWnd, nIndex);
+            }
             return new IntPtr(GetWindowLong32(hWnd, nIndex));
         }
 
@@ -753,7 +759,10 @@ namespace CBHK.CustomControl.Container
                         Point mouseScreenPos = new(x, y);
 
                         var source = PresentationSource.FromVisual(this);
-                        if (source == null || source.CompositionTarget == null) return IntPtr.Zero;
+                        if (source == null || source.CompositionTarget == null)
+                        {
+                            return IntPtr.Zero;
+                        }
 
                         // 将物理像素转为 WPF 逻辑坐标
                         Point mousePos = source.CompositionTarget.TransformFromDevice.Transform(mouseScreenPos);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
 using CBHK.Domain;
 using CBHK.Model.Generator.ArmorStand;
@@ -30,7 +31,10 @@ namespace CBHK.Probe
             bool loaded = ArmorStandNbtDeclaration.TryLoad(AppDomain.CurrentDomain.BaseDirectory, relative,
                 out ImmutableArray<NbtFieldDescriptor> fields, out string error);
             checks.That(loaded, "部署目录里读得出盔甲架的 NBT 声明", error ?? (fields.Length + " 项"));
-            if (!loaded) return checks.Finish("armor-stand-nbt");
+            if (!loaded)
+            {
+                return checks.Finish("armor-stand-nbt");
+            }
 
             NbtFieldDescriptor Find(string name) => fields.FirstOrDefault(each => each.Name == name);
 
@@ -277,7 +281,10 @@ namespace CBHK.Probe
             }
             finally
             {
-                if (Directory.Exists(root)) Directory.Delete(root, true);
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
             }
             #endregion
 
@@ -335,11 +342,11 @@ namespace CBHK.Probe
                     if (rebuildStart >= 0 && describeStart > rebuildStart)
                     {
                         string rebuild = viewModel.Substring(rebuildStart, describeStart - rebuildStart);
-                        checks.That(rebuild.Contains("if (!field.IsOwn && !EntityFlags.CanWrite(field.Name)) continue;", StringComparison.Ordinal),
+                        checks.That(Regex.IsMatch(rebuild, @"if\s*\(!field\.IsOwn && !EntityFlags\.CanWrite\(field\.Name\)\)\s*\{\s*continue;\s*\}"),
                             "RebuildNbtFields 用 IsOwn || EntityFlags.CanWrite 过滤界面字段");
-                        checks.That(rebuild.Contains("if (field.Name == \"DisabledSlots\") continue;", StringComparison.Ordinal),
+                        checks.That(Regex.IsMatch(rebuild, @"if\s*\(field\.Name == ""DisabledSlots""\)\s*\{\s*continue;\s*\}"),
                             "控制部位交互的 DisabledSlots 条目在 NBT 页特判去掉（「姿态」页权限开关维护）");
-                        checks.That(rebuild.Contains("if (!field.CanToggle) continue;", StringComparison.Ordinal),
+                        checks.That(Regex.IsMatch(rebuild, @"if\s*\(!field\.CanToggle\)\s*\{\s*continue;\s*\}"),
                             "NBT 页只留能勾的布尔字段：Pose、equipment 这类只读行不再占位");
                         checks.That(rebuild.Contains("NbtFields.Clear()", StringComparison.Ordinal)
                             && rebuild.Contains("NbtDeclarationNote = \"\"", StringComparison.Ordinal)

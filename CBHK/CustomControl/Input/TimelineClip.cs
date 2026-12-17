@@ -365,7 +365,7 @@ namespace CBHK.CustomControl.Input
 
             if (innerTimeCanvas is not null)
             {
-                #region 字段
+                #region Field
                 IsChecked = false;
                 double offset = 0;
                 TimeSpan leftTime = TimeSpan.FromHours(24), rightTime = TimeSpan.Zero; 
@@ -599,7 +599,7 @@ namespace CBHK.CustomControl.Input
                     int seconds = timeSpan.Seconds;
                     int milliseconds = timeSpan.Milliseconds;
                     int frames = (int)(timeSpan.TotalSeconds * 20) % 20;
-                    DurationText = string.Format("{0:D2}s{1:D2}ms{2:D2}f", seconds, milliseconds, frames);
+                    DurationText = $"{seconds:D2}s{milliseconds:D2}ms{frames:D2}f";
                     Canvas.SetLeft(this, startPoint - BorderThickness.Left);
 
                     RightBorderFrameItem.CurrentTime = timeSpan;
@@ -761,7 +761,7 @@ namespace CBHK.CustomControl.Input
                         int milliseconds = timeSpan.Milliseconds;
                         int frames = (int)(timeSpan.TotalSeconds * 20) % 20;
                         DurationSecond = Duration.TotalSeconds;
-                        DurationText = string.Format("{0:D2}s{1:D2}ms{2:D2}f", seconds, milliseconds, frames);
+                        DurationText = $"{seconds:D2}s{milliseconds:D2}ms{frames:D2}f";
                         UpdateClipByCurrentTime();
                         break;
                     }

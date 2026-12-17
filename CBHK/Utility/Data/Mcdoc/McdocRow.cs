@@ -30,7 +30,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public void InsertRange(int index, IReadOnlyList<McdocRow> rows)
         {
-            if (rows.Count == 0) return;
+            if (rows.Count == 0)
+            {
+                return;
+            }
             CheckReentrancy();
             for (var i = 0; i < rows.Count; i++) Items.Insert(index + i, rows[i]);
             RaiseReset();
@@ -38,7 +41,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public void RemoveRange(int index, int count)
         {
-            if (count <= 0) return;
+            if (count <= 0)
+            {
+                return;
+            }
             CheckReentrancy();
             for (var i = 0; i < count; i++) Items.RemoveAt(index);
             RaiseReset();
@@ -78,6 +84,7 @@ namespace CBHK.Utility.Data.Mcdoc
         public McdocTreeNode Node { get; }
         private McdocNodeHead head;
 
+        #region Property
         /// <summary>
         /// misode 的 Head 是"每次渲染重算"的纯函数；这里缓存，但必须能被刷新
         /// （union 切分支后编辑器种类/分支选项都变了，不刷新就表现为"切换没反应"）。
@@ -93,11 +100,15 @@ namespace CBHK.Utility.Data.Mcdoc
         public int Depth { get; }
         public int Index { get; }
         public bool IsListChild { get; }
+        #endregion
+        #region Field
         private readonly McdocRowKind? kindOverride;
 
         /// <summary>上一次算 Head 时的形状快照：只用来判"编辑器种类是不是换代了"。</summary>
         private string editorShape;
+        #endregion
 
+        #region Property
         /// <summary>
         /// 行的形状跟着 Head 走（union 的 Head 每次重算，切分支后 RowKind 会变）。
         /// 只在构造时定死的话，行拼接复用旧行对象时模板会停在旧形状（"加了键，下一个兄弟模板垮掉"）。
@@ -106,7 +117,9 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>投影层显式指定的形状（More/AddTail 这类伪行）；为空表示跟随 Head。</summary>
         public McdocRowKind? KindOverride => kindOverride;
+        #endregion
 
+        #region Field
         /// <summary>
         /// 每层缩进一整个按钮列宽：层距比这更窄时（早先是 16px），子行的 ⊖/展开按钮会压到父行的键格下面，
         /// 层级看着就"塌"成同一层。34 与行模板前两列的 ColumnDefinition 同宽，竖线也落在按钮列中间。
@@ -115,7 +128,9 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>键已被占用时的行上提示前缀（重名提交被拒后留在这一行，改名成功后收回）。</summary>
         private const string KeyTakenPrefix = "键已被占用：";
+        #endregion
 
+        #region Property
         public Thickness Indent => new(Depth * IndentUnit, 0, 0, 0);
 
         /// <summary>
@@ -166,8 +181,14 @@ namespace CBHK.Utility.Data.Mcdoc
             get
             {
                 var text = string.IsNullOrEmpty(Head.Documentation) ? Node.Key : Head.Documentation;
-                if (Head.IsRawKey) text = (text + "（动态键）").Trim();
-                if (Head.Diagnostics is { Count: > 0 }) text = (text + "\n⚠ " + string.Join("\n⚠ ", Head.Diagnostics)).Trim();
+                if (Head.IsRawKey)
+                {
+                    text = (text + "（动态键）").Trim();
+                }
+                if (Head.Diagnostics is { Count: > 0 })
+                {
+                    text = (text + "\n⚠ " + string.Join("\n⚠ ", Head.Diagnostics)).Trim();
+                }
                 return text;
             }
         }
@@ -181,16 +202,28 @@ namespace CBHK.Utility.Data.Mcdoc
             get
             {
                 // 保留区合成容器：没有 JSON、也不参与求值，箭头只看它真的收着几个残留键
-                if (Node.IsPreservedGroup) return Node.Children.Count > 0;
+                if (Node.IsPreservedGroup)
+                {
+                    return Node.Children.Count > 0;
+                }
                 // 文档里没有这个键、也不是必选：只有一行 ⊕，不许有展开按钮（缺省字段不摊开子级）
-                if (!Node.IsRequired && Node.Json is null) return false;
+                if (!Node.IsRequired && Node.Json is null)
+                {
+                    return false;
+                }
                 var presenter = McdocPresenterRegistry.Default;
                 // 必选却还没有值：这一行没有编辑器、也没有 ⊕，展开是它**唯一**的入口 ——
                 // 按声明摊开子字段行（缺值的子行各自挂"缺少必填键"）。
                 // 但"能不能摊开"仍要问表现器：union 行只跟**当前选中分支**走，
                 // 标量支 / unset 摊开什么都没有，不能挂一个点了没反应的箭头（display.title / description 现场）。
-                if (Node.Json is null) return presenter.CanHaveChildren(Node);
-                if (presenter.Children(Node).Count > 0) return true;
+                if (Node.Json is null)
+                {
+                    return presenter.CanHaveChildren(Node);
+                }
+                if (presenter.Children(Node).Count > 0)
+                {
+                    return true;
+                }
                 // 建过且确实空的节点不再猜"可能能装"，免得留一个点不开的死箭头
                 return !Node.ChildrenBuilt && presenter.CanHaveChildren(Node);
             }
@@ -201,9 +234,11 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 列宽是固定 34，收起不会让同一层的行左右错位。
         /// </summary>
         public Visibility ExpanderVisibility => HasChildren ? Visibility.Visible : Visibility.Collapsed;
+        #endregion
 
         private bool isOverflowOpen;
 
+        #region Property
         /// <summary>
         /// 行尾溢出菜单（⋮）是否展开。不常用的动作（加一项 / 设默认值 / 上移 / 下移 / 复制 / 删这一项）
         /// 都收在这里：以前它们各自是一颗常驻按钮，哪怕 Visibility 是 Collapsed 也算一个实例 + 一套绑定。
@@ -214,7 +249,10 @@ namespace CBHK.Utility.Data.Mcdoc
             get => isOverflowOpen;
             set
             {
-                if (isOverflowOpen == value) return;
+                if (isOverflowOpen == value)
+                {
+                    return;
+                }
                 isOverflowOpen = value;
                 OnPropertyChanged();
             }
@@ -268,7 +306,9 @@ namespace CBHK.Utility.Data.Mcdoc
                 : DuplicateVisibility == Visibility.Visible ? RowGeometry("MdocDuplicateGeometry")
                 : RemoveSelfVisibility == Visibility.Visible ? RowGeometry("TreeNodeMinusGeometry")
                 : null;
+        #endregion
 
+        #region 方法
         private static Geometry RowGeometry(string key) => Application.Current?.TryFindResource(key) as Geometry;
 
         /// <summary>菜单项：先收起菜单再执行原命令，菜单不会停在行上挡着看结果。</summary>
@@ -276,9 +316,14 @@ namespace CBHK.Utility.Data.Mcdoc
             => new McdocCommand(() =>
             {
                 IsOverflowOpen = false;
-                if (command?.CanExecute(null) == true) command.Execute(null);
+                if (command?.CanExecute(null) == true)
+                {
+                    command.Execute(null);
+                }
             });
+        #endregion
 
+        #region Property
         public System.Windows.Input.ICommand OverflowSetDefaultCommand => Overflow(SetDefaultCommand);
         public System.Windows.Input.ICommand OverflowMoveUpCommand => Overflow(MoveUpCommand);
         public System.Windows.Input.ICommand OverflowMoveDownCommand => Overflow(MoveDownCommand);
@@ -316,7 +361,10 @@ namespace CBHK.Utility.Data.Mcdoc
             get => Node.IsExpanded;
             set
             {
-                if (Node.IsExpanded == value) return;
+                if (Node.IsExpanded == value)
+                {
+                    return;
+                }
                 Node.IsExpanded = value;
                 McdocExpandState.Set(Node.JsonPath, value);
                 OnPropertyChanged();
@@ -337,16 +385,21 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>是否启用延迟实化（false 时所有行一开始就用真编辑器，便于对照测量）。</summary>
         /// <summary>默认关闭：实测摘要行更矮 → 视口物化更多容器，首屏反而更慢（668 vs 481 ms）。</summary>
         public static bool DeferEditors { get; set; } = false;
+        #endregion
 
         private bool isEditorActive = !DeferEditors;
 
+        #region Property
         /// <summary>行内编辑器是否已"实化"：未激活时只显示只读摘要，避免每行都造一套 Vector 控件。</summary>
         public bool IsEditorActive
         {
             get => isEditorActive;
             private set
             {
-                if (isEditorActive == value) return;
+                if (isEditorActive == value)
+                {
+                    return;
+                }
                 isEditorActive = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(EditorContent));
@@ -356,17 +409,25 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>ContentControl 的内容：未激活传行本身（选择只读摘要模板），激活后传节点（真编辑器）。</summary>
         public object EditorContent
             => !IsEditorActive || Kind == McdocRowKind.Placeholder ? (object)this : Node;
+        #endregion
 
         public void ActivateEditor() => IsEditorActive = true;
 
+        #region Property
         /// <summary>只读摘要的文本（未激活时显示）。</summary>
         public string PreviewText
         {
             get
             {
                 var value = Node.Value;
-                if (value is not null) return Convert.ToString(value);
-                if (Node.Json is null) return "";
+                if (value is not null)
+                {
+                    return Convert.ToString(value);
+                }
+                if (Node.Json is null)
+                {
+                    return "";
+                }
                 return Node.Json.Kind switch
                 {
                     McdocJsonKind.String => Node.Json.StringValue,
@@ -451,12 +512,18 @@ namespace CBHK.Utility.Data.Mcdoc
                 return;
             }
             var parent = Node.Parent;
-            if (parent is null) return;
+            if (parent is null)
+            {
+                return;
+            }
             parent.Children.Remove(Node);
             parent.Items.Remove(Node);
             parent.SelectedUnionChildren.Remove(Node);
             // 只重拼"父行自己的子树"（RefreshAround 会去刷父行的父级，这里刷不到）
-            if (projector?.Find(parent) is { } parentRow) projector.SpliceSubtree(parentRow);
+            if (projector?.Find(parent) is { } parentRow)
+            {
+                projector.SpliceSubtree(parentRow);
+            }
         });
 
         /// <summary>
@@ -475,11 +542,15 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public Visibility RequiredBadgeVisibility
             => Node is { IsRequired: true } && IsValueEmpty() ? Visibility.Visible : Visibility.Collapsed;
+        #endregion
 
         private bool IsValueEmpty()
         {
             var json = Node.Json;
-            if (json is null) return true;
+            if (json is null)
+            {
+                return true;
+            }
             return json.Kind switch
             {
                 McdocJsonKind.Array => (json.Items?.Count ?? 0) == 0,
@@ -487,6 +558,7 @@ namespace CBHK.Utility.Data.Mcdoc
             };
         }
 
+        #region Property
         /// <summary>ToolTip 摘要：不截断（弹层里也要看全部）。</summary>
         public string DiagnosticSummary => Diagnostics.Count > 0 ? string.Join("\n", Diagnostics) : "";
 
@@ -502,12 +574,16 @@ namespace CBHK.Utility.Data.Mcdoc
             McdocExpandState.SetAll(false);
             SetExpandedDeep(false);
         });
+        #endregion
 
         private void SetExpandedDeep(bool expanded)
         {
             void Walk(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 node.IsExpanded = expanded;
                 node.EnsureChildren();
                 // 摊开子级会改集合（RefreshChildren 的 Clear、结构通知的重建）：先快照再走
@@ -538,14 +614,26 @@ namespace CBHK.Utility.Data.Mcdoc
             get
             {
                 var text = Convert.ToString(Node.Value)?.Trim();
-                if (string.IsNullOrEmpty(text)) return Brushes.Transparent;
-                if (text.StartsWith("#", StringComparison.Ordinal)) return ParseHex(text);
-                if (NamedColors.TryGetValue(text, out var named)) return new SolidColorBrush(named);
+                if (string.IsNullOrEmpty(text))
+                {
+                    return Brushes.Transparent;
+                }
+                if (text.StartsWith("#", StringComparison.Ordinal))
+                {
+                    return ParseHex(text);
+                }
+                if (NamedColors.TryGetValue(text, out var named))
+                {
+                    return new SolidColorBrush(named);
+                }
                 if (Head.ColorKind == "dec_rgb" && int.TryParse(text, out var packed))
                 {
                     return new SolidColorBrush(Color.FromRgb((byte)((packed >> 16) & 0xFF), (byte)((packed >> 8) & 0xFF), (byte)(packed & 0xFF)));
                 }
-                if (Head.ColorKind is "composite_rgb" or "composite_argb") return new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80));
+                if (Head.ColorKind is "composite_rgb" or "composite_argb")
+                {
+                    return new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80));
+                }
                 return Brushes.Transparent;
             }
         }
@@ -562,12 +650,16 @@ namespace CBHK.Utility.Data.Mcdoc
             }
         }
 
+        #region Property
         public Brush ColorBrush
         {
             get
             {
                 var text = Convert.ToString(Node.Value)?.Trim();
-                if (string.IsNullOrEmpty(text) || !text.StartsWith("#")) return Brushes.Transparent;
+                if (string.IsNullOrEmpty(text) || !text.StartsWith("#"))
+                {
+                    return Brushes.Transparent;
+                }
                 try
                 {
                     return (Brush)new BrushConverter().ConvertFromString(text);
@@ -589,6 +681,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>More 行：还有多少项没展示。</summary>
         public int MoreRemaining => Math.Max(0, McdocPresenterRegistry.Default.Children(Node).Count - Node.ItemsShown);
         public string MoreLabel => "还有 " + MoreRemaining + " 项";
+        #endregion
         // 同样是"读一次就造一个"的死角：WPF 的可用性重问会把 getter 叫很多次
         private System.Windows.Input.ICommand showMoreCommand;
         public System.Windows.Input.ICommand ShowMoreCommand => showMoreCommand ??= new McdocCommand(() =>
@@ -606,6 +699,7 @@ namespace CBHK.Utility.Data.Mcdoc
         private McdocRow OwnerRow()
             => projector?.Rows.FirstOrDefault(row => ReferenceEquals(row.Node, Node) && row.Kind != McdocRowKind.More) ?? this;
 
+        #region Property
         public IReadOnlyList<McdocTreeNode> Items => Node.Items;
 
         public System.Windows.Input.ICommand AddBottomCommand => Node.AddItemCommand;
@@ -614,13 +708,19 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             get
             {
-                if (setDefaultCommand is not null) return setDefaultCommand;
+                if (setDefaultCommand is not null)
+                {
+                    return setDefaultCommand;
+                }
                 return setDefaultCommand = new McdocCommand(() =>
                 {
                     var command = Node.SetDefaultCommand;
                     // 结构通知可能被管线延后/局部刷新覆盖不到：命令执行后至少把这一行的 Head 重算，
                     // 保证 Properties 从“添加”立刻变成“删除”（否则按钮可见但命令已不可用）。
-                    if (command?.CanExecute(null) == true) command.Execute(null);
+                    if (command?.CanExecute(null) == true)
+                    {
+                        command.Execute(null);
+                    }
                     RefreshHead();
                     // SetDefault 是结构手势：WPF 行容器在局部 Splice 后可能仍复用旧 Head
                     // （现场：子结构已出现，Properties 的 ⊕ 还停在"添加且不可用"，改一次子值才恢复）。
@@ -635,7 +735,9 @@ namespace CBHK.Utility.Data.Mcdoc
                 }, () => Node.SetDefaultCommand?.CanExecute(null) == true);
             }
         }
+        #endregion
         private System.Windows.Input.ICommand setDefaultCommand;
+        #region Property
         public System.Windows.Input.ICommand RemoveSelfCommand => Node.RemoveSelfCommand;
         public System.Windows.Input.ICommand MoveUpCommand => Node.MoveUpCommand;
         public System.Windows.Input.ICommand MoveDownCommand => Node.MoveDownCommand;
@@ -690,14 +792,19 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>misode ErrorIndicator：点开看诊断明细。</summary>
         public System.Windows.Input.ICommand ToggleDiagnosticsCommand
             => new McdocCommand(() => IsDiagnosticsOpen = !IsDiagnosticsOpen);
+        #endregion
 
         private bool isDiagnosticsOpen;
+        #region Property
         public bool IsDiagnosticsOpen
         {
             get => isDiagnosticsOpen;
             set
             {
-                if (isDiagnosticsOpen == value) return;
+                if (isDiagnosticsOpen == value)
+                {
+                    return;
+                }
                 isDiagnosticsOpen = value;
                 OnPropertyChanged();
             }
@@ -706,14 +813,19 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>misode Key 的 doc 面板：点标签打开。</summary>
         public System.Windows.Input.ICommand ToggleDocCommand
             => new McdocCommand(() => IsDocOpen = !IsDocOpen, () => HasDocumentation);
+        #endregion
 
         private bool isDocOpen;
+        #region Property
         public bool IsDocOpen
         {
             get => isDocOpen;
             set
             {
-                if (isDocOpen == value) return;
+                if (isDocOpen == value)
+                {
+                    return;
+                }
                 isDocOpen = value;
                 OnPropertyChanged();
             }
@@ -733,30 +845,56 @@ namespace CBHK.Utility.Data.Mcdoc
             get
             {
                 var raw = Head.Diagnostics;
-                if (raw is null || raw.Count == 0) return Array.Empty<string>();
-                if (IsMissingKeyShell()) return Array.Empty<string>();
+                if (raw is null || raw.Count == 0)
+                {
+                    return [];
+                }
+                if (IsMissingKeyShell())
+                {
+                    return [];
+                }
                 var errors = new List<string>();
                 var warnings = new List<string>();
                 foreach (var text in raw)
                 {
-                    if (string.IsNullOrEmpty(text)) continue;
+                    if (string.IsNullOrEmpty(text))
+                    {
+                        continue;
+                    }
                     var line = StripRuleSuffix(text);
-                    if (IsErrorLine(text)) errors.Add(line);
-                    else warnings.Add(line);
+                    if (IsErrorLine(text))
+                    {
+                        errors.Add(line);
+                    }
+                    else
+                    {
+                        warnings.Add(line);
+                    }
                 }
                 return errors.Count > 0 ? errors : warnings;
             }
         }
+        #endregion
 
+        #region 方法
         /// <summary>必填缺键的空壳行：唯一的诊断就是"缺少必填键"，且这一行本身没有值（misode 不挂 ! 标记）。</summary>
         private bool IsMissingKeyShell()
         {
-            if (Node.Json is not null) return false;
+            if (Node.Json is not null)
+            {
+                return false;
+            }
             var raw = Head.Diagnostics;
-            if (raw is null || raw.Count == 0) return false;
+            if (raw is null || raw.Count == 0)
+            {
+                return false;
+            }
             foreach (var text in raw)
             {
-                if (text is null || !text.StartsWith("缺少必填键", StringComparison.Ordinal)) return false;
+                if (text is null || !text.StartsWith("缺少必填键", StringComparison.Ordinal))
+                {
+                    return false;
+                }
             }
             return true;
         }
@@ -771,14 +909,25 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>去掉 misode 会 strip 的 "(rule: xxx)" 后缀。</summary>
         private static string StripRuleSuffix(string text)
         {
-            if (string.IsNullOrEmpty(text)) return text ?? "";
+            if (string.IsNullOrEmpty(text))
+            {
+                return text ?? "";
+            }
             var start = text.LastIndexOf("(rule:", StringComparison.OrdinalIgnoreCase);
-            if (start < 0) return text;
+            if (start < 0)
+            {
+                return text;
+            }
             var close = text.IndexOf(')', start);
-            if (close < 0) return text;
+            if (close < 0)
+            {
+                return text;
+            }
             return (text.Substring(0, start) + text.Substring(close + 1)).Trim();
         }
+        #endregion
 
+        #region Property
         /// <summary>
         /// misode ItemIdPreview：有真实纹理就画图（McdocItemTextures 从 Resource/Textures/item 取），
         /// 没有就用"确定性瓷砖"（id 的稳定 hash → 色相 + 首字母），ToolTip 仍是完整 id。
@@ -813,7 +962,10 @@ namespace CBHK.Utility.Data.Mcdoc
             set
             {
                 var text = value ?? "";
-                if (string.Equals(Convert.ToString(Node.Value) ?? "", text, StringComparison.Ordinal)) return;
+                if (string.Equals(Convert.ToString(Node.Value) ?? "", text, StringComparison.Ordinal))
+                {
+                    return;
+                }
                 if (text.Length == 0)
                 {
                     // 空串 = unset：可选字段直接把键删掉（misode 的 unset 语义），必选字段就写空串
@@ -848,10 +1000,19 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             get
             {
-                if (ItemActionsVisibility != Visibility.Visible) return Visibility.Collapsed;
+                if (ItemActionsVisibility != Visibility.Visible)
+                {
+                    return Visibility.Collapsed;
+                }
                 // 定长容器里删一项就是改长度：直接收起来，不必走下面那条"命令说不能"的日志
-                if (McdocCollectionEditor.Default.IsFixedContainer(Node.Parent)) return Visibility.Collapsed;
-                if (Node.RemoveSelfCommand?.CanExecute(null) == true) return Visibility.Visible;
+                if (McdocCollectionEditor.Default.IsFixedContainer(Node.Parent))
+                {
+                    return Visibility.Collapsed;
+                }
+                if (Node.RemoveSelfCommand?.CanExecute(null) == true)
+                {
+                    return Visibility.Visible;
+                }
                 // 是列表子行、文档里也有值，却拿不到删除命令：这排按钮上一轮就是这么永久塌掉的。
                 // 让它自己进日志（只在 trace 打开时写），用户点一次即可由 --check-trace 判定。
                 if (Node.Json is not null)
@@ -877,25 +1038,36 @@ namespace CBHK.Utility.Data.Mcdoc
                 var current = Node.SelectedUnionTypeName;
                 foreach (var option in UnionOptions)
                 {
-                    if (McdocUnionSwitch.IsSameOption(option, current)) return option;
+                    if (McdocUnionSwitch.IsSameOption(option, current))
+                    {
+                        return option;
+                    }
                 }
                 return current;
             }
             set
             {
                 // 分支切换的节点级语义收在 McdocUnionSwitch（unset / 同支 / 展开 / getChange 改写文档）
-                if (!McdocUnionSwitch.SwitchTo(Node, value)) return;
+                if (!McdocUnionSwitch.SwitchTo(Node, value))
+                {
+                    return;
+                }
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsExpanded));
                 // 先让 Head 跟上新分支，再整行重建：ContentControl 只有换内容才会重新选编辑器模板
                 RefreshHead();
-                if (projector is not null) projector.ReplaceRow(this);
+                if (projector is not null)
+                {
+                    projector.ReplaceRow(this);
+                }
                 NotifyLayout();
             }
         }
+        #endregion
 
         private bool renamingKey;
 
+        #region Property
         /// <summary>
         /// 键编辑框只给"新键占位"行；条目行的键已经是文档里的真实键，
         /// 常驻文本框既没用又会把键名盖成空白。要改名就点行上的「重命名」显式进入编辑。
@@ -905,7 +1077,10 @@ namespace CBHK.Utility.Data.Mcdoc
             get => renamingKey;
             set
             {
-                if (renamingKey == value) return;
+                if (renamingKey == value)
+                {
+                    return;
+                }
                 renamingKey = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(KeyTextVisibility));
@@ -961,26 +1136,40 @@ namespace CBHK.Utility.Data.Mcdoc
             get => Node.SelectedKey;
             set
             {
-                if (ReferenceEquals(Node.SelectedKey, value)) return;
+                if (ReferenceEquals(Node.SelectedKey, value))
+                {
+                    return;
+                }
                 var previous = Node.SelectedKey;
                 Node.SelectedKey = value;
                 OnPropertyChanged();
-                if (CommitKeySelection(value)) return;
+                if (CommitKeySelection(value))
+                {
+                    return;
+                }
                 // 提交没成（键已被占用）：行不许停在新键上 —— 文档才是唯一事实，下位下拉显示的和文档里存的
                 // 必须是同一个键（现场：行上写 monster、文档里还是 ambient，一条提示都没有）。
                 Node.SelectedKey = previous;
                 OnPropertyChanged();
             }
         }
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 条目行在下拉里换了成员 ⇒ 就地改名。下拉是常显的，没有"点铅笔再选"那一步，选中即提交。
         /// 与文档里的键相同（含首次绑定、重建后回填）不算手势，直接放过。
         /// </summary>
         private bool CommitKeySelection(EnumMember value)
         {
-            if (!Node.UseKeySelect || !Node.IsMapEntry) return true;
-            if (value is null || string.Equals(value.Name, Node.FieldName, StringComparison.Ordinal)) return true;
+            if (!Node.UseKeySelect || !Node.IsMapEntry)
+            {
+                return true;
+            }
+            if (value is null || string.Equals(value.Name, Node.FieldName, StringComparison.Ordinal))
+            {
+                return true;
+            }
             var previousKey = Node.EditingKey;
             Node.EditingKey = value.Name;
             if (!McdocCollectionEditor.Default.CanCommitEntry(Node.Parent, Node))
@@ -1017,7 +1206,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var now = EditorShape();
             var before = editorShape;
             editorShape = now;
-            if (before is null || string.Equals(before, now, StringComparison.Ordinal)) return;
+            if (before is null || string.Equals(before, now, StringComparison.Ordinal))
+            {
+                return;
+            }
             projector?.ReplaceRow(this);
         }
 
@@ -1075,7 +1267,10 @@ namespace CBHK.Utility.Data.Mcdoc
             if (args.PropertyName == nameof(McdocTreeNode.SelectedEnumOption) && Node.AllowCustomValue)
             {
                 // （未设置）哨兵永不落盘：它代表"这个键不存在"，写 -1 进文档是错的（节点自己已经走删键出口）
-                if (McdocUnionSwitch.IsUnsetOption(Node.SelectedEnumOption)) return;
+                if (McdocUnionSwitch.IsUnsetOption(Node.SelectedEnumOption))
+                {
+                    return;
+                }
                 // 从候选里选了一项：把值同步到 Node.Value（同一个写回出口），输入框才不会"弹回"
                 var text = Convert.ToString(Node.SelectedEnumOption?.Value?.LiteralValue)
                     ?? Convert.ToString(Node.SelectedEnumOption?.Name) ?? "";
@@ -1106,11 +1301,15 @@ namespace CBHK.Utility.Data.Mcdoc
                 NotifyLayout();
                 return;
             }
-            if (args.PropertyName != nameof(McdocTreeNode.IsExpanded)) return;
+            if (args.PropertyName != nameof(McdocTreeNode.IsExpanded))
+            {
+                return;
+            }
             OnPropertyChanged(nameof(IsExpanded));
             OnPropertyChanged(nameof(HasChildren));
             OnPropertyChanged(nameof(ExpanderVisibility));
         }
+        #endregion
 
         public event PropertyChangedEventHandler PropertyChanged;
         private void OnPropertyChanged([CallerMemberName] string propertyName = null)

@@ -161,7 +161,7 @@ namespace CBHK.Probe
                 + " 方向=" + FormatVector(camera.LookDirection) + " 期望=" + FormatVector(expectedLook)
                 + " 视线长=" + camera.LookDirection.Length.ToString("F4") + "/" + dragLookLength.ToString("F4"));
 
-            endDrag?.Invoke(viewport, Array.Empty<object>());
+            endDrag?.Invoke(viewport, []);
             checks.That(!CameraDragActive(viewport), "拖拽收尾把 cameraDrag 清空（后续右键按下能重新开始）");
 
             // 注视模式的拖拽行为不变：绕身体中心转，距离不变、始终看向中心
@@ -186,7 +186,7 @@ namespace CBHK.Probe
             checks.That(watchOk,
                 "注视模式右击拖拽仍是绕身体中心转（固定锚点、距离不变、始终看向中心）",
                 "offset=" + FormatVector(watchOffset) + " 期望=" + FormatVector(expectedOffset));
-            endDrag?.Invoke(viewport, Array.Empty<object>());
+            endDrag?.Invoke(viewport, []);
 
             // ---- ③ 鼠标按下把键盘焦点收进视口 ----
             viewport.ViewMode = ModelCameraMode.Free;
@@ -207,7 +207,7 @@ namespace CBHK.Probe
                 "视口里按下右键拖拽视角时把键盘焦点收进 Helix 的相机控制器（否则 W/A/S/D/Q/E 到不了它）",
                 "按下前焦点=" + (buttonFocused ? "按钮" : Keyboard.FocusedElement?.GetType().Name ?? "<null>")
                 + " handled=" + rightDown.Handled + " 按下后焦点=" + (Keyboard.FocusedElement?.GetType().Name ?? "<null>"));
-            endDrag?.Invoke(viewport, Array.Empty<object>());
+            endDrag?.Invoke(viewport, []);
 
             elsewhere.Focus();
             PumpGate();
@@ -314,7 +314,7 @@ namespace CBHK.Probe
             int completedBeforeNextDrag = dragCompletedCount;
             RotationRingAxis? nextAxis = TryBeginRingDrag(viewport, helix, ArmorStandPart.Head);
             bool nextDragStarted = nextAxis is not null && ringDragField?.GetValue(viewport) is not null;
-            endRingDrag?.Invoke(viewport, Array.Empty<object>());
+            endRingDrag?.Invoke(viewport, []);
             checks.That(nextDragStarted && dragCompletedCount == completedBeforeNextDrag + 1
                 && ringDragField?.GetValue(viewport) is null && !helix.IsMouseCaptured,
                 "换场景后新场景上仍能正常开始并结束一次环拖拽（DragCompleted 再抛一次、状态清空）",
@@ -373,7 +373,7 @@ namespace CBHK.Probe
             RotationRingAxis? turnDragAxis = TryBeginRingDrag(viewport, helix, ArmorStandPart.Head);
             bool turnStoppedByRingDrag = cameraTurnField?.GetValue(viewport) is null;
             bool turnDragStarted = turnDragAxis is not null;
-            endRingDrag?.Invoke(viewport, Array.Empty<object>());
+            endRingDrag?.Invoke(viewport, []);
             checks.That(turn is not null && turnStarted && turnDragStarted && turnStoppedByRingDrag,
                 "开始拖环前先中断视角立方体的相机插值（BeginRingDrag 调 StopCameraTurn）",
                 "插值已开始=" + turnStarted + " 拖环已开始=" + turnDragStarted + " 拖环后插值已停=" + turnStoppedByRingDrag);
@@ -470,9 +470,15 @@ namespace CBHK.Probe
             const BindingFlags PrivateInstance = BindingFlags.NonPublic | BindingFlags.Instance;
             MethodInfo begin = typeof(ModelViewport).GetMethod("BeginRingDrag", PrivateInstance);
             FieldInfo ringDragField = typeof(ModelViewport).GetField("ringDrag", PrivateInstance);
-            if (begin is null || ringDragField is null) return null;
+            if (begin is null || ringDragField is null)
+            {
+                return null;
+            }
             // 离屏探针没有真实按下的左键：先让视口持有捕获，免得 BeginRingDrag 里 CaptureMouse 的同步 MouseMove 把刚开的拖拽当成松手结束。
-            if (!helix.IsMouseCaptured) helix.CaptureMouse();
+            if (!helix.IsMouseCaptured)
+            {
+                helix.CaptureMouse();
+            }
             PumpGate();
 
             Point[] probes =
@@ -486,7 +492,10 @@ namespace CBHK.Probe
                 foreach (RotationRingAxis axis in new[] { RotationRingAxis.Y, RotationRingAxis.Z, RotationRingAxis.X })
                 {
                     begin.Invoke(viewport, [part, axis, probe]);
-                    if (ringDragField.GetValue(viewport) is not null) return axis;
+                    if (ringDragField.GetValue(viewport) is not null)
+                    {
+                        return axis;
+                    }
                 }
             }
             return null;
@@ -494,7 +503,10 @@ namespace CBHK.Probe
 
         private static int SceneLayoutSubscriberCount(ModelScene scene)
         {
-            if (scene is null) return 0;
+            if (scene is null)
+            {
+                return 0;
+            }
             FieldInfo field = typeof(ModelScene).GetField("LayoutChanged", BindingFlags.NonPublic | BindingFlags.Instance);
             return (field?.GetValue(scene) as Delegate)?.GetInvocationList().Length ?? 0;
         }
@@ -502,11 +514,17 @@ namespace CBHK.Probe
         private static double RingRootExtent(ModelViewport viewport)
         {
             FieldInfo field = typeof(ModelViewport).GetField("ringRoot", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (field?.GetValue(viewport) is not ModelVisual3D root) return 0;
+            if (field?.GetValue(viewport) is not ModelVisual3D root)
+            {
+                return 0;
+            }
             double extent = 0;
             foreach (Visual3D child in root.Children)
             {
-                if (child is not ModelVisual3D visual || visual.Content is not GeometryModel3D model) continue;
+                if (child is not ModelVisual3D visual || visual.Content is not GeometryModel3D model)
+                {
+                    continue;
+                }
                 Rect3D bounds = model.Geometry.Bounds;
                 extent = Math.Max(extent, Math.Max(bounds.SizeX, Math.Max(bounds.SizeY, bounds.SizeZ)));
             }

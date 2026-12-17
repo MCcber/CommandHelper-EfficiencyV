@@ -71,7 +71,10 @@ namespace CBHK.CustomControl.Input
         public void UpdateBorderColorByBackgroundColor()
         {
             // 透明主题（行内"不带底色"的用法）：配色交给 XAML，别再刷掉 Background/BorderBrush
-            if (ThemeBackground is SolidColorBrush { Color.A: 0 }) return;
+            if (ThemeBackground is SolidColorBrush { Color.A: 0 })
+            {
+                return;
+            }
             if (ThemeBackground is SolidColorBrush themeBrush)
             {
                 Background = new SolidColorBrush(themeBrush.Color);

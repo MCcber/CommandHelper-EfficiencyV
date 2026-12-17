@@ -12,14 +12,17 @@ namespace CBHK.Utility.Data
 {
     public sealed class MdocRegistryOptions : IMcdocRegistryOptions
     {
+        #region Field
         private readonly Resource resource;
         private readonly Dictionary<string, List<string>> cache = [];
+        #endregion
 
         public MdocRegistryOptions(Resource resource)
         {
             this.resource = resource;
         }
 
+        #region 方法
         public IReadOnlyList<string> GetOptions(McdocIdSpec spec, string version)
         {
             if (resource is null || spec is null || string.IsNullOrEmpty(spec.Registry))
@@ -40,9 +43,15 @@ namespace CBHK.Utility.Data
         /// </summary>
         public bool Contains(McdocIdSpec spec, string value, string version)
         {
-            if (spec is null || string.IsNullOrEmpty(value)) return true;
+            if (spec is null || string.IsNullOrEmpty(value))
+            {
+                return true;
+            }
             var options = GetOptions(spec, version);
-            if (options is null || options.Count == 0) return true;
+            if (options is null || options.Count == 0)
+            {
+                return true;
+            }
             var key = version + "|" + spec.Registry + "|" + spec.Prefix + "|"
                 + string.Join(",", spec.Include ?? []) + "|" + (spec.Tags ?? "") + "|" + (spec.Path ?? "") + "|"
                 + string.Join(",", spec.Exclude ?? []);
@@ -55,6 +64,7 @@ namespace CBHK.Utility.Data
             }
             return set.Contains(McdocIdSpec.Lengthen(value));
         }
+        #endregion
 
         private readonly Dictionary<string, HashSet<string>> sets = [];
 

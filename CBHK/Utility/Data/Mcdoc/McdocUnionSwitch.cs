@@ -12,8 +12,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>unset 哨兵项（ComboBox 往返后 LiteralValue 可能变字符串，两种形态都认）。</summary>
         public static bool IsUnsetOption(EnumMember option)
         {
-            if (option is null) return false;
-            if (option.Name == McdocNodePresenter.UnsetLabel) return true;
+            if (option is null)
+            {
+                return false;
+            }
+            if (option.Name == McdocNodePresenter.UnsetLabel)
+            {
+                return true;
+            }
             return option.Value?.LiteralValue switch
             {
                 int number => number < 0,
@@ -26,7 +32,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>按成员下标切换（探针/命令用；与下拉等价）。</summary>
         public static bool Switch(McdocTreeNode node, int memberIndex, McdocRuntime runtime = null)
         {
-            if (node?.Type is not { Kind: McdocTypeKind.Union }) return false;
+            if (node?.Type is not { Kind: McdocTypeKind.Union })
+            {
+                return false;
+            }
             var option = node.UnionTypeNameList?.FirstOrDefault(item =>
             {
                 var raw = item.Value?.LiteralValue;
@@ -54,20 +63,35 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static bool IsSameOption(EnumMember left, EnumMember right)
         {
-            if (ReferenceEquals(left, right)) return true;
-            if (left is null || right is null) return false;
-            if (!string.Equals(left.Name, right.Name, StringComparison.Ordinal)) return false;
+            if (ReferenceEquals(left, right))
+            {
+                return true;
+            }
+            if (left is null || right is null)
+            {
+                return false;
+            }
+            if (!string.Equals(left.Name, right.Name, StringComparison.Ordinal))
+            {
+                return false;
+            }
             return string.Equals(Convert.ToString(left.Value?.LiteralValue),
                 Convert.ToString(right.Value?.LiteralValue), StringComparison.Ordinal);
         }
 
         public static bool SwitchTo(McdocTreeNode node, EnumMember option, McdocRuntime runtime = null)
         {
-            if (node is null) return false;
+            if (node is null)
+            {
+                return false;
+            }
             // null 不是"选（未设置）"：那是绑定层把 ComboBox 的选择清空了（ItemsSource 换代、选中项
             // 不在新集合里都会这么写回）。以前这里会当成一次切换：报 true、把 SelectedUnionTypeName
             // 置成 null，而文档里的键还在 —— 行上选中变空白、值却留着，而且每写回一次就发一轮通知。
-            if (option is null) return false;
+            if (option is null)
+            {
+                return false;
+            }
             if (IsUnsetOption(option))
             {
                 // 幂等：已经处在"干净的未设置"（键没了、分支子级与分支壳都清空了）就报"没变化"。
@@ -90,14 +114,23 @@ namespace CBHK.Utility.Data.Mcdoc
                 // map 条目：只把右侧 JSON 的键去掉，**行留在树上**（用户还要能再选分支，或直接删掉这一行）。
                 // 普通可选字段：整条路径断掉，行也一起消失（下面那条）。
                 var entryUnset = node.IsMapEntry;
-                if (entryUnset) McdocCollectionEditor.Default.UnsetEntryValue(node);
-                else node.RemoveFieldCommand?.Execute(null);
+                if (entryUnset)
+                {
+                    McdocCollectionEditor.Default.UnsetEntryValue(node);
+                }
+                else
+                {
+                    node.RemoveFieldCommand?.Execute(null);
+                }
                 node.SetUnionTypeSilently(McdocNodePresenter.UnsetOption);
                 node.ClearUnionBranch();
                 node.UnionSelectionExplicit = false;
                 node.IsExpanded = false;
                 // 条目的（未设置）只走值通道，而且必须在镜像清完之后发：早发一拍，宿主就会把旧值写回去
-                if (entryUnset) node.RaiseValueChanged();
+                if (entryUnset)
+                {
+                    node.RaiseValueChanged();
+                }
                 // 真的变了：行要重投影（RefreshHead + ReplaceRow），不然界面上还是上一支的编辑器
                 return true;
             }
@@ -106,7 +139,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 + " to=" + (option?.Name ?? "<null>")
                 + " same=" + IsSameOption(node.SelectedUnionTypeName, option)
                 + " explicit=" + node.UnionSelectionExplicit);
-            if (IsSameOption(node.SelectedUnionTypeName, option)) return false;
+            if (IsSameOption(node.SelectedUnionTypeName, option))
+            {
+                return false;
+            }
             // 切走的成员：getChange 的"旧类型"（是它才有搬运语义，union 声明没有）
             var previousMember = node.SelectedUnionMember;
             // 切到"文档里还没有值"的**容器**分支：先把这一支的空壳写进文档，再换选中。
@@ -154,7 +190,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 }
                 return true;
             }
-            if (reverted) return Notify();
+            if (reverted)
+            {
+                return Notify();
+            }
 
             node.SuppressValueNotifications = true;
             try
@@ -219,7 +258,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     var removed = 0;
                     for (var index = entries.Count - 1; index >= 0; index--)
                     {
-                        if (entries[index] is { Kind: not McdocJsonKind.Null }) continue;
+                        if (entries[index] is { Kind: not McdocJsonKind.Null })
+                        {
+                            continue;
+                        }
                         if (fallback is not null)
                         {
                             entries[index] = fallback;
@@ -269,14 +311,29 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>切到缺值的容器分支前，先把这一支的空壳写进文档（详见调用点注释）。</summary>
         private static void SeedContainerBranchValue(McdocTreeNode node, EnumMember option, McdocRuntime runtime)
         {
-            if (node is null || node.Json is not null) return;
-            if (node.Parent?.Json is not { Kind: McdocJsonKind.Object }) return;
+            if (node is null || node.Json is not null)
+            {
+                return;
+            }
+            if (node.Parent?.Json is not { Kind: McdocJsonKind.Object })
+            {
+                return;
+            }
             var member = EvaluatedMemberAt(node, option);
-            if (member is null) return;
+            if (member is null)
+            {
+                return;
+            }
             if (member.Kind is not (McdocTypeKind.Struct or McdocTypeKind.List or McdocTypeKind.Tuple
-                or McdocTypeKind.ByteArray or McdocTypeKind.IntArray or McdocTypeKind.LongArray)) return;
+                or McdocTypeKind.ByteArray or McdocTypeKind.IntArray or McdocTypeKind.LongArray))
+            {
+                return;
+            }
             var seeded = McdocDefaults.Resolve(member, runtime ?? node.Runtime);
-            if (seeded is null) return;
+            if (seeded is null)
+            {
+                return;
+            }
             node.Json = seeded;
             McdocCollectionEditor.Default.WriteIntoParent(node, seeded);
             McdocWriteTrace.Trace("union-branch-seed", "path=" + (node.JsonPath ?? "?")
@@ -289,20 +346,35 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static void EnsureValueFitsSelectedMember(McdocTreeNode node, McdocRuntime runtime)
         {
-            if (node?.SelectedUnionMember is not { } member) return;
+            if (node?.SelectedUnionMember is not { } member)
+            {
+                return;
+            }
             // null 也按"落不进"处理：`ValueFitsMember(null) == true` 是给"可选字段没值"用的，
             // 但切支的结果是 null 就等于这一支没落地 —— 现场：profile.properties 切到 Object 支
             // （只有动态键的 ProfilePropertyMap）会拿到 null，行上直接回到（未设置）。
             if (node.Json is not null && ValueFitsMember(
-                    McdocDefaults.ResolveType(member, runtime ?? node.Runtime, node.ValueNode) ?? member, node.Json, null)) return;
+                    McdocDefaults.ResolveType(member, runtime ?? node.Runtime, node.ValueNode) ?? member, node.Json, null))
+            {
+                return;
+            }
             runtime ??= node.Runtime;
-            if (runtime is null) return;
+            if (runtime is null)
+            {
+                return;
+            }
             // 判据用**求值后**的成员：成员声明常常是个 Reference（ProfilePropertyMap / KeybindText），
             // 拿声明去 Matches 永远 false，会把自己挡在门外。
             var resolved = McdocDefaults.ResolveType(member, runtime, node.ValueNode) ?? member;
             var fitted = McdocDefaults.Resolve(member, runtime);
-            if (fitted is null || !ValueFitsMember(resolved, fitted, null)) return;
-            if (!node.SuppressValueNotifications) node.SuppressValueNotifications = true;
+            if (fitted is null || !ValueFitsMember(resolved, fitted, null))
+            {
+                return;
+            }
+            if (!node.SuppressValueNotifications)
+            {
+                node.SuppressValueNotifications = true;
+            }
             node.Json = fitted;
             McdocCollectionEditor.Default.WriteIntoParent(node, fitted);
             McdocWriteTrace.Trace("union-branch-fit", "path=" + (node.JsonPath ?? "?")
@@ -316,31 +388,55 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         internal static bool ValueFitsMember(McdocType member, McdocJsonValue value, McdocSimplifyContext context)
         {
-            if (member is null || value is null) return false;
-            if (!McdocTypeMatcher.Matches(member, value, context)) return false;
+            if (member is null || value is null)
+            {
+                return false;
+            }
+            if (!McdocTypeMatcher.Matches(member, value, context))
+            {
+                return false;
+            }
             if (member.Kind is not (McdocTypeKind.List or McdocTypeKind.ByteArray
-                or McdocTypeKind.IntArray or McdocTypeKind.LongArray or McdocTypeKind.Tuple)) return true;
-            if (value.Kind != McdocJsonKind.Array) return true;
+                or McdocTypeKind.IntArray or McdocTypeKind.LongArray or McdocTypeKind.Tuple))
+            {
+                return true;
+            }
+            if (value.Kind != McdocJsonKind.Array)
+            {
+                return true;
+            }
             var items = value.Items ?? [];
             if (member.Kind == McdocTypeKind.Tuple)
             {
                 // 定长表：多出来的项按"落不进"处理（tuple 的默认值就是声明长度，转换会截到声明项数）
                 var declared = member.Items ?? [];
-                if (items.Count > declared.Count) return false;
+                if (items.Count > declared.Count)
+                {
+                    return false;
+                }
                 for (var i = 0; i < items.Count; i++)
                 {
-                    if (!McdocTypeMatcher.Matches(declared[i], items[i], context)) return false;
+                    if (!McdocTypeMatcher.Matches(declared[i], items[i], context))
+                    {
+                        return false;
+                    }
                 }
                 return true;
             }
             // 声明了长度区间的（#[length] / 定长 list）：条数越界就算落不进
             if (member.LengthRange is { } range
                 && ((range.Min.HasValue && items.Count < range.Min.Value)
-                    || (range.Max.HasValue && items.Count > range.Max.Value))) return false;
+                    || (range.Max.HasValue && items.Count > range.Max.Value)))
+            {
+                return false;
+            }
             var itemType = McdocHelpers.GetItemType(member);
             foreach (var item in items)
             {
-                if (!McdocTypeMatcher.Matches(itemType, item, context)) return false;
+                if (!McdocTypeMatcher.Matches(itemType, item, context))
+                {
+                    return false;
+                }
             }
             return true;
         }
@@ -358,13 +454,25 @@ namespace CBHK.Utility.Data.Mcdoc
             // 用**声明**的成员判：声明成 any/unsafe 是合法兜底；声明成别的却求值成 any，
             // 说明它缺前置键（例如 NBT 分支要靠同级 type 才能解出来）。
             var declared = DeclaredMember(node, node.SelectedUnionTypeName);
-            if (declared is null || declared.IsDirective is false && declared.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe) return false;
-            if (declared.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe) return false;
+            if (declared is null || declared.IsDirective is false && declared.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe)
+            {
+                return false;
+            }
+            if (declared.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe)
+            {
+                return false;
+            }
             // 标量分支一律接受：它写出来就是合法标量（#[nbt]/#[id] 之类只是候选来源，不该被判死）
-            if (IsScalarBranch(declared)) return false;
+            if (IsScalarBranch(declared))
+            {
+                return false;
+            }
             // 标量分支会镜像到行上（没有独立子级），这类分支不做此判定
             var branch = node.SelectedUnionChildren.FirstOrDefault();
-            if (branch is null) return false;
+            if (branch is null)
+            {
+                return false;
+            }
             return branch.Type?.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe;
         }
 
@@ -374,17 +482,29 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static bool IsUnresolvedMember(McdocTreeNode node, McdocType member)
         {
-            if (member?.Kind is not (McdocTypeKind.Any or McdocTypeKind.Unsafe)) return false;
+            if (member?.Kind is not (McdocTypeKind.Any or McdocTypeKind.Unsafe))
+            {
+                return false;
+            }
             var evaluated = node?.Type?.Members;
-            if (evaluated is null) return false;
+            if (evaluated is null)
+            {
+                return false;
+            }
             var index = -1;
             for (var i = 0; i < evaluated.Count; i++)
             {
                 if (ReferenceEquals(evaluated[i], member)) { index = i; break; }
             }
             var declared = node?.DeclaredType?.Members;
-            if (index < 0 || declared is null || index >= declared.Count) return false;
-            if (IsScalarBranch(declared[index])) return false;
+            if (index < 0 || declared is null || index >= declared.Count)
+            {
+                return false;
+            }
+            if (IsScalarBranch(declared[index]))
+            {
+                return false;
+            }
             return declared[index].Kind is not (McdocTypeKind.Any or McdocTypeKind.Unsafe);
         }
 
@@ -455,7 +575,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 foreach (var pair in fresh.Properties ?? [])
                 {
-                    if (json.Get(pair.Key) is not null) continue;
+                    if (json.Get(pair.Key) is not null)
+                    {
+                        continue;
+                    }
                     json.Add(pair.Key, pair.Value);
                     added++;
                 }
@@ -476,11 +599,17 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private static McdocJsonValue BranchDefault(McdocType member)
         {
-            if (member?.Kind != McdocTypeKind.Struct) return McdocJsonValue.Object();
+            if (member?.Kind != McdocTypeKind.Struct)
+            {
+                return McdocJsonValue.Object();
+            }
             var result = McdocJsonValue.Object();
             foreach (var field in member.Fields ?? [])
             {
-                if (field?.Name is not { Length: > 0 } name || field.Optional || field.IsSpread) continue;
+                if (field?.Name is not { Length: > 0 } name || field.Optional || field.IsSpread)
+                {
+                    continue;
+                }
                 // 泛型实例化后字段类型常被 Mapped/Concrete 包着：先沿 Item 拆壳再取默认值，
                 // 否则 `modifier: "override"` 这种字面量会取成 null（现场：写成了 {}）。
                 var declared = field.Type;
@@ -508,11 +637,20 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>成员里声明这个键的字段（没有就当"新成员不声明"）。</summary>
         private static McdocStructField FieldFor(McdocType member, string key)
         {
-            if (member?.Fields is null || string.IsNullOrEmpty(key)) return null;
+            if (member?.Fields is null || string.IsNullOrEmpty(key))
+            {
+                return null;
+            }
             foreach (var field in member.Fields)
             {
-                if (field is null) continue;
-                if (string.Equals(field.Name, key, StringComparison.Ordinal)) return field;
+                if (field is null)
+                {
+                    continue;
+                }
+                if (string.Equals(field.Name, key, StringComparison.Ordinal))
+                {
+                    return field;
+                }
             }
             return null;
         }
@@ -534,10 +672,16 @@ namespace CBHK.Utility.Data.Mcdoc
         private static HashSet<string> FieldNames(McdocType type)
         {
             var names = new HashSet<string>(StringComparer.Ordinal);
-            if (type?.Fields is null) return names;
+            if (type?.Fields is null)
+            {
+                return names;
+            }
             foreach (var field in type.Fields)
             {
-                if (!string.IsNullOrEmpty(field.Name)) names.Add(field.Name);
+                if (!string.IsNullOrEmpty(field.Name))
+                {
+                    names.Add(field.Name);
+                }
             }
             return names;
         }
@@ -560,7 +704,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 _ => -1,
             };
             var members = node?.DeclaredType?.Members;
-            if (members is null || index < 0) return null;
+            if (members is null || index < 0)
+            {
+                return null;
+            }
             // 声明里的成员会被版本门控成"新老两种写法"（Profile.properties 就是
             // `[ProfileProperty]` + `[ProfileProperty] @ 0..16` + `ProfilePropertyMap`），
             // 而求值后的 Members 只剩一种 —— 直接按下标取会错位（option=Object 取到第二个 List，
@@ -572,7 +719,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 var kept = members
                     .Where(member => member is not null && attributes.ShouldKeep(member.Attributes, node.Runtime))
                     .ToList();
-                if (kept.Count > 0 && kept.Count <= members.Count) members = kept;
+                if (kept.Count > 0 && kept.Count <= members.Count)
+                {
+                    members = kept;
+                }
             }
             return index < members.Count ? members[index] : null;
         }

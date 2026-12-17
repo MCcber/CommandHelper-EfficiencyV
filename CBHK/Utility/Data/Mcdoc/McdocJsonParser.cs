@@ -32,6 +32,7 @@ namespace CBHK.Utility.Data.Mcdoc
             public int Length = 1;
         }
 
+        #region 方法
         /// <summary>
         /// 严格校验并转换：失败时给出 <see cref="SyntaxError"/>（用 System.Text.Json 的异常位置），成功时返回转换后的值。
         /// 留出这个方法是因为"语法错误不能污染树"必须在调用处就能判断，不能像 <see cref="Parse"/> 那样静默返回空对象。
@@ -45,7 +46,10 @@ namespace CBHK.Utility.Data.Mcdoc
         public static string NormalizeInvisible(string text, out int replaced)
         {
             replaced = 0;
-            if (string.IsNullOrEmpty(text)) return text;
+            if (string.IsNullOrEmpty(text))
+            {
+                return text;
+            }
             var builder = new System.Text.StringBuilder(text.Length);
             foreach (var ch in text)
             {
@@ -112,12 +116,18 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>UTF-8 字节偏移 → 字符下标（emoji 这类代理对按 Rune 累加，避免算歪）。</summary>
         public static int ByteToCharIndex(string lineText, int byteOffset)
         {
-            if (string.IsNullOrEmpty(lineText) || byteOffset <= 0) return 0;
+            if (string.IsNullOrEmpty(lineText) || byteOffset <= 0)
+            {
+                return 0;
+            }
             var bytes = 0;
             var chars = 0;
             foreach (var rune in lineText.EnumerateRunes())
             {
-                if (bytes >= byteOffset) break;
+                if (bytes >= byteOffset)
+                {
+                    break;
+                }
                 bytes += rune.Utf8SequenceLength;
                 chars += rune.Utf16SequenceLength;
             }
@@ -181,5 +191,6 @@ namespace CBHK.Utility.Data.Mcdoc
                     return McdocJsonValue.Null();
             }
         }
+        #endregion
     }
 }

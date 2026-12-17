@@ -14,6 +14,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>构建标记：改逻辑时更新它，日志第一行就能看出跑的是哪一版（排"旧进程"用）。</summary>
         public const string BuildMarker = "trace-v20/2026-11-12-perf";
 
+        #region Property
         public static bool Enabled { get; } =
             string.Equals(Environment.GetEnvironmentVariable("MCDOC_TRACE_WRITE"), "1", StringComparison.Ordinal)
             // 从 VS 里 F5 启动时没法带环境变量：在 exe 旁边放一个空文件 mcdoc-trace.on 同样能开
@@ -23,6 +24,7 @@ namespace CBHK.Utility.Data.Mcdoc
         public static string TracePath { get; } =
             Environment.GetEnvironmentVariable("MCDOC_TRACE_FILE")
             ?? System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mcdoc-trace.log");
+        #endregion
 
         private static void Sink(string line)
         {
@@ -42,6 +44,7 @@ namespace CBHK.Utility.Data.Mcdoc
         public static string ErrorPath { get; } = System.IO.Path.Combine(
             AppDomain.CurrentDomain.BaseDirectory ?? "", "Logs", "mcdoc-error.log");
 
+        #region 方法
         /// <summary>记一条异常（上下文 + 完整调用栈）。落盘失败也不许影响主流程。</summary>
         public static void Error(string context, Exception error)
         {
@@ -51,7 +54,10 @@ namespace CBHK.Utility.Data.Mcdoc
             try
             {
                 var directory = System.IO.Path.GetDirectoryName(ErrorPath);
-                if (!string.IsNullOrEmpty(directory)) System.IO.Directory.CreateDirectory(directory);
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    System.IO.Directory.CreateDirectory(directory);
+                }
                 System.IO.File.AppendAllText(ErrorPath, line + Environment.NewLine + error + Environment.NewLine);
             }
             catch
@@ -63,30 +69,41 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>结构化现场：一条动作 + 关键状态，复现日志靠它定位「哪一步把行/按钮吃掉了」。</summary>
         public static void Trace(string tag, string detail)
         {
-            if (!Enabled) return;
+            if (!Enabled)
+            {
+                return;
+            }
             Sink("[mcdoc-trace] " + tag + " " + detail);
         }
 
         /// <summary>往对象里新增键的原语：带上调用栈，用来点名"谁把子字段提到上层"。</summary>
         public static void LogKey(int ownerStart, string key)
         {
-            if (!Enabled) return;
+            if (!Enabled)
+            {
+                return;
+            }
             Sink("[mcdoc-write] +key " + key + " ownerStart=" + ownerStart + Caller());
         }
 
         /// <summary>节点没有路径时（根/分支层）的定位信息：源文本区间足以区分是哪个对象。</summary>
         public static void LogText(string tag, string text, bool withCaller = false)
         {
-            if (!Enabled) return;
+            if (!Enabled)
+            {
+                return;
+            }
             var suffix = withCaller ? Caller() : "";
             if (text is null) { Sink("[mcdoc-write] " + tag + " <null>" + suffix); return; }
             var clipped = text.Length > 120 ? text.Substring(0, 120) : text;
             Sink("[mcdoc-write] " + tag + " len=" + text.Length + " text=" + clipped.Replace("\r", " ").Replace("\n", " ") + suffix);
         }
+        #endregion
 
         /// <summary>整篇写回的物理次数：同一拍出现两次就是"两个根"的现场。</summary>
         public static int WholeWriteCount { get; private set; }
 
+        #region 方法
         /// <summary>
         /// 记录一次整篇写回：调用方 + 前后长度 + 落盘后文本能否解析成单个根。
         /// 只在开关打开时解析，平时只有一次自增。
@@ -94,7 +111,10 @@ namespace CBHK.Utility.Data.Mcdoc
         public static void LogWholeWrite(string tag, int oldLength, string documentText, bool repaired = false)
         {
             WholeWriteCount++;
-            if (!Enabled) return;
+            if (!Enabled)
+            {
+                return;
+            }
             var singleRoot = true;
             McdocJsonParser.SyntaxError error = null;
             if (!string.IsNullOrWhiteSpace(documentText) && !McdocJsonParser.TryParse(documentText, out _, out error))
@@ -111,8 +131,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>对象键集合：判断"根形状有没有被换掉"的唯一依据。</summary>
         public static string Keys(McdocJsonValue value)
         {
-            if (value is null) return "<null>";
-            if (value is not { Kind: McdocJsonKind.Object } || value.Properties is null) return "<非对象:" + value.Kind + ">";
+            if (value is null)
+            {
+                return "<null>";
+            }
+            if (value is not { Kind: McdocJsonKind.Object } || value.Properties is null)
+            {
+                return "<非对象:" + value.Kind + ">";
+            }
             return "{" + string.Join(",", value.Properties.ConvertAll(pair => pair.Key).ToArray()) + "}";
         }
 
@@ -122,7 +148,10 @@ namespace CBHK.Utility.Data.Mcdoc
         private static string Caller()
         {
             var frames = new StackTrace(2, false).GetFrames();
-            if (frames is null) return "";
+            if (frames is null)
+            {
+                return "";
+            }
             var text = "";
             for (var i = 0; i < frames.Length && i < 4; i++)
             {
@@ -134,10 +163,14 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public static void Log(string action, McdocTreeNode node, string brokenAt)
         {
-            if (!Enabled) return;
+            if (!Enabled)
+            {
+                return;
+            }
             Console.WriteLine("[mcdoc-write] " + action + " path=" + (node?.JsonPath ?? "?")
                 + " field=" + (node?.FieldName ?? "?") + " brokenAt=" + brokenAt);
         }
+        #endregion
 
         // ── 分阶段计时（MCDOC_TRACE_WRITE=1 或 MCDOC_TRACE_STATS=1 才累加）────────
         // 关着的时候 Stage 返回空 scope，调用点只多一次静态布尔判断（热路径零分配零计时）。
@@ -159,8 +192,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>一次计时的作用域：<c>using (McdocWriteTrace.Stage("doc.load")) { ... }</c></summary>
         public readonly struct StageScope : IDisposable
         {
+            #region Field
             private readonly string name;
             private readonly long started;
+            #endregion
 
             internal StageScope(string name, long started)
             {
@@ -170,15 +205,22 @@ namespace CBHK.Utility.Data.Mcdoc
 
             public void Dispose()
             {
-                if (name is null) return;
+                if (name is null)
+                {
+                    return;
+                }
                 var elapsed = Stopwatch.GetTimestamp() - started;
-                if (!stageTotals.TryGetValue(name, out var acc)) acc = default;
+                if (!stageTotals.TryGetValue(name, out var acc))
+                {
+                    acc = default;
+                }
                 acc.Ticks += elapsed;
                 acc.Count++;
                 stageTotals[name] = acc;
             }
         }
 
+        #region 方法
         public static StageScope Stage(string name)
             => StatsEnabled ? new StageScope(name, Stopwatch.GetTimestamp()) : default;
 
@@ -191,17 +233,24 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>按总耗时降序输出一张表：<c>name=总计ms×次数</c>。没开计时就是空串。</summary>
         public static string StageReport()
         {
-            if (stageTotals.Count == 0) return "";
+            if (stageTotals.Count == 0)
+            {
+                return "";
+            }
             var ordered = new List<KeyValuePair<string, StageAcc>>(stageTotals);
             ordered.Sort((left, right) => right.Value.Ticks.CompareTo(left.Value.Ticks));
             var text = "";
             foreach (var pair in ordered)
             {
                 var ms = pair.Value.Ticks * 1000.0 / Stopwatch.Frequency;
-                if (text.Length > 0) text += " ";
+                if (text.Length > 0)
+                {
+                    text += " ";
+                }
                 text += pair.Key + "=" + ms.ToString("0.0") + "ms/" + pair.Value.Count;
             }
             return text;
         }
+        #endregion
     }
 }

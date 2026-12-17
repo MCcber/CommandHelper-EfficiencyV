@@ -16,10 +16,11 @@ namespace CBHK.Utility.Visual.Screen
             public int Y;
         };
 
+        #region 方法
         // 获取鼠标当前位置的物理坐标（即便是多屏高DPI也能准确定位）
         public static Point GetMousePosition()
         {
-            Win32Point w32Mouse = new Win32Point();
+            Win32Point w32Mouse = new();
             GetCursorPos(ref w32Mouse);
             return new Point(w32Mouse.X, w32Mouse.Y);
         }
@@ -39,5 +40,6 @@ namespace CBHK.Utility.Visual.Screen
             var pixel = screenPixel.GetPixel(0, 0);
             return System.Windows.Media.Color.FromArgb(pixel.A, pixel.R, pixel.G, pixel.B);
         }
+        #endregion
     }
 }

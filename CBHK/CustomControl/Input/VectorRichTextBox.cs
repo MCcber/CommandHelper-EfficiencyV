@@ -99,11 +99,17 @@ namespace CBHK.CustomControl.Input
         {
             var blocks = Document.Blocks;
 
-            if (blocks.Count == 0) return true;
+            if (blocks.Count == 0)
+            {
+                return true;
+            }
 
             if (blocks.FirstBlock is Paragraph paragraph)
             {
-                if (paragraph.Inlines.Count == 0) return true;
+                if (paragraph.Inlines.Count == 0)
+                {
+                    return true;
+                }
                 if (paragraph.Inlines.Count == 1 && paragraph.Inlines.FirstInline is Run run)
                 {
                     return string.IsNullOrWhiteSpace(run.Text);

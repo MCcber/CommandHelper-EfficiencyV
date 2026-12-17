@@ -18,19 +18,28 @@ namespace CBHK.Model.Generator.ArmorStand
     /// </summary>
     public sealed record TrimState(ImmutableArray<TrimEntry> Entries)
     {
+        #region Property
         /// <summary>六个槽位都没有纹饰。</summary>
         public static TrimState Empty { get; } = new(ImmutableArray<TrimEntry>.Empty);
 
         public bool IsEmpty => Entries.IsDefaultOrEmpty;
+        #endregion
 
+        #region 方法
         /// <summary>取某个槽位的纹饰；没有纹饰返回 <c>null</c>。</summary>
         public ArmorTrim Get(EquipmentSlot slot)
         {
-            if (Entries.IsDefaultOrEmpty) return null;
+            if (Entries.IsDefaultOrEmpty)
+            {
+                return null;
+            }
 
             foreach (TrimEntry entry in Entries)
             {
-                if (entry.Slot == slot) return entry.Trim;
+                if (entry.Slot == slot)
+                {
+                    return entry.Trim;
+                }
             }
             return null;
         }
@@ -85,5 +94,6 @@ namespace CBHK.Model.Generator.ArmorStand
         {
             return Entries.IsDefaultOrEmpty ? 0 : Entries.Length;
         }
+        #endregion
     }
 }

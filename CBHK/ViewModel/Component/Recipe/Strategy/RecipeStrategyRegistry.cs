@@ -7,13 +7,16 @@ namespace CBHK.ViewModel.Component.Recipe.Strategy
 {
     public sealed class RecipeStrategyRegistry
     {
+        #region Field
         private readonly Dictionary<RecipeType, IRecipeStrategy> byKind = [];
         private readonly Dictionary<string, IRecipeStrategy> byUid = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, IRecipeStrategy> byJsonType = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<IRecipeStrategy> all = [];
+        #endregion
 
         public IReadOnlyList<IRecipeStrategy> All => all;
 
+        #region 方法
         public void Register(IRecipeStrategy strategy)
         {
             byKind[strategy.Kind] = strategy;
@@ -34,7 +37,9 @@ namespace CBHK.ViewModel.Component.Recipe.Strategy
         public IRecipeStrategy GetByUid(string uid)
         {
             if (string.IsNullOrWhiteSpace(uid))
+            {
                 return null;
+            }
             return byUid.TryGetValue(uid, out IRecipeStrategy strategy) ? strategy : null;
         }
 
@@ -45,7 +50,9 @@ namespace CBHK.ViewModel.Component.Recipe.Strategy
         {
             strategy = null;
             if (string.IsNullOrWhiteSpace(jsonType))
+            {
                 return false;
+            }
             string key = jsonType.Replace("minecraft:", "").Trim();
             return byJsonType.TryGetValue(key, out strategy);
         }
@@ -62,5 +69,6 @@ namespace CBHK.ViewModel.Component.Recipe.Strategy
             registry.Register(new StonecutterStrategy());
             return registry;
         }
+        #endregion
     }
 }

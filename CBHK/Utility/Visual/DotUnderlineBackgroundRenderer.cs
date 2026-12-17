@@ -16,15 +16,19 @@ namespace CBHK.Utility.Visual
     {
         public KnownLayer Layer => KnownLayer.Selection;
 
+        #region Field
         private readonly SolidColorBrush underlineColor = underlineColor;
         private readonly TextLocation textLocation = textLocation;
+        #endregion
 
         public void Draw(TextView textView, DrawingContext drawingContext)
         {
             textView.EnsureVisualLines();
             var visualLines = textView.VisualLines;
             if (visualLines.Count == 0)
+            {
                 return;
+            }
 
             // 创建一个TextViewPosition对象
             TextViewPosition position = new(textLocation);

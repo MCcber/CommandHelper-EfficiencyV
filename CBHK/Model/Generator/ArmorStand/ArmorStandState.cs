@@ -16,6 +16,7 @@ namespace CBHK.Model.Generator.ArmorStand
         ImmutableArray<string> Tags,
         DisabledSlotsMask Disabled)
     {
+        #region Property
         public static ArmorStandState Empty { get; } = new(
             PoseState.Default,
             EquipmentState.Empty,
@@ -26,7 +27,9 @@ namespace CBHK.Model.Generator.ArmorStand
             DisabledSlotsMask.None);
 
         public bool HasTags => !Tags.IsDefaultOrEmpty;
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 按内容比较。Tags 是 <see cref="ImmutableArray{T}"/>，默认的记录相等性比的是底层数组引用，
         /// 那样"内容相同的两份状态"会被判成不同——撤销栈与"值未变不入栈"都依赖这里按值比。
@@ -47,5 +50,6 @@ namespace CBHK.Model.Generator.ArmorStand
         {
             return System.HashCode.Combine(Pose, Equipment, Trims, Flags, Name, Disabled, Tags.IsDefaultOrEmpty ? 0 : Tags.Length);
         }
+        #endregion
     }
 }

@@ -12,6 +12,7 @@ namespace CBHK.Probe
 {
     internal static partial class Gates
     {
+        #region 嵌套类型
         private sealed class Checks
         {
             private int red;
@@ -19,7 +20,10 @@ namespace CBHK.Probe
             public void That(bool ok, string criterion, string detail = "")
             {
                 Console.WriteLine((ok ? "[绿] " : "[红] ") + criterion + (string.IsNullOrEmpty(detail) ? "" : " | " + detail));
-                if (!ok) red++;
+                if (!ok)
+                {
+                    red++;
+                }
             }
 
             public int Finish(string gate)
@@ -38,7 +42,9 @@ namespace CBHK.Probe
 
             public int GetHashCode(McdocTreeNode node) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(node);
         }
+        #endregion
 
+        #region 方法
         private static void Deterministic()
         {
             // 界面默认就是懒建（CBHK\Utility\Data\Mcdoc\McdocNodeFactory.cs:30-33）：
@@ -70,7 +76,10 @@ namespace CBHK.Probe
             var document = new McdocTreeDocument(index);
             // 资产注入的调度器空间按版本分开存（mcdoc:block_states@<版本>），文档版本必须和注册的版本对齐，
             // 否则 [[block]] 查不到表、字段行整片消失 —— 探针看不出是机制坏了还是版本没对上。
-            if (!string.IsNullOrEmpty(gameVersion)) document.GameVersion = gameVersion;
+            if (!string.IsNullOrEmpty(gameVersion))
+            {
+                document.GameVersion = gameVersion;
+            }
             var projector = new McdocRowProjector();
             var pipeline = new McdocPipeline
             {
@@ -94,7 +103,10 @@ namespace CBHK.Probe
             document.NodeStructureChanged = node => pipeline.OnStructureChanged(node);
             // 与界面一致：投影首次建出子级时要补物化（VM 在 McdocGeneratorViewModelBase.cs:857 接的同一个钩子）。
             // 不接这条，懒建路径在探针里等于"什么都没发生也算绿"。
-            if (wireChildBuiltHook) projector.AfterChildrenBuilt = node => pipeline.NoteChildrenBuilt(node);
+            if (wireChildBuiltHook)
+            {
+                projector.AfterChildrenBuilt = node => pipeline.NoteChildrenBuilt(node);
+            }
             beforeLoad?.Invoke(document);
             document.Load(rootType, McdocJsonTextParser.Parse(json).Root);
             projector.Reset(document.ProjectionRoots);
@@ -132,20 +144,29 @@ namespace CBHK.Probe
 
                 var newRoot = McdocJsonTextParser.Parse(edited).Root;
                 var applied = McdocSyncEngine.TryApply(document, newRoot, out var stats);
-                if (applied) McdocProjectionSync.Apply(projector, document, stats);
+                if (applied)
+                {
+                    McdocProjectionSync.Apply(projector, document, stats);
+                }
                 document.Validate();
 
                 var label = op.Name;
                 checks.That(applied, label + " · 不回落整篇重建",
                     "anchors=" + stats.StructureAnchors + " rebuilt=" + stats.RebuiltNodes + " patches=" + stats.ValuePatches + " ms=" + stats.ElapsedMs);
-                if (!applied) continue;
+                if (!applied)
+                {
+                    continue;
+                }
 
                 checks.That(projector.ResetCount == baselineResets, label + " · 整表重投影 = 0",
                     "reset 增 " + (projector.ResetCount - baselineResets));
                 checks.That(stats.ElapsedMs <= (op.Structural ? 150 : 20), label + " · 耗时达标（" + (op.Structural ? "≤150ms" : "≤20ms") + "）",
                     stats.ElapsedMs + "ms");
-                if (op.Structural) checks.That(stats.RebuiltNodes > 0 || stats.MemberOps > 0 || stats.ItemOps > 0, label + " · 有节点被局部重建",
+                if (op.Structural)
+                {
+                    checks.That(stats.RebuiltNodes > 0 || stats.MemberOps > 0 || stats.ItemOps > 0, label + " · 有节点被局部重建",
                     "rebuilt=" + stats.RebuiltNodes + " memberOps=" + stats.MemberOps + " itemOps=" + stats.ItemOps);
+                }
                 Contracts(checks, document, projector, label);
             }
 
@@ -169,7 +190,10 @@ namespace CBHK.Probe
             state.Document.Replace(valueAt, 1, "2");
 
             var incremental = state.TryIncrementalReparse(edited);
-            if (!incremental) state.Reparse();
+            if (!incremental)
+            {
+                state.Reparse();
+            }
             var after = TopLevel(state.Root);
             var reused = before.Count == after.Count ? before.Zip(after, ReferenceEquals).Count(same => same) : 0;
 
@@ -254,7 +278,10 @@ namespace CBHK.Probe
             {
                 var step = McdocCollectionEditor.Default.MaterializeRequiredSelections(document.Nodes, pass == 0);
                 written += step;
-                if (step == 0) break;
+                if (step == 0)
+                {
+                    break;
+                }
                 // 写入会改变文档形状：和 VM 的不动点一样，每轮重建一次再跑下一轮
                 document.Load(Fixtures.RequiredEnumHostType(), document.RootJson);
             }
@@ -286,7 +313,10 @@ namespace CBHK.Probe
             var node = document.FindNode("$.u");
             var row = node is null ? null : projector.Find(node);
             checks.That(row is not null, "拿到 union 行", row is null ? "没有行" : "");
-            if (row is null) return checks.Finish("--case union-identity");
+            if (row is null)
+            {
+                return checks.Finish("--case union-identity");
+            }
 
             var first = row.UnionOptions[0];
             var second = row.UnionOptions[1];
@@ -335,7 +365,10 @@ namespace CBHK.Probe
             }
             var options = node.UnionTypeNameList;
             checks.That(options.Count == 2, "union 有两个候选分支", "count=" + options.Count);
-            if (options.Count < 2) return checks.Finish("--case union-stable");
+            if (options.Count < 2)
+            {
+                return checks.Finish("--case union-stable");
+            }
 
             checks.That(McdocUnionSwitch.SwitchTo(node, options[1]), "切到第二个分支", "");
             var chosen = node.SelectedUnionTypeName?.Name;
@@ -345,7 +378,10 @@ namespace CBHK.Probe
             {
                 var rebuilt = document.RebuildNode(node);
                 checks.That(rebuilt is not null, "第 " + round + " 次重建成功", "RebuildNode 返回 null");
-                if (rebuilt is null) break;
+                if (rebuilt is null)
+                {
+                    break;
+                }
                 node = rebuilt;
                 checks.That(node.SelectedUnionTypeName?.Name == chosen, "第 " + round + " 次重建后选中项不变",
                     "期望=" + chosen + " 实际=" + (node.SelectedUnionTypeName?.Name ?? "<null>"));
@@ -377,7 +413,10 @@ namespace CBHK.Probe
             var row = node is null ? null : projector.Find(node);
             checks.That(row?.UnknownDeleteVisibility == System.Windows.Visibility.Visible, "遗留键走『删键』入口",
                 row is null ? "没有行" : "visibility=" + row.UnknownDeleteVisibility);
-            if (node is null || parent is null || row is null) return checks.Finish("--case legacy-delete");
+            if (node is null || parent is null || row is null)
+            {
+                return checks.Finish("--case legacy-delete");
+            }
 
             // 真实 UI 走的就是这条：按 JsonPath 在活文档里删键，再通知活父级（不是行上的父级缓存）
             row.UnknownDeleteCommand.Execute(null);
@@ -449,9 +488,18 @@ namespace CBHK.Probe
             var labels = new List<string>();
             void Probe(string label, bool ok, string detail)
             {
-                if (!labels.Contains(label)) labels.Add(label);
-                if (ok) return;
-                if (!failures.TryGetValue(label, out var list)) failures[label] = list = [];
+                if (!labels.Contains(label))
+                {
+                    labels.Add(label);
+                }
+                if (ok)
+                {
+                    return;
+                }
+                if (!failures.TryGetValue(label, out var list))
+                {
+                    failures[label] = list = [];
+                }
                 list.Add(detail);
             }
 
@@ -463,7 +511,10 @@ namespace CBHK.Probe
                 var seen = new HashSet<McdocTreeNode>(NodeReferenceComparer.Instance);
                 void Walk(McdocTreeNode node)
                 {
-                    if (node is null || !seen.Add(node)) return;
+                    if (node is null || !seen.Add(node))
+                    {
+                        return;
+                    }
                     list.Add(node);
                     foreach (var child in node.Children) Walk(child);
                     foreach (var child in node.Items) Walk(child);
@@ -601,24 +652,42 @@ namespace CBHK.Probe
                 row?.UnknownDeleteCommand.Execute(null);          // 再点一次：走 NotFound 分支，不许抛
                 document.RefreshNode(document.FindNode("$.b"));
                 projector.Reset(document.ProjectionRoots);
-                if (document.RootJson.Get("legacyExtra") is not null) trouble = "删了两次键还在";
+                if (document.RootJson.Get("legacyExtra") is not null)
+                {
+                    trouble = "删了两次键还在";
+                }
                 var leftovers = document.FindUnknownFields().Count;
-                if (leftovers != 0) trouble = "删完了还扫到 " + leftovers + " 个遗留键";
+                if (leftovers != 0)
+                {
+                    trouble = "删完了还扫到 " + leftovers + " 个遗留键";
+                }
 
                 // 编辑遗留值：文本改一个嵌套标量 → 整篇重建，仍是一行、值是新的
                 var editedText = canonical.Replace("\"t\"", "\"edited\"");
                 document.Load(newType, McdocJsonTextParser.Parse(editedText).Root);
                 var edited = document.FindNode("$.legacyExtra");
-                if (edited?.Json?.Get("title")?.StringValue != "edited") trouble = "编辑后的值没进文档";
+                if (edited?.Json?.Get("title")?.StringValue != "edited")
+                {
+                    trouble = "编辑后的值没进文档";
+                }
                 projector.Reset(document.ProjectionRoots);
                 ExpandPreserved(document, projector);
-                if (edited is not null && projector.Find(edited) is null) trouble = "编辑后遗留键没有行";
+                if (edited is not null && projector.Find(edited) is null)
+                {
+                    trouble = "编辑后遗留键没有行";
+                }
 
                 var removed = document.RemoveAllUnknownFields();
-                if (removed != 1) trouble = "RemoveAllUnknownFields 返回 " + removed;
+                if (removed != 1)
+                {
+                    trouble = "RemoveAllUnknownFields 返回 " + removed;
+                }
                 document.Load(newType, document.RootJson);
                 projector.Reset(document.ProjectionRoots);
-                if (document.CountUnknownFields() != 0 || document.PreservedGroup.Children.Count != 0) trouble = "清光后保留区还有东西";
+                if (document.CountUnknownFields() != 0 || document.PreservedGroup.Children.Count != 0)
+                {
+                    trouble = "清光后保留区还有东西";
+                }
             }
             catch (Exception error)
             {
@@ -654,7 +723,10 @@ namespace CBHK.Probe
                 .OrderByDescending(name => name, StringComparer.Ordinal)
                 .ToList();
             checks.That(versions.Count > 0, "资产目录里有版本文件", "versions=" + string.Join(",", versions.Take(5)));
-            if (versions.Count == 0) return checks.Finish("--case blockstate-properties");
+            if (versions.Count == 0)
+            {
+                return checks.Finish("--case blockstate-properties");
+            }
 
             var version = versions.Contains("1.20.5") ? "1.20.5" : versions[0];
             var assetPath = System.IO.Path.Combine(directory, version + ".json");
@@ -667,11 +739,17 @@ namespace CBHK.Probe
                 var node = JObject.Parse(System.IO.File.ReadAllText(assetPath))[blockId] as JArray;
                 checks.That(node is not null && node.Count > 0 && node[0] is JObject,
                     blockId + " 在资产里存在", node is null ? "文件里没有这个方块" : "states=" + node.Count);
-                if (node is null || node.Count == 0 || node[0] is not JObject properties) continue;
+                if (node is null || node.Count == 0 || node[0] is not JObject properties)
+                {
+                    continue;
+                }
 
                 checks.That(members.TryGetValue(blockId, out var structure) && structure is not null,
                     blockId + " 解析出类型", members.ContainsKey(blockId) ? "" : "Load 结果里没有");
-                if (!members.TryGetValue(blockId, out var type) || type?.Fields is null) continue;
+                if (!members.TryGetValue(blockId, out var type) || type?.Fields is null)
+                {
+                    continue;
+                }
 
                 var expectedNames = properties.Properties().Select(property => property.Name).ToList();
                 var actualNames = type.Fields.Select(field => field.Name).ToList();
@@ -757,7 +835,10 @@ namespace CBHK.Probe
         private static string DescribeProperties(McdocTreeDocument document)
         {
             var node = document?.FindNode("$.properties");
-            if (node is null) return "<没有 properties 节点>";
+            if (node is null)
+            {
+                return "<没有 properties 节点>";
+            }
             node.EnsureChildren();
             return string.Join(",", McdocPresenterRegistry.Default.Children(node).Select(c => c.FieldName));
         }
@@ -786,9 +867,15 @@ namespace CBHK.Probe
                 {
                     var built = System.IO.Path.Combine(directory.FullName, "CBHK", "bin", "Debug",
                         "net8.0-windows10.0.22621.0", "Resource", "Registries", "BlockState");
-                    if (System.IO.Directory.Exists(built)) return built;
+                    if (System.IO.Directory.Exists(built))
+                    {
+                        return built;
+                    }
                     var source = System.IO.Path.Combine(directory.FullName, "CBHK", "Resource", "Registries", "BlockState");
-                    if (System.IO.Directory.Exists(source)) return source;
+                    if (System.IO.Directory.Exists(source))
+                    {
+                        return source;
+                    }
                     return null;
                 }
                 directory = directory.Parent;
@@ -821,7 +908,10 @@ namespace CBHK.Probe
             // 与 VM 同款钩子：懒建出子级后想排一次重建 —— 闸门内必须被拦掉，否则就是自我启动
             projector.AfterChildrenBuilt = node =>
             {
-                if (pipeline.Rebuilding) return;
+                if (pipeline.Rebuilding)
+                {
+                    return;
+                }
                 pipeline.RebuildTargetedOrFallback(node);
             };
             document.Load(Fixtures.UnionHostType(), McdocJsonTextParser.Parse("{ \"u\": { \"b\": 1 } }").Root);
@@ -831,12 +921,18 @@ namespace CBHK.Probe
             var before = projector.ResetCount + projector.SpliceCount;
             var union = document.FindNode("$.u");
             checks.That(union is not null, "$.u 存在", "");
-            if (union is null) return checks.Finish("--case no-selfstart");
+            if (union is null)
+            {
+                return checks.Finish("--case no-selfstart");
+            }
 
             union.IsExpanded = true;
             union.EnsureChildren();
             var row = projector.Find(union);
-            if (row is not null) projector.SpliceExpansion(row);
+            if (row is not null)
+            {
+                projector.SpliceExpansion(row);
+            }
             checks.That(McdocUnionSwitch.SwitchTo(union, union.UnionTypeNameList[1]), "切一次分支（到另一支）", "");
 
             var delta = projector.ResetCount + projector.SpliceCount - before;
@@ -864,7 +960,10 @@ namespace CBHK.Probe
                 "第一次=" + firedAfterFirst + " 三次后=" + fired);
             projector.AfterChildrenBuilt = node =>
             {
-                if (pipeline.Rebuilding) return;
+                if (pipeline.Rebuilding)
+                {
+                    return;
+                }
                 pipeline.RebuildTargetedOrFallback(node);
             };
 
@@ -909,7 +1008,10 @@ namespace CBHK.Probe
             var checks = new Checks();
             var node = document.FindNode("$.u");
             checks.That(node is not null && node.UnionTypeNameList.Count == 2, "两个候选分支", node is null ? "没有节点" : "count=" + node.UnionTypeNameList.Count);
-            if (node is null || node.UnionTypeNameList.Count < 2) return checks.Finish("--case union-unresolved");
+            if (node is null || node.UnionTypeNameList.Count < 2)
+            {
+                return checks.Finish("--case union-unresolved");
+            }
 
             checks.That(McdocUnionSwitch.SwitchTo(node, node.UnionTypeNameList[1]), "尝试切到解不出来的支（算一次变化）", "");
             checks.That(!McdocUnionSwitch.IsSameOption(node.SelectedUnionTypeName, node.UnionTypeNameList[1]),
@@ -956,24 +1058,54 @@ namespace CBHK.Probe
             string first = null, last = null;
             foreach (var line in System.IO.File.ReadLines(path))
             {
-                if (!line.Contains("[mcdoc-trace]")) continue;
+                if (!line.Contains("[mcdoc-trace]"))
+                {
+                    continue;
+                }
                 first ??= line;
                 last = line;
-                if (line.Contains(" structure ")) structure++;
-                else if (line.Contains("proj-splice")) splices++;
-                else if (line.Contains("proj-reset")) resets++;
-                else if (line.Contains("structure-reentrant")) reentrant++;
-                else if (line.Contains("self-delete-hidden")) hiddenDelete++;
+                if (line.Contains(" structure "))
+                {
+                    structure++;
+                }
+                else if (line.Contains("proj-splice"))
+                {
+                    splices++;
+                }
+                else if (line.Contains("proj-reset"))
+                {
+                    resets++;
+                }
+                else if (line.Contains("structure-reentrant"))
+                {
+                    reentrant++;
+                }
+                else if (line.Contains("self-delete-hidden"))
+                {
+                    hiddenDelete++;
+                }
                 else if (line.Contains("enum-empty"))
                 {
-                    if (line.Contains("reason=no-members") && line.Contains("registry=")) enumNoData++;
-                    else enumEmpty++;
+                    if (line.Contains("reason=no-members") && line.Contains("registry="))
+                    {
+                        enumNoData++;
+                    }
+                    else
+                    {
+                        enumEmpty++;
+                    }
                 }
-                else if (line.Contains("index-resolve") && line.Contains("resolved=False")) indexUnresolved++;
+                else if (line.Contains("index-resolve") && line.Contains("resolved=False"))
+                {
+                    indexUnresolved++;
+                }
                 else if (line.Contains(" diag "))
                 {
                     diagCount++;
-                    if (diagSamples.Count < 3) diagSamples.Add(line.Trim());
+                    if (diagSamples.Count < 3)
+                    {
+                        diagSamples.Add(line.Trim());
+                    }
                 }
             }
             Console.WriteLine("[信息] 结构变更 " + structure + " 次，拼接 " + splices + " 次，整表重投影 " + resets
@@ -1035,7 +1167,10 @@ namespace CBHK.Probe
             var before = DescribeProperties(document);
             var blockNode = document.FindNode("$.block");
             checks.That(blockNode is not null, "拿到 block 节点", blockNode is null ? "没有节点" : "");
-            if (blockNode is null) return checks.Finish("--case blockstate-enum-after-value");
+            if (blockNode is null)
+            {
+                return checks.Finish("--case blockstate-enum-after-value");
+            }
 
             blockNode.Value = "minecraft:acacia_button";
             McdocCollectionEditor.Default.ApplyNodeValue(blockNode);
@@ -1072,16 +1207,25 @@ namespace CBHK.Probe
             {
                 var shell = McdocType.Create(kind);
                 shell.Item = child;
-                if (kind == McdocTypeKind.Mapped) shell.Mapping = new Dictionary<string, McdocType>(StringComparer.Ordinal);
-                if (kind == McdocTypeKind.Concrete) shell.Items = [];
-                if (kind == McdocTypeKind.Indexed) shell.Indices = [];
+                if (kind == McdocTypeKind.Mapped)
+                {
+                    shell.Mapping = new Dictionary<string, McdocType>(StringComparer.Ordinal);
+                }
+                if (kind == McdocTypeKind.Concrete)
+                {
+                    shell.Items = [];
+                }
+                if (kind == McdocTypeKind.Indexed)
+                {
+                    shell.Indices = [];
+                }
                 return shell;
             }
             McdocType DispatcherWithIndex(string accessor)
             {
                 var value = McdocType.Create(McdocTypeKind.Dispatcher);
                 value.Registry = McdocBlockStates.Registry;
-                value.Indices = [McdocIndex.Dynamic(new List<string> { accessor })];
+                value.Indices = [McdocIndex.Dynamic([accessor])];
                 return value;
             }
             McdocType BareDispatcher()
@@ -1147,7 +1291,10 @@ namespace CBHK.Probe
             var (document, projector, pipeline) = Harness(new McdocTypeIndex(), rootType, @"{ ""block"": ""minecraft:acacia_button"" }");
             var node = document.FindNode("$.block");
             checks.That(node is not null, "拿到 block 节点", node is null ? "没有节点" : "");
-            if (node is null) return checks.Finish("--case benign-skip-no-badge");
+            if (node is null)
+            {
+                return checks.Finish("--case benign-skip-no-badge");
+            }
 
             var before = document.RootJson?.Get("block")?.StringValue;
             // 现场：重建换了节点，编辑器还握着旧实例 —— 它没有父级，写回只能被跳过
@@ -1199,7 +1346,10 @@ namespace CBHK.Probe
             // 结构变更（加键）不许回到旧类型：RefreshNode 复用旧闭包就会把 powered/face 又摊出来
             propertiesNode = document.FindNode("$.properties") ?? propertiesNode;
             propertiesNode?.EnsureChildren();
-            if (propertiesNode is not null) pipeline.OnStructureChanged(propertiesNode);
+            if (propertiesNode is not null)
+            {
+                pipeline.OnStructureChanged(propertiesNode);
+            }
             propertiesNode = document.FindNode("$.properties") ?? propertiesNode;
             propertiesNode?.EnsureChildren();
             var childNames = (propertiesNode is null ? [] : McdocPresenterRegistry.Default.Children(propertiesNode)).Select(child => child.FieldName).Where(name => !string.IsNullOrEmpty(name)).ToList();
@@ -1237,13 +1387,19 @@ namespace CBHK.Probe
             var (document, projector, pipeline) = Harness(new McdocTypeIndex(), rootType, @"{ ""x"": ""v"" }");
             var node = document.FindNode("$.x");
             checks.That(node is not null, "拿到 x 节点", node is null ? "没有节点" : "");
-            if (node is null) return checks.Finish("--case rebuild-entry-identity");
+            if (node is null)
+            {
+                return checks.Finish("--case rebuild-entry-identity");
+            }
 
             // 模拟"上一代是动态条目"：父级现在把它声明成静态字段，身份就不该跟过来
             node.IsMapEntry = true;
             var rebuilt = document.RebuildNode(node);
             checks.That(rebuilt is not null, "重建成功", "返回 null");
-            if (rebuilt is null) return checks.Finish("--case rebuild-entry-identity");
+            if (rebuilt is null)
+            {
+                return checks.Finish("--case rebuild-entry-identity");
+            }
             checks.That(!rebuilt.IsMapEntry, "静态字段重建后不带条目身份（添加与删除不会同时出现）", "IsMapEntry=" + rebuilt.IsMapEntry);
             checks.That(rebuilt.RemoveEntryCommand is null, "静态字段重建后没有条目删除命令", "command=" + (rebuilt.RemoveEntryCommand is null ? "null" : "有"));
             return checks.Finish("--case rebuild-entry-identity");
@@ -1268,7 +1424,10 @@ namespace CBHK.Probe
             var (document, projector, pipeline) = Harness(new McdocTypeIndex(), rootType, @"{}");
             var node = document.FindNode("$.u");
             checks.That(node is not null && node.UnionTypeNameList is { Count: 2 }, "拿到 union 行与分支选项", node is null ? "没有节点" : "选项=" + (node.UnionTypeNameList?.Count ?? 0));
-            if (node is null || node.UnionTypeNameList is not { Count: 2 }) return checks.Finish("--case union-display-materializes");
+            if (node is null || node.UnionTypeNameList is not { Count: 2 })
+            {
+                return checks.Finish("--case union-display-materializes");
+            }
 
             node.SelectedUnionTypeName = node.UnionTypeNameList[0];
             pipeline.Materializer.MaterializeUntilStable(true);
@@ -1314,7 +1473,10 @@ namespace CBHK.Probe
                 doc => { doc.GameVersion = "1.20.5"; });
             var node = Reach(document, "$.monster_spawn_light_level");
             checks.That(node is not null, "拿到 monster_spawn_light_level 节点", node is null ? "没有节点" : "Declared=" + (node.DeclaredType?.Kind.ToString() ?? "?"));
-            if (node is null) return checks.Finish("--case real-dimension-default-branch");
+            if (node is null)
+            {
+                return checks.Finish("--case real-dimension-default-branch");
+            }
 
             var runtime = document.CreateRuntime();
             var resolved = McdocDefaults.ResolveType(node.DeclaredType, runtime);
@@ -1372,6 +1534,7 @@ namespace CBHK.Probe
             }
             return checks.Finish("--case real-dimension-default-branch");
         }
+        #endregion
 
 
         /// <summary>探针用的方块注册表桩：同时提供方块 id 与 tag/block 两条表（#[id] 的 tags 语义靠它判定）。</summary>
@@ -1386,6 +1549,7 @@ namespace CBHK.Probe
                     : [];
         }
 
+        #region 方法
         // ── 默认值必须落在候选空间内：必填 #[id(tags=required)] 得到一个 tag，而不是方块 id ──────
         public static int DefaultTagValue()
         {
@@ -1443,7 +1607,10 @@ namespace CBHK.Probe
             var (document, projector, pipeline) = Harness(new McdocTypeIndex(), unionRoot, @"{ ""u"": { ""x"": 1, ""y"": 2 } }");
             var node = document.FindNode("$.u");
             checks.That(node?.UnionTypeNameList is { Count: 2 }, "拿到 union 分支选项", node is null ? "没有节点" : "");
-            if (node?.UnionTypeNameList is not { Count: 2 }) return checks.Finish("--case switch-clears-old-members");
+            if (node?.UnionTypeNameList is not { Count: 2 })
+            {
+                return checks.Finish("--case switch-clears-old-members");
+            }
             node.SelectedUnionTypeName = node.UnionTypeNameList[1];
             var after = document.RootJson?.Get("u");
             var keptX = after?.Get("x");
@@ -1519,7 +1686,10 @@ namespace CBHK.Probe
                 @"{ ""distribution"": [ { ""weight"": 0 }, { ""weight"": 1 } ] }");
             var listNode = document.FindNode("$.distribution");
             checks.That(listNode?.Items.Count == 2, "前置：两个列表项", "Items=" + (listNode?.Items.Count ?? -1));
-            if (listNode is null || listNode.Items.Count != 2) return checks.Finish("--case list-item-remove-self");
+            if (listNode is null || listNode.Items.Count != 2)
+            {
+                return checks.Finish("--case list-item-remove-self");
+            }
 
             listNode.Items[0].RemoveSelfCommand?.Execute(null);
             var array = document.RootJson?.Get("distribution");
@@ -1572,10 +1742,16 @@ namespace CBHK.Probe
 
             var typeNode = document.FindNode("$.monster_spawn_light_level.type");
             checks.That(typeNode?.EnumOptionList is { Count: > 0 }, "type 行有候选", typeNode is null ? "没有节点" : "候选=" + (typeNode.EnumOptionList?.Count ?? 0));
-            if (typeNode?.EnumOptionList is null) return checks.Finish("--case real-dimension-dependent-clear");
+            if (typeNode?.EnumOptionList is null)
+            {
+                return checks.Finish("--case real-dimension-dependent-clear");
+            }
             var target = typeNode.EnumOptionList.FirstOrDefault(option => (option.Name ?? "").Contains("uniform", StringComparison.Ordinal));
             checks.That(target is not null, "拿到 uniform 候选", "候选=" + string.Join(",", typeNode.EnumOptionList.Select(o => o.Name)));
-            if (target is null) return checks.Finish("--case real-dimension-dependent-clear");
+            if (target is null)
+            {
+                return checks.Finish("--case real-dimension-dependent-clear");
+            }
 
             // VM 的值通道是"先 ApplyNodeValue 写进文档，再通知依赖重建"；探针 harness 只接了通知，
             // 所以这里必须自己补上写回，否则重建读到的是旧值（本案例第一版就是这么假绿的）。
@@ -1591,9 +1767,11 @@ namespace CBHK.Probe
                 "新成员也声明且值合法的键保留", "keys=" + string.Join(",", keys));
             return checks.Finish("--case real-dimension-dependent-clear");
         }
+        #endregion
 
 
 
+        #region 嵌套类型
         /// <summary>探针用的真实注册表桩：直接读 Resource\Registries\&lt;版本&gt;.json，与 VM 的 MdocRegistryOptions 同口径。
         /// 用它才能验"真数据下链路是否成立"；缺文件时由调用方回退到合成桩。</summary>
         private sealed class RealRegistriesStub : IMcdocRegistryOptions
@@ -1603,9 +1781,13 @@ namespace CBHK.Probe
             public RealRegistriesStub(string path)
                 => data = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(path));
 
+            #region 方法
             public IReadOnlyList<string> GetOptions(McdocIdSpec spec, string version)
             {
-                if (spec?.Registry is not { Length: > 0 } registry) return [];
+                if (spec?.Registry is not { Length: > 0 } registry)
+                {
+                    return [];
+                }
                 return spec.Apply(ReadArray(registry), ReadArray("tag/" + registry));
             }
 
@@ -1613,6 +1795,7 @@ namespace CBHK.Probe
                 => data[name] is Newtonsoft.Json.Linq.JArray array
                     ? array.Select(item => item?.ToString()).Where(value => !string.IsNullOrEmpty(value)).ToList()
                     : [];
+            #endregion
         }
 
         /// <summary>探针用的 environment_attribute 候选桩：键空间是注册表，缺 1.21.11 资产时也不影响求解验证。</summary>
@@ -1628,7 +1811,9 @@ namespace CBHK.Probe
                     ? spec.Apply(Attributes)
                     : [];
         }
+        #endregion
 
+        #region 方法
         /// <summary>
         /// minecraft:resource 这个 dispatcher 的成员键是 "worldgen/biome" 这种**带目录前缀的原文**，
         /// 界面上传的是"目录名 → 驼峰转下划线"，其中 PlaceFeature / FlatWorldPreset 两条对不上。
@@ -1715,7 +1900,10 @@ namespace CBHK.Probe
 
             var attributes = document.FindNode("$.attributes");
             checks.That(attributes is not null, "1.21.11 下 attributes 字段存在", attributes?.Type?.Kind.ToString() ?? "<无节点>");
-            if (attributes is null) return checks.Finish("--case attributes-entry-union");
+            if (attributes is null)
+            {
+                return checks.Finish("--case attributes-entry-union");
+            }
             attributes.EnsureChildren();
             var placeholder = attributes.Children.FirstOrDefault(child => child.IsDynamicKey);
             var keyOptions = placeholder?.KeyOptionList?.Select(option => option.Name).ToList() ?? [];
@@ -1723,7 +1911,10 @@ namespace CBHK.Probe
                 + " 子行=" + string.Join(",", attributes.Children.Select(child => (child.FieldName ?? "?") + (child.IsDynamicKey ? "(新键)" : "")))
                 + " 键候选=" + string.Join(",", keyOptions.Take(4)));
             checks.That(placeholder is not null, "有动态键占位行", placeholder is null ? "没有" : "");
-            if (placeholder is null) return checks.Finish("--case attributes-entry-union");
+            if (placeholder is null)
+            {
+                return checks.Finish("--case attributes-entry-union");
+            }
             checks.That(keyOptions.Any(name => name.Contains("ambient_sounds", StringComparison.Ordinal)),
                 "键候选里有 audio/ambient_sounds", "候选=" + string.Join(",", keyOptions.Take(6)));
 
@@ -1812,7 +2003,10 @@ namespace CBHK.Probe
             var version = vm.GameVersionOptions.FirstOrDefault(item => item?.Name == "1.21.11");
             checks.That(version is not null, "版本下拉里有 1.21.11",
                 "候选=" + string.Join(",", vm.GameVersionOptions.Take(4).Select(item => item?.Name)));
-            if (version is null) return checks.Finish("--case attributes-modifier-branch");
+            if (version is null)
+            {
+                return checks.Finish("--case attributes-modifier-branch");
+            }
             vm.SelectedGameVersionOption = version;
             vm.LoadMcdocTree("{ \"attributes\": { \"minecraft:audio/ambient_sounds\": {} } }");
 
@@ -1820,7 +2014,10 @@ namespace CBHK.Probe
                 .GetField("document", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 ?.GetValue(vm) as McdocTreeDocument;
             checks.That(document is not null, "VM 建出了文档", document is null ? "document=null" : "");
-            if (document is null) return checks.Finish("--case attributes-modifier-branch");
+            if (document is null)
+            {
+                return checks.Finish("--case attributes-modifier-branch");
+            }
 
             var entry = document.FindNode("$.attributes.minecraft:audio/ambient_sounds");
             entry?.EnsureChildren();
@@ -1831,19 +2028,28 @@ namespace CBHK.Probe
             var modifier = entry?.UnionTypeNameList?.FirstOrDefault(item =>
                 (item.Name ?? "").Contains("Modifier", StringComparison.OrdinalIgnoreCase));
             checks.That(modifier is not null, "拿到 Modifier 分支", "候选=" + string.Join(",", branches));
-            if (entry is null || modifier is null) return checks.Finish("--case attributes-modifier-branch");
+            if (entry is null || modifier is null)
+            {
+                return checks.Finish("--case attributes-modifier-branch");
+            }
 
             // 用户在下拉里选中 Modifier：界面同一个入口（McdocRows.xaml 的 SelectedItem →
             // McdocRow.SelectedUnionOption → McdocUnionSwitch.SwitchTo）
             var entryRow = vm.Rows.FirstOrDefault(row => ReferenceEquals(row.Node, entry));
             checks.That(entryRow is not null, "条目行在投影里", "行数=" + vm.Rows.Count);
-            if (entryRow is null) return checks.Finish("--case attributes-modifier-branch");
+            if (entryRow is null)
+            {
+                return checks.Finish("--case attributes-modifier-branch");
+            }
             var rowOptions = entryRow.UnionOptions?.ToList() ?? [];
             Console.WriteLine("[信息] 行上分支候选=" + string.Join(",", rowOptions.Select(item => item?.Name)));
             var rowOption = rowOptions.FirstOrDefault(item =>
                 (item?.Name ?? "").Contains("Modifier", StringComparison.OrdinalIgnoreCase));
             checks.That(rowOption is not null, "行上拿到 Modifier 候选", "候选=" + string.Join(",", rowOptions.Select(item => item?.Name)));
-            if (rowOption is null) return checks.Finish("--case attributes-modifier-branch");
+            if (rowOption is null)
+            {
+                return checks.Finish("--case attributes-modifier-branch");
+            }
             entryRow.SelectedUnionOption = rowOption;
             PumpDispatcher();
             DumpAttributeRows("切支后", vm);
@@ -1942,7 +2148,10 @@ namespace CBHK.Probe
             var document = DocumentOf(vm);
             var functions = document?.FindNode("$.functions");
             checks.That(functions is not null, "functions 列表节点存在", "$.functions");
-            if (functions is null) return checks.Finish("--case loot-table-functions-move");
+            if (functions is null)
+            {
+                return checks.Finish("--case loot-table-functions-move");
+            }
             functions.EnsureChildren();
 
             // 点列表底部的添加按钮（界面同一条命令）
@@ -1961,7 +2170,10 @@ namespace CBHK.Probe
                 && row.IsListChild).ToList();
             var newRow = rows.LastOrDefault();
             checks.That(newRow is not null, "新加的元素有行（列表子行）", "行=" + rows.Count);
-            if (newRow is null) return checks.Finish("--case loot-table-functions-move");
+            if (newRow is null)
+            {
+                return checks.Finish("--case loot-table-functions-move");
+            }
             Console.WriteLine("[信息] 新行：" + (newRow.Node?.JsonPath ?? "?")
                 + " ▲=" + (newRow.MoveUpCommand is null ? "null" : newRow.MoveUpCommand.CanExecute(null).ToString())
                 + " ▼=" + (newRow.MoveDownCommand is null ? "null" : newRow.MoveDownCommand.CanExecute(null).ToString()));
@@ -2003,6 +2215,7 @@ namespace CBHK.Probe
             checks.That(bad == 0, "资产库里每个 mcdoc 都能解析", "失败文件=" + bad);
             return checks.Finish("--case parse-scan");
         }
+        #endregion
 
         /// <summary>1.14 起全部正式版（Wiki「Java版版本记录」与 api.spyglassmc.com 的 type=release 交叉核对过）。</summary>
         private static readonly string[] ReleaseVersions =
@@ -2016,6 +2229,7 @@ namespace CBHK.Probe
                 "26.1", "26.1.1", "26.1.2", "26.2", "26.3"
         };
 
+        #region 方法
         /// <summary>
         /// 注册表资产体检：1.14 起每个正式版都要有 Registries/&lt;版本&gt;.json。
         /// 缺文件不会报错，只是该版本从下拉里消失、#[id] 退回最高版本的数据；
@@ -2061,13 +2275,19 @@ namespace CBHK.Probe
                     if (!ok)
                     {
                         badShape++;
-                        if (firstBad.Length == 0) firstBad = name + "(keys=" + keys + ")";
+                        if (firstBad.Length == 0)
+                        {
+                            firstBad = name + "(keys=" + keys + ")";
+                        }
                     }
                 }
                 catch (Exception ex)
                 {
                     badShape++;
-                    if (firstBad.Length == 0) firstBad = name + "(" + ex.GetType().Name + ")";
+                    if (firstBad.Length == 0)
+                    {
+                        firstBad = name + "(" + ex.GetType().Name + ")";
+                    }
                 }
             }
             checks.That(badShape == 0, "每份注册表都能解析且 block/item/entity_type 非空",
@@ -2101,9 +2321,15 @@ namespace CBHK.Probe
                 {
                     string path = System.IO.Path.Combine(other, name + ".json");
                     bool same = System.IO.File.Exists(path) && string.Equals(Sha256Of(path), hashes[name], StringComparison.Ordinal);
-                    if (same) continue;
+                    if (same)
+                    {
+                        continue;
+                    }
                     dirDiff++;
-                    if (firstDiff.Length == 0) firstDiff = name + " 在 " + other;
+                    if (firstDiff.Length == 0)
+                    {
+                        firstDiff = name + " 在 " + other;
+                    }
                 }
             }
             checks.That(dirDiff == 0, "Debug/Release/Probe 三份注册表逐文件相同",
@@ -2165,7 +2391,10 @@ namespace CBHK.Probe
                     if (root.Properties().Count() < 300 || usable == 0)
                     {
                         badShape++;
-                        if (firstShapeBad.Length == 0) firstShapeBad = name + "(blocks=" + usable + ")";
+                        if (firstShapeBad.Length == 0)
+                        {
+                            firstShapeBad = name + "(blocks=" + usable + ")";
+                        }
                         continue;
                     }
 
@@ -2174,22 +2403,30 @@ namespace CBHK.Probe
                     if (loaded != usable)
                     {
                         countMismatch++;
-                        if (firstCountBad.Length == 0) firstCountBad = name + "(load=" + loaded + " file=" + usable + ")";
+                        if (firstCountBad.Length == 0)
+                        {
+                            firstCountBad = name + "(load=" + loaded + " file=" + usable + ")";
+                        }
                     }
 
-                    string resolved = resolve?.Invoke(null, new object[] { debugDir, name }) as string;
+                    string resolved = resolve?.Invoke(null, [debugDir, name]) as string;
                     if (resolved is null
                         || !string.Equals(System.IO.Path.GetFileNameWithoutExtension(resolved), name, StringComparison.Ordinal))
                     {
                         wrongFile++;
                         if (firstWrongFile.Length == 0)
+                        {
                             firstWrongFile = name + "(resolve=" + (resolved is null ? "-" : System.IO.Path.GetFileName(resolved)) + ")";
+                        }
                     }
                 }
                 catch (Exception ex)
                 {
                     badShape++;
-                    if (firstShapeBad.Length == 0) firstShapeBad = name + "(" + ex.GetType().Name + ")";
+                    if (firstShapeBad.Length == 0)
+                    {
+                        firstShapeBad = name + "(" + ex.GetType().Name + ")";
+                    }
                 }
             }
             checks.That(badShape == 0, "每份 BlockState 都能解析且方块表非空",
@@ -2216,9 +2453,15 @@ namespace CBHK.Probe
                 {
                     string path = System.IO.Path.Combine(other, name + ".json");
                     bool same = System.IO.File.Exists(path) && string.Equals(Sha256Of(path), hashes[name], StringComparison.Ordinal);
-                    if (same) continue;
+                    if (same)
+                    {
+                        continue;
+                    }
                     dirDiff++;
-                    if (firstDiff.Length == 0) firstDiff = name + " 在 " + other;
+                    if (firstDiff.Length == 0)
+                    {
+                        firstDiff = name + " 在 " + other;
+                    }
                 }
             }
             checks.That(dirDiff == 0, "Debug/Release/Probe 三份 BlockState 逐文件相同",
@@ -2259,7 +2502,10 @@ namespace CBHK.Probe
                 doc => { doc.GameVersion = "1.20.5"; doc.RegistryOptions = new CBHK.Utility.Data.MdocRegistryOptions(resource); });
             var condition = document.FindNode(path);
             checks.That(condition is not null, "条件节点存在", path);
-            if (condition is null) return checks.Finish("--case block-properties-resolve");
+            if (condition is null)
+            {
+                return checks.Finish("--case block-properties-resolve");
+            }
             condition.EnsureChildren();
             var block = document.FindNode(path + ".block");
             var properties = document.FindNode(path + ".properties");
@@ -2321,11 +2567,17 @@ namespace CBHK.Probe
                 + " 候选=" + (formula?.EnumOptionList?.Count ?? 0)
                 + " 编辑器=" + (editor.Text ?? "").Length.ToString() + "字符");
             checks.That(formula is not null, "formula 行存在", "$.functions[0].formula");
-            if (formula is null) return checks.Finish("--case editor-channel-writes");
+            if (formula is null)
+            {
+                return checks.Finish("--case editor-channel-writes");
+            }
             var options = (formula.EnumOptionList ?? []).Where(item => !McdocUnionSwitch.IsUnsetOption(item)).ToList();
             Console.WriteLine("[信息] formula 行选项=" + string.Join(",", options.Select(item => item?.Name)));
             checks.That(options.Count > 0, "formula 有可选成员", "候选=" + options.Count);
-            if (options.Count == 0) return checks.Finish("--case editor-channel-writes");
+            if (options.Count == 0)
+            {
+                return checks.Finish("--case editor-channel-writes");
+            }
             formula.SelectedEnumOption = options[0];
             PumpDispatcher();
             var written = document.RootJson?.Get("functions")?.Items?.FirstOrDefault()?.Get("formula");
@@ -2488,7 +2740,10 @@ namespace CBHK.Probe
                 + " 分支=[" + string.Join(",", options) + "]"
                 + " 选中=" + (rootNode?.SelectedUnionTypeName?.Name ?? "<null>"));
             checks.That(rootNode is not null, "根节点存在", "<null>");
-            if (rootNode is null) return checks.Finish("--case root-union-branch");
+            if (rootNode is null)
+            {
+                return checks.Finish("--case root-union-branch");
+            }
 
             // ① 数组文档 → 选中的必须是"数组成员"，不许落在结构支上（截图里显示 Object）
             if (rootNode.Type?.Kind == McdocTypeKind.Union)
@@ -2537,7 +2792,10 @@ namespace CBHK.Probe
             projector.Reset(document.ProjectionRoots);
             var list = document.FindNode("$.items");
             checks.That(list is not null, "列表节点存在", "$.items");
-            if (list is null) return checks.Finish("--case list-item-commands");
+            if (list is null)
+            {
+                return checks.Finish("--case list-item-commands");
+            }
             list.EnsureChildren();
             Console.WriteLine("[信息] 初始项=" + list.Items.Count
                 + " 命令=" + string.Join(",", list.Items.Select(item =>
@@ -2685,7 +2943,10 @@ namespace CBHK.Probe
                 + " 诊断=" + (rootNode?.Error ?? "-")
                 + " 顶层=" + (document?.Nodes.Count ?? 0));
             checks.That(rootNode is not null, "建出了根节点", "document=null");
-            if (rootNode is null) return checks.Finish("--case loot-table-array-root");
+            if (rootNode is null)
+            {
+                return checks.Finish("--case loot-table-array-root");
+            }
             checks.That(rootNode.Json is { Kind: McdocJsonKind.Array }, "根节点的值就是那份数组",
                 "json=" + (rootNode.Json?.Kind.ToString() ?? "<null>"));
             checks.That(rootNode.Type?.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe,
@@ -2757,7 +3018,10 @@ namespace CBHK.Probe
                 + " 箭头=" + (argumentRow?.ExpanderVisibility.ToString() ?? "<无行>")
                 + " 诊断=" + (argument?.Error ?? "-"));
             checks.That(argument is not null, "argument 行存在", entryPath);
-            if (argument is null) return checks.Finish("--case required-shell-expand");
+            if (argument is null)
+            {
+                return checks.Finish("--case required-shell-expand");
+            }
             checks.That(argumentRow?.ExpanderVisibility == System.Windows.Visibility.Visible,
                 "必选容器行有展开箭头（这是它唯一入口）",
                 "箭头=" + (argumentRow?.ExpanderVisibility.ToString() ?? "<无行>"));
@@ -2818,7 +3082,10 @@ namespace CBHK.Probe
             const string path = "$.attributes.minecraft:audio/music_volume";
             var entry = document?.FindNode(path);
             checks.That(entry is not null, "music_volume 条目行存在", path);
-            if (entry is null) return checks.Finish("--case music-volume-entry");
+            if (entry is null)
+            {
+                return checks.Finish("--case music-volume-entry");
+            }
             entry.EnsureChildren();
             var children = McdocPresenterRegistry.Default.Children(entry).ToList();
             var argument = children.FirstOrDefault(child => child.FieldName == "argument");
@@ -2919,13 +3186,19 @@ namespace CBHK.Probe
             var advancement = (CBHK.ViewModel.Generator.AdvancementViewModel)null;
             var icon = document.FindNode("$.pick");
             checks.That(icon is not null, "fixture：union 节点存在", "<无>");
-            if (icon is null) return checks.Finish("--case leftover-key-deletable");
+            if (icon is null)
+            {
+                return checks.Finish("--case leftover-key-deletable");
+            }
             icon.EnsureChildren();
             var branches = icon.UnionTypeNameList?.Select(item => item?.Name).ToList() ?? [];
             Console.WriteLine("[信息] icon 分支候选=" + string.Join(",", branches)
                 + " 前文档=" + FormatOneLine(icon.Json));
             checks.That((icon.UnionTypeNameList?.Count ?? 0) >= 2, "icon 是可选分支的 union", "候选=" + string.Join(",", branches));
-            if ((icon.UnionTypeNameList?.Count ?? 0) < 2) return checks.Finish("--case leftover-key-deletable");
+            if ((icon.UnionTypeNameList?.Count ?? 0) < 2)
+            {
+                return checks.Finish("--case leftover-key-deletable");
+            }
 
             McdocUnionSwitch.Switch(icon, 1);
             Console.WriteLine("[信息] Switch 之后立刻：选中=" + (icon.SelectedUnionTypeName?.Name ?? "<null>")
@@ -2941,7 +3214,10 @@ namespace CBHK.Probe
             var declared = new HashSet<string>(StringComparer.Ordinal);
             foreach (var field in member?.Fields ?? [])
             {
-                if (!string.IsNullOrEmpty(field?.Name)) declared.Add(field.Name);
+                if (!string.IsNullOrEmpty(field?.Name))
+                {
+                    declared.Add(field.Name);
+                }
             }
             Console.WriteLine("[信息] 切支后 选中=" + (after?.SelectedUnionTypeName?.Name ?? "<null>")
                 + " 声明=" + string.Join(",", declared)
@@ -2977,10 +3253,22 @@ namespace CBHK.Probe
             {
                 var key = target.Node?.FieldName;
                 var rowsBefore = rows.Count;
-                if (target.UnknownDeleteVisibility == System.Windows.Visibility.Visible) target.UnknownDeleteCommand.Execute(null);
-                else if (target.RemoveEntryVisibility == System.Windows.Visibility.Visible) target.RemoveEntryCommand.Execute(null);
-                else if (target.RemoveSelfVisibility == System.Windows.Visibility.Visible) target.RemoveSelfCommand.Execute(null);
-                else target.ClearCommand?.Execute(null);
+                if (target.UnknownDeleteVisibility == System.Windows.Visibility.Visible)
+                {
+                    target.UnknownDeleteCommand.Execute(null);
+                }
+                else if (target.RemoveEntryVisibility == System.Windows.Visibility.Visible)
+                {
+                    target.RemoveEntryCommand.Execute(null);
+                }
+                else if (target.RemoveSelfVisibility == System.Windows.Visibility.Visible)
+                {
+                    target.RemoveSelfCommand.Execute(null);
+                }
+                else
+                {
+                    target.ClearCommand?.Execute(null);
+                }
                 PumpDispatcher();
                 var iconJson = document.RootJson?.Get("pick");
                 var gone = iconJson?.Kind != McdocJsonKind.Object || iconJson.Get(key) is null;
@@ -3136,11 +3424,17 @@ namespace CBHK.Probe
         {
             var map = mapPath == "$" ? document?.Nodes.FirstOrDefault() : document?.FindNode(mapPath);
             checks.That(map is not null, label + "：map 行存在", mapPath);
-            if (map is null) return;
+            if (map is null)
+            {
+                return;
+            }
             map.EnsureChildren();
             var placeholder = map.Children.FirstOrDefault(child => child.IsDynamicKey);
             checks.That(placeholder is not null, label + "：有新键占位行", "<无>");
-            if (placeholder is null) return;
+            if (placeholder is null)
+            {
+                return;
+            }
             placeholder.EditingKey = key;
             placeholder.AddEntryCommand?.Execute(null);
             PumpDispatcher();
@@ -3148,10 +3442,16 @@ namespace CBHK.Probe
             mapAfter?.EnsureChildren();
             var entry = (mapAfter?.Children ?? []).FirstOrDefault(child => child.IsMapEntry);
             checks.That(entry is not null, label + "：新条目节点建出来了", "<无>");
-            if (entry is null) return;
+            if (entry is null)
+            {
+                return;
+            }
             var row = RowOf(vm, onlyRows, entry);
             checks.That(row is not null, label + "：新条目行在投影里", "<无>");
-            if (row is null) return;
+            if (row is null)
+            {
+                return;
+            }
             var exits = DeleteExits(row);
             checks.That(entry.IsExpanded, label + "：新条目当场展开（与可选字段 ⊕ 同一揭示规则）",
                 "expanded=" + entry.IsExpanded);
@@ -3193,7 +3493,10 @@ namespace CBHK.Probe
             CBHK.ViewModel.Generator.McdocGeneratorViewModelBase vm, McdocTreeDocument document, string path)
         {
             var node = document?.FindNode(path);
-            if (node?.SetDefaultCommand?.CanExecute(null) == true) node.SetDefaultCommand.Execute(null);
+            if (node?.SetDefaultCommand?.CanExecute(null) == true)
+            {
+                node.SetDefaultCommand.Execute(null);
+            }
             PumpDispatcher();
             var after = document.FindNode(path);
             after?.EnsureChildren();
@@ -3214,10 +3517,22 @@ namespace CBHK.Probe
         private static int DeleteExits(McdocRow row)
         {
             var count = 0;
-            if (row.UnknownDeleteVisibility == System.Windows.Visibility.Visible) count++;
-            if (row.RemoveEntryVisibility == System.Windows.Visibility.Visible) count++;
-            if (row.RemoveSelfVisibility == System.Windows.Visibility.Visible) count++;
-            if (row.ClearVisibility == System.Windows.Visibility.Visible) count++;
+            if (row.UnknownDeleteVisibility == System.Windows.Visibility.Visible)
+            {
+                count++;
+            }
+            if (row.RemoveEntryVisibility == System.Windows.Visibility.Visible)
+            {
+                count++;
+            }
+            if (row.RemoveSelfVisibility == System.Windows.Visibility.Visible)
+            {
+                count++;
+            }
+            if (row.ClearVisibility == System.Windows.Visibility.Visible)
+            {
+                count++;
+            }
             return count;
         }
 
@@ -3321,13 +3636,19 @@ namespace CBHK.Probe
             projector.Reset(document.ProjectionRoots);
 
             var root = document.Nodes.FirstOrDefault();
-            if (root is not null) root.DependsOnRuntimeData = true;   // 钉住"运行期依赖父级"这条分支
+            if (root is not null)
+            {
+                root.DependsOnRuntimeData = true;   // 钉住"运行期依赖父级"这条分支
+            }
             checks.That(root?.DependsOnRuntimeData == true, "夹具：父级按运行期依赖处理",
                 "runtimeDep=" + (root?.DependsOnRuntimeData ?? false));
             var box = document.FindNode("$.box");
             checks.That(box?.SetDefaultCommand?.CanExecute(null) == true, "夹具：可选结构体 box 有 ⊕",
                 box is null ? "节点=null" : "json=" + (box.Json?.Kind.ToString() ?? "<null>"));
-            if (box is null) return;
+            if (box is null)
+            {
+                return;
+            }
             box.SetDefaultCommand.Execute(null);
             var rowsNow = (document.FindNode("$.box")?.IsExpanded == true)
                 ? projector.Rows.Count(row => row.Node?.JsonPath?.StartsWith("$.box.", StringComparison.Ordinal) == true)
@@ -3345,7 +3666,10 @@ namespace CBHK.Probe
         private static bool SelectVersion(CBHK.ViewModel.Generator.McdocGeneratorViewModelBase vm, string version)
         {
             var option = vm.GameVersionOptions.FirstOrDefault(item => item?.Name == version);
-            if (option is null) return false;
+            if (option is null)
+            {
+                return false;
+            }
             vm.SelectedGameVersionOption = option;
             return true;
         }
@@ -3361,13 +3685,19 @@ namespace CBHK.Probe
         {
             var node = document?.FindNode(path);
             checks.That(node is not null, label + "：字段行存在", document is null ? "document=null" : "path=" + path);
-            if (node is null) return;
+            if (node is null)
+            {
+                return;
+            }
             checks.That(node.Json is null, label + "：前置是缺省字段（只有一行 ⊕）",
                 "json=" + (node.Json?.Kind.ToString() ?? "<null>"));
             node.EnsureChildren();
             var add = node.SetDefaultCommand;
             checks.That(add?.CanExecute(null) == true, label + "：⊕ 可点", add is null ? "命令=null" : "CanExecute=false");
-            if (add?.CanExecute(null) != true) return;
+            if (add?.CanExecute(null) != true)
+            {
+                return;
+            }
 
             add.Execute(null);
             var rowsNow = ChildRowCount(vm, path);
@@ -3381,7 +3711,10 @@ namespace CBHK.Probe
                     + " 子级=" + (row.Node?.Children.Count ?? -1) + " built=" + (row.Node?.ChildrenBuilt ?? false));
             }
             var expandedNow = node.IsExpanded;
-            if (rowsNow == 0) PumpDispatcher();     // 宿主"延后一拍"
+            if (rowsNow == 0)
+            {
+                PumpDispatcher();     // 宿主"延后一拍"
+            }
             var rowsAfter = ChildRowCount(vm, path);
             Console.WriteLine("[信息] " + label + " 延后一拍：子行=" + rowsAfter);
             checks.That(node.Json is { Kind: McdocJsonKind.Object }, label + "：⊕ 落成对象",
@@ -3409,10 +3742,16 @@ namespace CBHK.Probe
             checks.That(reopened?.Json is null && addAgain?.CanExecute(null) == true,
                 label + "：清空后回到 ⊕ 行（可再加）",
                 "json=" + (reopened?.Json?.Kind.ToString() ?? "<null>") + " 命令=" + (addAgain is not null));
-            if (addAgain?.CanExecute(null) != true) return;
+            if (addAgain?.CanExecute(null) != true)
+            {
+                return;
+            }
             addAgain.Execute(null);
             var secondNow = ChildRowCount(vm, path);
-            if (secondNow == 0) PumpDispatcher();
+            if (secondNow == 0)
+            {
+                PumpDispatcher();
+            }
             var secondAfter = ChildRowCount(vm, path);
             Console.WriteLine("[信息] " + label + " 清空再 ⊕：立即=" + secondNow + " 延后一拍=" + secondAfter
                 + " expanded=" + (reopened?.IsExpanded ?? false));
@@ -3432,7 +3771,10 @@ namespace CBHK.Probe
         private static int ChildRowCount(CBHK.ViewModel.Generator.McdocGeneratorViewModelBase vm, string path)
         {
             var rows = vm?.Rows;
-            if (rows is null) return 0;
+            if (rows is null)
+            {
+                return 0;
+            }
             var prefix = path + ".";
             return rows.Count(row => row.Node?.JsonPath?.StartsWith(prefix, StringComparison.Ordinal) == true);
         }
@@ -3566,7 +3908,10 @@ namespace CBHK.Probe
         {
             var rows = vm?.Rows;
             Console.WriteLine("[行视图] " + label + " 总行数=" + (rows?.Count ?? 0));
-            if (rows is null) return;
+            if (rows is null)
+            {
+                return;
+            }
             var start = -1;
             var depth = 0;
             for (var i = 0; i < rows.Count; i++)
@@ -3577,7 +3922,10 @@ namespace CBHK.Probe
                     continue;
                 }
                 var row = rows[i];
-                if (row.Depth <= depth) break;
+                if (row.Depth <= depth)
+                {
+                    break;
+                }
                 var head = row.Head;
                 Console.WriteLine("   " + new string('.', row.Depth * 2) + " " + row.DisplayLabel
                     + " | kind=" + row.Kind
@@ -3607,7 +3955,7 @@ namespace CBHK.Probe
         {
             var value = McdocType.Create(McdocTypeKind.Dispatcher);
             value.Registry = McdocBlockStates.Registry;
-            value.Indices = [McdocIndex.Dynamic(new List<string> { "block" })];
+            value.Indices = [McdocIndex.Dynamic(["block"])];
             return value;
         }
 
@@ -3636,7 +3984,10 @@ namespace CBHK.Probe
             var edited = McdocJsonTextParser.Parse(@"{ ""block"": """", ""properties"": { ""face"": ""wall"" } }").Root;
             var applied = McdocSyncEngine.TryApply(document, edited, out var stats) && !stats.Fallback;
             checks.That(applied, "文本→树差量可应用", "patched=" + stats.PatchedNodes.Count + " fallback=" + stats.Fallback);
-            if (!applied) return checks.Finish("--case text-edit-reevaluates-dependents");
+            if (!applied)
+            {
+                return checks.Finish("--case text-edit-reevaluates-dependents");
+            }
 
             var dependents = pipeline.RebuildDependents(stats.PatchedNodes);
             McdocProjectionSync.Apply(projector, document, stats);
@@ -3690,7 +4041,10 @@ namespace CBHK.Probe
             // 与 VM 完全一致：闸门开着时值通知直接早退（McdocGeneratorViewModelBase.cs:862）
             document.NodeValueChanged = node =>
             {
-                if (loading) return;
+                if (loading)
+                {
+                    return;
+                }
                 pipeline.OnValueChanged(node);
             };
             document.NodeStructureChanged = node => pipeline.OnStructureChanged(node);
@@ -3699,7 +4053,10 @@ namespace CBHK.Probe
 
             var blockNode = document.FindNode("$.block");
             checks.That(blockNode is not null, "拿到 block 节点", blockNode is null ? "没有节点" : "");
-            if (blockNode is null) return checks.Finish("--case value-gate-scope");
+            if (blockNode is null)
+            {
+                return checks.Finish("--case value-gate-scope");
+            }
 
             var textDirty = 0;
             bool? loadingDuringFlush = null;
@@ -3783,7 +4140,10 @@ namespace CBHK.Probe
             var (document, projector, pipeline) = Harness(new McdocTypeIndex(), rootType, @"{ ""block"": """", ""properties"": {} }");
             var node = document.FindNode("$.block");
             checks.That(node is not null, "拿到 block 节点", node is null ? "没有节点" : "");
-            if (node is null) return checks.Finish("--case required-candidate-not-blank");
+            if (node is null)
+            {
+                return checks.Finish("--case required-candidate-not-blank");
+            }
 
             // 行上显示着候选、编辑器文本空着：落盘的必须是候选，不是 ""
             node.EnumOptionList = new System.Collections.ObjectModel.ObservableCollection<EnumMember>
@@ -3865,11 +4225,17 @@ namespace CBHK.Probe
                 doc => { doc.RegistryOptions = RegistryOptionsFor(blockStateDir); doc.GameVersion = "1.21.11"; });
             var node = Reach(document, "$.block") ?? document.FindNode("$.block");
             checks.That(node is not null, "拿到可选 block 行", node is null ? "没有" : "");
-            if (node is null) return checks.Finish("--case optional-id-field-defaults-to-unset");
+            if (node is null)
+            {
+                return checks.Finish("--case optional-id-field-defaults-to-unset");
+            }
 
             var options = node.EnumOptionList;
             checks.That(options is { Count: > 1 }, "有候选（含哨兵）", "候选=" + (options?.Count ?? 0));
-            if (options is not { Count: > 1 }) return checks.Finish("--case optional-id-field-defaults-to-unset");
+            if (options is not { Count: > 1 })
+            {
+                return checks.Finish("--case optional-id-field-defaults-to-unset");
+            }
             checks.That(McdocUnionSwitch.IsUnsetOption(options[0]), "候选首项是（未设置）",
                 "首项=" + (options[0]?.Name ?? "<null>"));
             checks.That(McdocUnionSwitch.IsUnsetOption(node.SelectedEnumOption), "没有值时默认选中（未设置）",
@@ -3954,7 +4320,10 @@ namespace CBHK.Probe
             host?.EnsureChildren();
             var conditions = document.FindNode("$.criteria.a.conditions");
             checks.That(conditions is not null, "拿到 conditions", conditions is null ? "没有" : "");
-            if (conditions is null) return checks.Finish("--case real-advancement-conditions-derived-state");
+            if (conditions is null)
+            {
+                return checks.Finish("--case real-advancement-conditions-derived-state");
+            }
 
             // ① 先按 ⊕ 把 conditions 建出来
             McdocCollectionEditor.Default.SetDefault(conditions, document.CreateRuntime());
@@ -4006,7 +4375,10 @@ namespace CBHK.Probe
                 doc =>
                 {
                     doc.GameVersion = "26.2"; // 资产库 26.3 起 player 换成 PredicateRef，本 case 测的是旧形状的动态键机制
-                    if (blockStateDir is not null) doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    if (blockStateDir is not null)
+                    {
+                        doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    }
                 });
 
             var host = Reach(document, "$.criteria.a");
@@ -4040,7 +4412,10 @@ namespace CBHK.Probe
                     + " 分支子级=" + player.SelectedUnionChildren.Count
                     + " 子级=" + string.Join(",", branchChildren.Take(12)));
                 var objectChild = player.SelectedUnionChildren.FirstOrDefault();
-                if (objectChild is null) continue;
+                if (objectChild is null)
+                {
+                    continue;
+                }
                 var head = McdocPresenterRegistry.Default.For(objectChild)?.Describe(objectChild);
                 Console.WriteLine("[信息]   子级明细 IsDynamicKey=" + objectChild.IsDynamicKey + " Key=" + (objectChild.Key ?? "<null>")
                     + " RowKind=" + (head?.RowKind.ToString() ?? "?")
@@ -4059,7 +4434,10 @@ namespace CBHK.Probe
                     + " grandJson=" + (objectChild.Parent?.Parent?.Json?.Kind.ToString() ?? "<null>")
                     + " playerField=" + (player.FieldName ?? "<null>")
                     + " playerParentJson=" + (player.Parent?.Json?.Kind.ToString() ?? "<null>"));
-                if (branchIndex != 0) continue;
+                if (branchIndex != 0)
+                {
+                    continue;
+                }
 
                 // 端到端：在「新键」占位行上选 minecraft:player 再点 ⊕，看建出来的值是什么
                 Console.WriteLine("[信息] 全部键候选=" + string.Join("|", objectChild.KeyOptionList?.Select(option => option?.Name) ?? []));
@@ -4121,14 +4499,20 @@ namespace CBHK.Probe
             McdocSimplifier.IndexTrace = line =>
             {
                 traceCount++;
-                if (line.Contains("player", StringComparison.Ordinal)) traceHits.Add(line);
+                if (line.Contains("player", StringComparison.Ordinal))
+                {
+                    traceHits.Add(line);
+                }
             };
             var (document, projector, pipeline) = Harness(index, McdocHelpers.GetRootType("advancement"),
                 @"{ ""criteria"": { ""a"": { ""trigger"": ""minecraft:enter_block"", ""conditions"": { ""player"": { ""type_specific/player"": { ""gamemode"": ""creative"" } } } } } }",
                 doc =>
                 {
                     doc.GameVersion = "26.2"; // 资产库 26.3 起 player 换成 PredicateRef，本 case 测的是旧形状的动态键机制
-                    if (blockStateDir is not null) doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    if (blockStateDir is not null)
+                    {
+                        doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    }
                 });
             var conditions = document.FindNode("$.criteria.a.conditions");
             conditions?.EnsureChildren();
@@ -4167,7 +4551,10 @@ namespace CBHK.Probe
             var resolved = entry.Type?.Kind == McdocTypeKind.Struct
                 && fields.Any(field => string.Equals(field?.FieldName, "advancements", StringComparison.Ordinal))
                 && fields.Any(field => string.Equals(field?.FieldName, "recipes", StringComparison.Ordinal));
-            if (!resolved) Console.WriteLine("[红] 条目没有解成 PlayerPredicate（Type=" + (entry.Type?.Kind.ToString() ?? "<null>") + "）");
+            if (!resolved)
+            {
+                Console.WriteLine("[红] 条目没有解成 PlayerPredicate（Type=" + (entry.Type?.Kind.ToString() ?? "<null>") + "）");
+            }
             return resolved ? 0 : 1;
         }
 
@@ -4295,7 +4682,10 @@ namespace CBHK.Probe
             var thirdRow = RowOf();
             checks.That(thirdRow?.Node?.Json is { Kind: McdocJsonKind.Boolean }, "第三次选回 Boolean 后文档里又有 bool",
                 JsonOf(thirdRow?.Node));
-            if (thirdRow?.Node is { } thirdNode) thirdNode.IsFalse = false;
+            if (thirdRow?.Node is { } thirdNode)
+            {
+                thirdNode.IsFalse = false;
+            }
             PumpDispatcher();
             checks.That(RowOf()?.Node?.Json is null, "第三次取消后键还是能正常删掉", JsonOf(RowOf()?.Node));
             return checks.Finish("--case bool-unset-branch");
@@ -4341,7 +4731,10 @@ namespace CBHK.Probe
             var rounds = 0;
             System.ComponentModel.PropertyChangedEventHandler storm = (sender, e) =>
             {
-                if (!string.Equals(e.PropertyName, nameof(McdocTreeNode.IsExpanded), StringComparison.Ordinal)) return;
+                if (!string.Equals(e.PropertyName, nameof(McdocTreeNode.IsExpanded), StringComparison.Ordinal))
+                {
+                    return;
+                }
                 rounds++;
                 node.IsExpanded = !node.IsExpanded;
             };
@@ -4457,7 +4850,7 @@ namespace CBHK.Probe
                 "sel=" + (brokenSky?.SelectedUnionTypeName?.Name ?? "<null>"));
             var brokenArgument = Row(brokenSky, "argument");
             checks.That(brokenArgument is not null, "argument 行在",
-                string.Join("、", brokenSky is null ? Array.Empty<string>()
+                string.Join("、", brokenSky is null ? []
                     : McdocPresenterRegistry.Default.Children(brokenSky).Select(node => node?.FieldName ?? "?")));
             if (brokenArgument is not null)
             {
@@ -4537,7 +4930,10 @@ namespace CBHK.Probe
                 var option = row?.EnumOptionList?.FirstOrDefault(item => (item?.Name ?? "").Contains(needle, StringComparison.Ordinal));
                 checks.That(row is not null && option is not null, "Modifier 候选里有 " + needle,
                     "候选=" + string.Join("/", (row?.EnumOptionList ?? []).Select(item => item?.Name)));
-                if (row is null || option is null) return;
+                if (row is null || option is null)
+                {
+                    return;
+                }
                 row.SelectedEnumOption = option;
                 // 宿主顺序：先把值写回文档，再通知依赖重建（McdocGeneratorViewModelBase.cs:1424）。
                 // 节点在上一拍通知里可能已经被换掉，通知必须打在文档当前的那个节点上。
@@ -4557,7 +4953,7 @@ namespace CBHK.Probe
                     FormatOneLine(switched.RootJson));
                 var switchedArgument = Row(Sky(switched), "argument");
                 checks.That(switchedArgument is not null, "argument 行还在（只是回到未设置）",
-                    string.Join("、", (Sky(switched) is null ? Array.Empty<string>()
+                    string.Join("、", (Sky(switched) is null ? []
                         : McdocPresenterRegistry.Default.Children(Sky(switched)).Select(node => node?.FieldName ?? "?"))));
                 checks.That(switchedArgument?.Json is null, "argument 行没有值",
                     "json=" + (switchedArgument?.Json?.Kind.ToString() ?? "<null>"));
@@ -4619,7 +5015,10 @@ namespace CBHK.Probe
                 var option = row?.EnumOptionList?.FirstOrDefault(item => (item?.Name ?? "").Contains(needle, StringComparison.Ordinal));
                 checks.That(row is not null && option is not null, "Modifier 候选里有 " + needle,
                     "候选=" + string.Join("/", (row?.EnumOptionList ?? []).Select(item => item?.Name)));
-                if (row is null || option is null) return;
+                if (row is null || option is null)
+                {
+                    return;
+                }
                 row.SelectedEnumOption = option;
                 McdocCollectionEditor.Default.ApplyNodeValue(row);
                 var liveSky = Sky();
@@ -4635,7 +5034,10 @@ namespace CBHK.Probe
                 var option = arg?.UnionOptions?.FirstOrDefault(item => (item?.Name ?? "").Contains(needle, StringComparison.Ordinal));
                 checks.That(arg is not null && option is not null, "Argument 候选里有 " + needle,
                     "候选=" + string.Join("/", (arg?.UnionOptions ?? []).Select(item => item?.Name)));
-                if (arg is null || option is null) return;
+                if (arg is null || option is null)
+                {
+                    return;
+                }
                 arg.SelectedUnionOption = option;
                 var liveSky = Sky();
                 liveSky?.EnsureChildren();
@@ -4718,11 +5120,17 @@ namespace CBHK.Probe
             var entry = attributes is null ? null : McdocPresenterRegistry.Default.Children(attributes)
                 .FirstOrDefault(c => (c?.FieldName ?? "").Contains("natural_mob_spawns"));
             checks.That(entry is not null, "attributes 下建出了 natural_mob_spawns 条目", "entry=null");
-            if (entry is null) return checks.Finish("--case enum-mismatch-candidates");
+            if (entry is null)
+            {
+                return checks.Finish("--case enum-mismatch-candidates");
+            }
             entry.EnsureChildren();
             var modifier = (McdocPresenterRegistry.Default.Children(entry) ?? []).FirstOrDefault(c => c?.FieldName == "modifier");
             checks.That(modifier is not null, "条目下建出了 modifier 行", "modifier=null");
-            if (modifier is null) return checks.Finish("--case enum-mismatch-candidates");
+            if (modifier is null)
+            {
+                return checks.Finish("--case enum-mismatch-candidates");
+            }
 
             checks.That(modifier.Type?.Kind == McdocTypeKind.Enum,
                 "modifier 保留枚举声明（不降 any）", "type=" + (modifier.Type?.Kind.ToString() ?? "<null>"));
@@ -4745,7 +5153,10 @@ namespace CBHK.Probe
                 modifier.SelectedEnumOption = (modifier.EnumOptionList ?? []).FirstOrDefault(o => o?.Name == "Override");
                 McdocCollectionEditor.Default.ApplyNodeValue(modifier);
                 // 与 VM 同序：先落盘、再补一拍通知（setter 自己那拍发生在写盘之前，读到的是旧值）
-                if (document.FindNode(modifier.JsonPath) is { } written) pipeline.OnValueChanged(written);
+                if (document.FindNode(modifier.JsonPath) is { } written)
+                {
+                    pipeline.OnValueChanged(written);
+                }
                 PumpDispatcher();
             }
             var healed = document.RootJson.Get("attributes").Get("minecraft:gameplay/natural_mob_spawns").Get("modifier");
@@ -4834,7 +5245,10 @@ namespace CBHK.Probe
                 doc =>
                 {
                     doc.GameVersion = "26.3";
-                    if (blockStateDir is not null) doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    if (blockStateDir is not null)
+                    {
+                        doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    }
                 });
             var conditions = document.FindNode("$.criteria.a.conditions");
             conditions?.EnsureChildren();
@@ -4843,7 +5257,10 @@ namespace CBHK.Probe
                 : McdocPresenterRegistry.Default.Children(conditions)
                     .FirstOrDefault(child => string.Equals(child?.FieldName, "player", StringComparison.Ordinal));
             checks.That(player is not null, "player 行存在", conditions is null ? "没有 conditions 节点" : "conditions 下没有 player");
-            if (player is null) return checks.Finish("--case illegal-shape-diag");
+            if (player is null)
+            {
+                return checks.Finish("--case illegal-shape-diag");
+            }
             player.EnsureChildren();
             document.Validate();
 
@@ -4871,7 +5288,10 @@ namespace CBHK.Probe
                 doc =>
                 {
                     doc.GameVersion = "26.3";
-                    if (blockStateDir is not null) doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    if (blockStateDir is not null)
+                    {
+                        doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    }
                 });
             var conditions2 = document2.FindNode("$.criteria.a.conditions");
             conditions2?.EnsureChildren();
@@ -4930,7 +5350,10 @@ namespace CBHK.Probe
                     doc =>
                     {
                         doc.GameVersion = "26.3";
-                        if (blockStateDir is not null) doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                        if (blockStateDir is not null)
+                        {
+                            doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                        }
                     });
                 var conditions = document.FindNode("$.criteria.a.conditions");
                 conditions?.EnsureChildren();
@@ -5000,7 +5423,10 @@ namespace CBHK.Probe
                 doc =>
                 {
                     doc.GameVersion = "26.2"; // 资产库 26.3 起 player 换成 PredicateRef，本 case 测的是旧形状的动态键机制
-                    if (blockStateDir is not null) doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    if (blockStateDir is not null)
+                    {
+                        doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    }
                 });
             var checks = new Checks();
             var conditions = document.FindNode("$.criteria.a.conditions");
@@ -5009,18 +5435,27 @@ namespace CBHK.Probe
             var playerNode = McdocPresenterRegistry.Default.Children(conditions)
                 .FirstOrDefault(child => string.Equals(child?.FieldName, "player", StringComparison.Ordinal));
             checks.That(playerNode is not null, "conditions 下有 player 行");
-            if (playerNode is null) return checks.Finish("--case player-branch-add");
+            if (playerNode is null)
+            {
+                return checks.Finish("--case player-branch-add");
+            }
             var options = playerNode?.UnionTypeNameList ?? [];
             var objectOption = options.FirstOrDefault(option => string.Equals(option?.Name, "Object", StringComparison.Ordinal));
             checks.That(objectOption is not null, "Object 分支存在", string.Join("|", options.Select(option => option?.Name ?? "?")));
-            if (objectOption is null) return checks.Finish("--case player-branch-add");
+            if (objectOption is null)
+            {
+                return checks.Finish("--case player-branch-add");
+            }
 
             var switched = McdocUnionSwitch.SwitchTo(playerNode, objectOption);
             checks.That(switched, "切到 Object 分支", "选中=" + (playerNode.SelectedUnionTypeName?.Name ?? "<null>"));
             var placeholder = McdocPresenterRegistry.Default.Children(playerNode)
                 .FirstOrDefault(child => child?.IsDynamicKey == true);
             checks.That(placeholder is not null, "Object 分支下有动态键占位行");
-            if (placeholder is null) return checks.Finish("--case player-branch-add");
+            if (placeholder is null)
+            {
+                return checks.Finish("--case player-branch-add");
+            }
 
             // ① 分支节点的 JSON 不许镜像到占位行上：一旦非空，⊕ 会走进"重命名"分支静默失败
             checks.That(placeholder.Json is null, "占位行没有被写上 union 的 JSON",
@@ -5037,7 +5472,10 @@ namespace CBHK.Probe
             placeholder.SelectedKey = target;
             var canCommit = placeholder.AddEntryCommand?.CanExecute(null) == true;
             checks.That(canCommit, "选中键后 ⊕ 可用", "键=[" + placeholder.EditingKey + "]");
-            if (canCommit) placeholder.AddEntryCommand.Execute(null);
+            if (canCommit)
+            {
+                placeholder.AddEntryCommand.Execute(null);
+            }
 
             var expectedPath = "$.criteria.a.conditions.player.minecraft:type_specific/player";
             var entry = document.FindNode(expectedPath);
@@ -5089,7 +5527,10 @@ namespace CBHK.Probe
                 doc =>
                 {
                     doc.GameVersion = "26.3";
-                    if (blockStateDir is not null) doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    if (blockStateDir is not null)
+                    {
+                        doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    }
                 });
             var checks = new Checks();
             var conditions = document.FindNode("$.criteria.a.conditions");
@@ -5097,16 +5538,25 @@ namespace CBHK.Probe
             var playerNode = McdocPresenterRegistry.Default.Children(conditions)
                 .FirstOrDefault(child => string.Equals(child?.FieldName, "player", StringComparison.Ordinal));
             checks.That(playerNode is not null, "conditions 下有 player 行");
-            if (playerNode is null) return checks.Finish("--case union-unset-recursion");
+            if (playerNode is null)
+            {
+                return checks.Finish("--case union-unset-recursion");
+            }
             ExpandAll(document.Nodes);
             projector.Reset(document.ProjectionRoots);
             var row = projector.Find(playerNode);
             checks.That(row is not null, "player 行已投影");
-            if (row is null) return checks.Finish("--case union-unset-recursion");
+            if (row is null)
+            {
+                return checks.Finish("--case union-unset-recursion");
+            }
             var unset = row.UnionOptions?.FirstOrDefault(McdocUnionSwitch.IsUnsetOption);
             checks.That(unset is not null, "分支下拉里有（未设置）",
                 string.Join("|", (row.UnionOptions ?? []).Select(option => option?.Name ?? "?")));
-            if (unset is null) return checks.Finish("--case union-unset-recursion");
+            if (unset is null)
+            {
+                return checks.Finish("--case union-unset-recursion");
+            }
 
             // 模拟 WPF ComboBox 的双向绑定：源抬通知 → 目标重读 → 实例不同就写回源。
             // 真机上这条环直接递归到栈溢出（截图断在 McdocRow.OnPropertyChanged）。
@@ -5114,11 +5564,20 @@ namespace CBHK.Probe
             var last = row.SelectedUnionOption;
             System.ComponentModel.PropertyChangedEventHandler sink = (_, args) =>
             {
-                if (args.PropertyName is not ("" or "SelectedUnionOption" or "Kind" or "Head")) return;
+                if (args.PropertyName is not ("" or "SelectedUnionOption" or "Kind" or "Head"))
+                {
+                    return;
+                }
                 var option = row.SelectedUnionOption;
-                if (ReferenceEquals(option, last)) return;
+                if (ReferenceEquals(option, last))
+                {
+                    return;
+                }
                 last = option;
-                if (++rounds > 20) return;   // 环路保护：真递归会在这里被截断，靠断言判红
+                if (++rounds > 20)
+                {
+                    return;   // 环路保护：真递归会在这里被截断，靠断言判红
+                }
                 row.SelectedUnionOption = option;
             };
             row.PropertyChanged += sink;
@@ -5175,7 +5634,10 @@ namespace CBHK.Probe
                 doc =>
                 {
                     doc.GameVersion = "26.2"; // 资产库 26.3 起 player 换成 PredicateRef，本 case 测的是旧形状的动态键机制
-                    if (blockStateDir is not null) doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    if (blockStateDir is not null)
+                    {
+                        doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    }
                 });
             var checks = new Checks();
             var conditions = document.FindNode("$.criteria.a.conditions");
@@ -5183,21 +5645,32 @@ namespace CBHK.Probe
             var playerNode = McdocPresenterRegistry.Default.Children(conditions)
                 .FirstOrDefault(child => string.Equals(child?.FieldName, "player", StringComparison.Ordinal));
             checks.That(playerNode is not null, "conditions 下有 player 行");
-            if (playerNode is null) return checks.Finish("--case key-select-after-add");
+            if (playerNode is null)
+            {
+                return checks.Finish("--case key-select-after-add");
+            }
             var objectOption = (playerNode.UnionTypeNameList ?? [])
                 .FirstOrDefault(option => string.Equals(option?.Name, "Object", StringComparison.Ordinal));
             checks.That(objectOption is not null, "Object 分支存在");
             if (objectOption is null || !McdocUnionSwitch.SwitchTo(playerNode, objectOption))
+            {
                 return checks.Finish("--case key-select-after-add");
+            }
 
             var placeholder = McdocPresenterRegistry.Default.Children(playerNode)
                 .FirstOrDefault(child => child?.IsDynamicKey == true);
             checks.That(placeholder is not null, "Object 分支下有动态键占位行");
-            if (placeholder is null) return checks.Finish("--case key-select-after-add");
+            if (placeholder is null)
+            {
+                return checks.Finish("--case key-select-after-add");
+            }
             // 此时文档里还没有任何键 ⇒ 候选 = 完整声明序，用来算"下一位"的期望值
             var order = (placeholder.KeyOptionList ?? []).Select(option => option?.Name).ToList();
             checks.That(order.Count > 2, "键候选取到了注册表成员", "候选数=" + order.Count);
-            if (order.Count <= 2) return checks.Finish("--case key-select-after-add");
+            if (order.Count <= 2)
+            {
+                return checks.Finish("--case key-select-after-add");
+            }
             // 故意选中间那一项：证明是"用掉的那一项的下一位"，不是"候选里的第一项"
             var used = placeholder.KeyOptionList[1];
             placeholder.SelectedKey = used;
@@ -5211,7 +5684,10 @@ namespace CBHK.Probe
             var refreshed = McdocPresenterRegistry.Default.Children(live)
                 .FirstOrDefault(child => child?.IsDynamicKey == true);
             checks.That(refreshed is not null, "重建后还有占位行");
-            if (refreshed is null) return checks.Finish("--case key-select-after-add");
+            if (refreshed is null)
+            {
+                return checks.Finish("--case key-select-after-add");
+            }
             var expected = order[2];
             checks.That(refreshed.SelectedKey is not null, "新占位行的下拉不是空白",
                 "selected=" + (refreshed.SelectedKey?.Name ?? "<null>") + " editing=[" + refreshed.EditingKey + "]");
@@ -5255,14 +5731,20 @@ namespace CBHK.Probe
             dimension.LoadMcdocTree("{ \"attributes\": {} }");
             var document = DocumentOf(dimension);
             checks.That(document is not null, "文档建出来了", "<null>");
-            if (document is null) return checks.Finish("--case optional-bool-row");
+            if (document is null)
+            {
+                return checks.Finish("--case optional-bool-row");
+            }
 
             const string key = "minecraft:audio/firefly_bush_sounds";
             var map = document.FindNode("$.attributes");
             map?.EnsureChildren();
             var placeholder = map?.Children.FirstOrDefault(child => child.IsDynamicKey);
             checks.That(placeholder is not null, "attributes 有新键占位行", "<无>");
-            if (placeholder is null) return checks.Finish("--case optional-bool-row");
+            if (placeholder is null)
+            {
+                return checks.Finish("--case optional-bool-row");
+            }
             placeholder.EditingKey = key;
             placeholder.AddEntryCommand?.Execute(null);
             PumpDispatcher();
@@ -5271,7 +5753,10 @@ namespace CBHK.Probe
             mapAfter?.EnsureChildren();
             var entry = mapAfter?.Children.FirstOrDefault(child => child.IsMapEntry && child.FieldName == key);
             checks.That(entry is not null, "条目节点建出来了", "$.attributes." + key);
-            if (entry is null) return checks.Finish("--case optional-bool-row");
+            if (entry is null)
+            {
+                return checks.Finish("--case optional-bool-row");
+            }
             entry.EnsureChildren();
             DumpShape(entry, 0, 2);
             var row = RowOf(dimension, null, entry);
@@ -5368,7 +5853,10 @@ namespace CBHK.Probe
             mapAfter?.EnsureChildren();
             var entry = mapAfter?.Children.FirstOrDefault(child => child.IsMapEntry && child.FieldName == key);
             checks.That(entry is not null, "枚举属性条目建出来了", "$.attributes." + key);
-            if (entry is null) return checks.Finish("--case optional-enum-row");
+            if (entry is null)
+            {
+                return checks.Finish("--case optional-enum-row");
+            }
             entry.EnsureChildren();
 
             // 候选来自 moon_phase 枚举：先选一个成员把值落进文档，行上应该是枚举下拉
@@ -5377,7 +5865,10 @@ namespace CBHK.Probe
                 + string.Join("|", (options ?? []).Take(4).Select(option => option?.Name)));
             var member = options?.FirstOrDefault(option => !McdocUnionSwitch.IsUnsetOption(option));
             checks.That(member is not null, "枚举条目挑得出可选项", (options?.Count ?? 0).ToString());
-            if (member is null) return checks.Finish("--case optional-enum-row");
+            if (member is null)
+            {
+                return checks.Finish("--case optional-enum-row");
+            }
 
             entry.SelectedEnumOption = member;
             PumpDispatcher();
@@ -5575,7 +6066,10 @@ namespace CBHK.Probe
         {
             foreach (var node in nodes ?? [])
             {
-                if (node is null) continue;
+                if (node is null)
+                {
+                    continue;
+                }
                 node.EnsureChildren();
                 node.IsExpanded = true;
                 ExpandAll(McdocPresenterRegistry.Default.Children(node));
@@ -5598,8 +6092,14 @@ namespace CBHK.Probe
             {
                 var list = new MetaType { Kind = MetaTypeKind.List, ElementType = new MetaType { Kind = MetaTypeKind.Int } };
                 list.AttributeList = new Dictionary<string, MetaValue>(StringComparer.Ordinal);
-                if (from is not null) list.AttributeList["LengthFrom"] = new MetaValue { LiteralValue = from };
-                if (to is not null) list.AttributeList["LengthTo"] = new MetaValue { LiteralValue = to };
+                if (from is not null)
+                {
+                    list.AttributeList["LengthFrom"] = new MetaValue { LiteralValue = from };
+                }
+                if (to is not null)
+                {
+                    list.AttributeList["LengthTo"] = new MetaValue { LiteralValue = to };
+                }
                 return McdocBridge.FromMetaType(list);
             }
 
@@ -5773,13 +6273,19 @@ namespace CBHK.Probe
                 checks.That(anyPaths.Count == 0, entryId + " 模板没有退化成 any 的行", string.Join(",", anyPaths.Take(5)));
                 checks.That(diagnostics.Count == 0, entryId + " 模板在默认版本下没有诊断",
                     string.Join(" | ", diagnostics.Select(item => item.Message).Take(3)));
-                if (unknown > 0) stale.Add(entryId + "(" + unknown + ")");
+                if (unknown > 0)
+                {
+                    stale.Add(entryId + "(" + unknown + ")");
+                }
             }
 
             foreach (var pair in entries)
             {
                 var full = System.IO.Path.Combine(appDir, pair.Value.StringValue ?? "");
-                if (System.IO.Directory.Exists(full)) full = System.IO.Path.Combine(full, "empty.json");
+                if (System.IO.Directory.Exists(full))
+                {
+                    full = System.IO.Path.Combine(full, "empty.json");
+                }
                 Inspect(pair.Key, full);
             }
 
@@ -5892,7 +6398,10 @@ namespace CBHK.Probe
                 + " editor=" + (head?.EditorKind.ToString() ?? "?")
                 + " branch=" + (node.SelectedUnionTypeName?.Name ?? "<null>")
                 + " 分支数=" + (node.UnionTypeNameList?.Count ?? 0));
-            if (depth >= maxDepth) return;
+            if (depth >= maxDepth)
+            {
+                return;
+            }
             node.EnsureChildren();
             foreach (var child in McdocPresenterRegistry.Default.Children(node)) DumpShape(child, depth + 1, maxDepth);
         }
@@ -5900,7 +6409,10 @@ namespace CBHK.Probe
 
         private static void DumpNode(string label, McdocTreeNode node, int depth)
         {
-            if (node is null || depth > 2) return;
+            if (node is null || depth > 2)
+            {
+                return;
+            }
             var children = McdocPresenterRegistry.Default.Children(node).ToList();
             Console.WriteLine("[信息] " + new string(' ', depth * 2) + label
                 + " Declared=" + (node.DeclaredType?.Kind.ToString() ?? "?")
@@ -5937,7 +6449,10 @@ namespace CBHK.Probe
             checks.That(node is not null, "拿到 c 节点", node is null ? "没有" : "");
             var before = node is null ? [] : McdocPresenterRegistry.Default.Children(node).Select(child => child?.FieldName ?? "?").ToList();
             checks.That(before.Count > 0, "前置：c 下面有 block 子行", "children=" + string.Join(",", before));
-            if (node is null || before.Count == 0) return checks.Finish("--case delete-field-clears-children");
+            if (node is null || before.Count == 0)
+            {
+                return checks.Finish("--case delete-field-clears-children");
+            }
 
             checks.That(node.RemoveFieldCommand is not null, "可选字段有删除入口", node.RemoveFieldCommand is null ? "没有" : "");
             node.RemoveFieldCommand?.Execute(null);
@@ -5973,7 +6488,10 @@ namespace CBHK.Probe
                 doc =>
                 {
                     doc.GameVersion = "26.2"; // 资产库 26.3 起 player 换成 PredicateRef，本 case 测的是旧形状的动态键机制
-                    if (blockStateDir is not null) doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    if (blockStateDir is not null)
+                    {
+                        doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    }
                 });
 
             var host = Reach(document, "$.criteria.a");
@@ -5982,7 +6500,10 @@ namespace CBHK.Probe
             conditions?.EnsureChildren();   // 分支候选是 union 表现器在 populate 时挂上的
             checks.That(conditions is not null, "拿到 criteria.a.conditions 节点",
                 conditions is null ? "没有节点" : "Declared=" + (conditions.DeclaredType?.Kind.ToString() ?? "?"));
-            if (conditions is null) return checks.Finish("--case real-advancement-conditions-attached");
+            if (conditions is null)
+            {
+                return checks.Finish("--case real-advancement-conditions-attached");
+            }
 
             var children = McdocPresenterRegistry.Default.Children(conditions).Select(child => child?.FieldName ?? "?").ToList();
             // 真 schema 的 ...TriggerBase 必须已经摊平：player 是一行真字段，不是没有名字的占位行
@@ -6093,7 +6614,10 @@ namespace CBHK.Probe
             var (document, projector, pipeline) = Harness(new McdocTypeIndex(), rootType, @"{}");
             var node = document.FindNode("$.u");
             checks.That(node is not null, "拿到可选 union 行", node is null ? "没有节点" : "");
-            if (node is null) return checks.Finish("--case optional-union-no-detached-branch");
+            if (node is null)
+            {
+                return checks.Finish("--case optional-union-no-detached-branch");
+            }
 
             // 程序里给选中项赋了值（非用户手势、也没有写值）：这一步以前会被当成"用户选了这一支"
             node.SelectedUnionTypeName = node.UnionTypeNameList![0];
@@ -6313,7 +6837,10 @@ namespace CBHK.Probe
             var checks = new Checks();
             var unionNode = document.FindNode("$.u");
             checks.That(unionNode is not null && unionNode.UnionTypeNameList.Count == 2, "两个候选分支", "");
-            if (unionNode is null) return checks.Finish("--case union-branch-stale");
+            if (unionNode is null)
+            {
+                return checks.Finish("--case union-branch-stale");
+            }
 
             checks.That(McdocUnionSwitch.SwitchTo(unionNode, unionNode.UnionTypeNameList[1]), "切到第二支", "");
             Console.WriteLine("[信息] 切支后 Children=" + unionNode.Children.Count
@@ -6394,7 +6921,10 @@ namespace CBHK.Probe
  var checks = new Checks();
  var unionNode = document.FindNode("$.u");
  checks.That(unionNode is not null && McdocUnionSwitch.SwitchTo(unionNode, unionNode.UnionTypeNameList[1]), "切到 block 那一支", "");
- if (unionNode is null) return checks.Finish("--case unset-keeps-parent-shape");
+ if (unionNode is null)
+ {
+     return checks.Finish("--case unset-keeps-parent-shape");
+ }
  pipeline.OnStructureChanged(unionNode);
  // 分支上补出 properties 的值（等价用户在行上添加）
  var blockNode = document.FindNode("$.u.block");
@@ -6402,7 +6932,10 @@ namespace CBHK.Probe
  var parent = document.FindNode("$.u.properties");
  var parentRow = parent is null ? null : projector.Find(parent);
  checks.That(parent is not null && parentRow is not null, "$.u.properties 有行", parent is null ? "没有节点" : "");
- if (parent is null || parentRow is null) return checks.Finish("--case unset-keeps-parent-shape");
+ if (parent is null || parentRow is null)
+ {
+     return checks.Finish("--case unset-keeps-parent-shape");
+ }
  parent.IsExpanded = true;
  parent.EnsureChildren();
  var kindBefore = parentRow.Kind;
@@ -6413,11 +6946,17 @@ namespace CBHK.Probe
 
  var modeNode = document.FindNode("$.u.properties.face");
  checks.That(modeNode is not null, "$.u.properties.face 有行", modeNode is null ? "没有节点" : "");
- if (modeNode is null) return checks.Finish("--case unset-keeps-parent-shape");
+ if (modeNode is null)
+ {
+     return checks.Finish("--case unset-keeps-parent-shape");
+ }
  // "选（未设置）"在这类行上等价于删掉那条动态键
  var remove = modeNode.RemoveFieldCommand;
  checks.That(remove is not null, "动态键条目有删除命令", remove is null ? "<null>" : "ok");
- if (remove is null) return checks.Finish("--case unset-keeps-parent-shape");
+ if (remove is null)
+ {
+     return checks.Finish("--case unset-keeps-parent-shape");
+ }
  remove.Execute(null);
  pipeline.OnStructureChanged(parent);
  // 这一段才是现场真正的路径：值参与动态索引 → 宿主延后一拍重建最近容器
@@ -6452,7 +6991,10 @@ namespace CBHK.Probe
             var resource = new CBHK.Model.Constant.Resource();
             var loaded = resource.LoadRegistries(registriesDir);
             checks.That(loaded > 0, "载入了注册表版本文件", "files=" + loaded);
-            if (loaded == 0) return checks.Finish("--case registry-id-namespace");
+            if (loaded == 0)
+            {
+                return checks.Finish("--case registry-id-namespace");
+            }
 
             var options = new CBHK.Utility.Data.MdocRegistryOptions(resource);
             var spec = new CBHK.Utility.Data.Mcdoc.McdocIdSpec { Registry = "block" };
@@ -6489,7 +7031,10 @@ namespace CBHK.Probe
             var node = document.FindNode("$.mode.level");
             var row = node is null ? null : projector.Find(node);
             checks.That(row is not null, "$.mode.level 有行", node is null ? "没有节点" : "");
-            if (node is null || row is null) return checks.Finish("--case diagnostics-refresh");
+            if (node is null || row is null)
+            {
+                return checks.Finish("--case diagnostics-refresh");
+            }
             checks.That(row.Diagnostics.Count > 0, "非法值先亮徽标（基线）", "count=" + row.Diagnostics.Count);
 
             // 非法值（"zzz" 不在候选里）不许假装选中第一个候选：枚举是闭合候选，选中的是这个键要落盘的值
@@ -6534,7 +7079,10 @@ namespace CBHK.Probe
             document.NodeStructureChanged = node => pipeline.OnStructureChanged(node);
             projector.AfterChildrenBuilt = node =>
             {
-                if (pipeline.Rebuilding) return;
+                if (pipeline.Rebuilding)
+                {
+                    return;
+                }
                 pipeline.RebuildTargetedOrFallback(node);
             };
             document.Load(Fixtures.CriteriaLikeHostType(),
@@ -6564,12 +7112,18 @@ namespace CBHK.Probe
             // 用"已经有行"的节点（顶层 criteria 一定在 Rows 里）；深层节点此时多半折叠着没有行
             var deep = document.FindNode("$.criteria");
             checks.That(deep is not null, "拿到有行的节点", deep is null ? "FindNode 落空" : "");
-            if (deep is null) return checks.Finish("--case projector-idle");
+            if (deep is null)
+            {
+                return checks.Finish("--case projector-idle");
+            }
             var fired = 0;
             projector.AfterChildrenBuilt = node =>
             {
                 fired++;
-                if (pipeline.Rebuilding) return;
+                if (pipeline.Rebuilding)
+                {
+                    return;
+                }
                 pipeline.RebuildTargetedOrFallback(node);
             };
             // 造一次"子级真的还没建"的状态：第一拍必须喊一次，之后绝不再喊
@@ -6579,13 +7133,19 @@ namespace CBHK.Probe
             deep.SelectedUnionChildren.Clear();
             deep.IsExpanded = true;
             var deepRow = projector.Find(deep);
-            if (deepRow is not null) projector.SpliceExpansion(deepRow);   // 用户点箭头那条路
+            if (deepRow is not null)
+            {
+                projector.SpliceExpansion(deepRow);   // 用户点箭头那条路
+            }
             var firedFirst = fired;
             checks.That(firedFirst >= 1, "用户展开且子级没建好时，要喊一次补建回调", "fired=" + firedFirst);
             for (var tick = 0; tick < 10; tick++)
             {
                 var again = projector.Find(deep);
-                if (again is not null) projector.SpliceExpansion(again);
+                if (again is not null)
+                {
+                    projector.SpliceExpansion(again);
+                }
             }
             checks.That(fired == firedFirst, "之后连做 10 次展开/重投影，补建回调不再重复触发",
                 "首次=" + firedFirst + " 之后=" + fired);
@@ -6620,7 +7180,10 @@ namespace CBHK.Probe
                 "基线：Entry 行有列表动作条", row is null ? "没有行" : row.ItemActionsVisibility.ToString());
             checks.That(row is not null && projector.Rows.Contains(row), "基线：Entry 行在 Rows 里（模板真正拿到的那个实例）",
                 row is null ? "没有行" : "Rows=" + projector.Rows.Count);
-            if (entry is null || row is null) return checks.Finish("--case entry-child-switch");
+            if (entry is null || row is null)
+            {
+                return checks.Finish("--case entry-child-switch");
+            }
 
             var union = document.FindNode("$.items[0].condition");
             checks.That(union is not null && McdocUnionSwitch.SwitchTo(union, union.UnionTypeNameList[1]), "子级切到另一支", "");
@@ -6685,7 +7248,10 @@ namespace CBHK.Probe
             var row = node is null ? null : projector.Find(node);
             checks.That(row?.UnknownDeleteVisibility == System.Windows.Visibility.Visible, "$.tset 走删键入口",
                 node is null ? "找不到节点" : row is null ? "没有行" : "field=" + (node.FieldName ?? "<空>"));
-            if (node is null || row is null) return checks.Finish("--case legacy-delete-top");
+            if (node is null || row is null)
+            {
+                return checks.Finish("--case legacy-delete-top");
+            }
 
             row.UnknownDeleteCommand.Execute(null);
             checks.That(document.RootJson.Get("tset") is null, "JSON 里删掉了", "");
@@ -6792,7 +7358,10 @@ namespace CBHK.Probe
         private static bool Edit(JsonTextState state, string key, McdocJsonValue value)
         {
             var node = state.Root.Get(key);
-            if (node is null || !state.TryCaptureMember(node, out var slot)) return false;
+            if (node is null || !state.TryCaptureMember(node, out var slot))
+            {
+                return false;
+            }
             return state.TryRewriteMember(slot, value);
         }
 
@@ -6802,7 +7371,7 @@ namespace CBHK.Probe
             Deterministic();
             // 顶层三个 + 容器里的一个（截图里的 style.test 就是后者这种）
             const string json = "{ \"a\": 1, \"b\": { \"b1\": 1, \"bKeep\": { \"deep\": 1 } }, \"keepScalar\": true, \"keepObject\": { \"x\": 1, \"y\": 2 }, \"keepArray\": [ { \"z\": 1 } ] }";
-            var keys = new[] { "keepScalar", "keepObject", "keepArray", "b.bKeep" };
+            string[] keys = ["keepScalar", "keepObject", "keepArray", "b.bKeep"];
             var checks = new Checks();
 
             var document = new McdocTreeDocument(new McdocTypeIndex());
@@ -6818,7 +7387,10 @@ namespace CBHK.Probe
                 var node = document.FindNode(path);
                 checks.That(node is not null && node.IsUnknownField, path + " · 被识别为遗留键",
                     node is null ? "找不到节点" : "IsUnknownField=" + node.IsUnknownField);
-                if (node is null) continue;
+                if (node is null)
+                {
+                    continue;
+                }
                 var head = registry.Describe(node);
                 var children = registry.Children(node);
                 var canHaveChildren = registry.CanHaveChildren(node);
@@ -6844,7 +7416,10 @@ namespace CBHK.Probe
                 var node = upgraded.FindNode("$." + key);
                 checks.That(node is not null && !node.IsUnknownField, "$." + key + " · 新版本里变回正常节点",
                     node is null ? "找不到节点" : "IsUnknownField=" + node.IsUnknownField);
-                if (node is null) continue;
+                if (node is null)
+                {
+                    continue;
+                }
                 node.EnsureChildren();
                 var children = McdocPresenterRegistry.Default.Children(node).Count;
                 checks.That(children > 0, "$." + key + " · 就地长出子级行", "children=" + children);
@@ -6871,7 +7446,10 @@ namespace CBHK.Probe
             var item = list?.Items.FirstOrDefault();
             var canDuplicate = item?.DuplicateCommand?.CanExecute(null) == true;
             checks.That(canDuplicate, "复制这一项可执行", canDuplicate ? "" : "CanExecute=false");
-            if (item?.DuplicateCommand is null) return checks.Finish("--case duplicate-item-projection");
+            if (item?.DuplicateCommand is null)
+            {
+                return checks.Finish("--case duplicate-item-projection");
+            }
 
             item.DuplicateCommand.Execute(null);
             var array = McdocTreeDocument.ResolvePath(document.RootJson, "$.list");
@@ -6915,11 +7493,17 @@ namespace CBHK.Probe
             checks.That(node?.IsUnknownField == true, "display.icon.item 是遗留键",
                 node is null ? "找不到节点" : "type=" + (node.Type?.Kind.ToString() ?? "?")
                     + " unknown=" + node.IsUnknownField);
-            if (node is null) return checks.Finish("--case legacy-delete-live");
+            if (node is null)
+            {
+                return checks.Finish("--case legacy-delete-live");
+            }
             var row = projector.Find(node);
             checks.That(row is not null && row.UnknownDeleteVisibility == System.Windows.Visibility.Visible,
                 "遗留键行有删除入口", row is null ? "没有行" : row.UnknownDeleteVisibility.ToString());
-            if (row is not null) row.UnknownDeleteCommand.Execute(null);
+            if (row is not null)
+            {
+                row.UnknownDeleteCommand.Execute(null);
+            }
             checks.That(McdocTreeDocument.ResolvePath(document.RootJson, path) is null,
                 "点击删除后活文档里的键消失",
                 "key=" + (McdocTreeDocument.ResolvePath(document.RootJson, path)?.Kind.ToString() ?? "<null>"));
@@ -6934,7 +7518,10 @@ namespace CBHK.Probe
             checks.That(modernNode?.IsUnknownField == true, "26.3 下 display.icon.item 仍是遗留键",
                 modernNode is null ? "找不到节点" : "unknown=" + modernNode.IsUnknownField);
             var modernRow = modernNode is null ? null : modernProjector.Find(modernNode);
-            if (modernRow is not null) modernRow.UnknownDeleteCommand.Execute(null);
+            if (modernRow is not null)
+            {
+                modernRow.UnknownDeleteCommand.Execute(null);
+            }
             checks.That(McdocTreeDocument.ResolvePath(modern.RootJson, path) is null,
                 "26.3 下删除后活文档里的键消失",
                 "key=" + (McdocTreeDocument.ResolvePath(modern.RootJson, path)?.Kind.ToString() ?? "<null>"));
@@ -6993,7 +7580,10 @@ namespace CBHK.Probe
             var target = condition?.EnumOptionList?.FirstOrDefault(option =>
                 (Convert.ToString(option.Value?.LiteralValue) ?? "").EndsWith("block_state_property", StringComparison.Ordinal));
             checks.That(target is not null, "候选里有 block_state_property");
-            if (condition is null || target is null) return checks.Finish("--case real-predicate-condition-switch");
+            if (condition is null || target is null)
+            {
+                return checks.Finish("--case real-predicate-condition-switch");
+            }
 
             condition.SetEnumOptionSilently(target);
             McdocCollectionEditor.Default.ApplyValue(condition, McdocJsonValue.String("minecraft:block_state_property"));
@@ -7029,7 +7619,10 @@ namespace CBHK.Probe
             var row = node is null ? null : projector.Find(node);
             checks.That(node is not null && row is not null, "前置：count 数字行存在",
                 node is null ? "没有节点" : row is null ? "没有行" : "");
-            if (node is null || row is null) return checks.Finish("--case number-edit-row-stable");
+            if (node is null || row is null)
+            {
+                return checks.Finish("--case number-edit-row-stable");
+            }
 
             var resets = projector.ResetCount;
             var splices = projector.SpliceCount;
@@ -7072,7 +7665,10 @@ namespace CBHK.Probe
             checks.That(row?.DuplicateCommand?.CanExecute(null) == true, "union 列表项有复制命令",
                 row?.DuplicateCommand?.CanExecute(null) == true ? "" : "Duplicate=false");
 
-            if (row?.RemoveSelfCommand is { } remove && remove.CanExecute(null)) remove.Execute(null);
+            if (row?.RemoveSelfCommand is { } remove && remove.CanExecute(null))
+            {
+                remove.Execute(null);
+            }
             var array = McdocTreeDocument.ResolvePath(document.RootJson, "$.list");
             checks.That(array?.Items?.Count == 1, "删除后文档里只剩一项",
                 "项数=" + (array?.Items?.Count ?? -1));
@@ -7338,7 +7934,10 @@ namespace CBHK.Probe
             var baseline = projector.ResetCount;
             var root = McdocJsonTextParser.Parse(edited).Root;
             var applied = McdocSyncEngine.TryApply(document, root, out var stats);
-            if (applied) McdocProjectionSync.Apply(projector, document, stats);
+            if (applied)
+            {
+                McdocProjectionSync.Apply(projector, document, stats);
+            }
             document.Validate();
             return (document, projector, root, stats, applied, projector.ResetCount - baseline);
         }
@@ -7383,7 +7982,10 @@ namespace CBHK.Probe
                     && middleStats.RebuiltNodeList.Count == 1 && middleStats.RebuiltNodeList[0].JsonPath == "$.list",
                 counter + " · 必须整段数组锚点", StatsText(middleStats) + " rebuiltPath="
                     + (middleStats.RebuiltNodeList.Count > 0 ? middleStats.RebuiltNodeList[0].JsonPath : "-"));
-            if (middleApplied) Contracts(checks, middleDocument, middleProjector, counter);
+            if (middleApplied)
+            {
+                Contracts(checks, middleDocument, middleProjector, counter);
+            }
 
             // 规模档（约 1MB、2 万条）：条目级操作不许把整棵树/整张投影带进来
             const int bigCount = 20000;
@@ -7396,7 +7998,10 @@ namespace CBHK.Probe
             var bigEdited = bigText.Replace(Fixtures.BigItemBlock(bigCount - 1),
                 Fixtures.BigItemBlock(bigCount - 1) + ",\n" + Fixtures.BigItemBlock(bigCount));
             var bigApplied = McdocSyncEngine.TryApply(bigDocument, McdocJsonTextParser.Parse(bigEdited).Root, out var bigStats);
-            if (bigApplied) McdocProjectionSync.Apply(bigProjector, bigDocument, bigStats);
+            if (bigApplied)
+            {
+                McdocProjectionSync.Apply(bigProjector, bigDocument, bigStats);
+            }
             bigDocument.Validate();
             const string bigLabel = "规模档（1MB / 2 万条）尾部加一条";
             Console.WriteLine("[信息] " + bigLabel + " 文本=" + bigText.Length + " 树节点=" + CountNodes(bigDocument.Nodes) + " 行=" + bigProjector.Rows.Count);
@@ -7405,7 +8010,10 @@ namespace CBHK.Probe
                 bigLabel + " · 走条目级操作", StatsText(bigStats));
             checks.That(bigProjector.ResetCount == bigBaseline, bigLabel + " · 整表重投影 = 0",
                 "reset 增 " + (bigProjector.ResetCount - bigBaseline));
-            if (bigApplied) Contracts(checks, bigDocument, bigProjector, bigLabel);
+            if (bigApplied)
+            {
+                Contracts(checks, bigDocument, bigProjector, bigLabel);
+            }
 
             return checks.Finish("--case sync-tail-insert");
         }
@@ -7441,7 +8049,10 @@ namespace CBHK.Probe
             checks.That(middleStats.ItemOps == 0 && middleStats.StructureAnchors == 1 && middleStats.RebuiltNodes == 1
                     && middleStats.RebuiltNodeList.Count == 1 && middleStats.RebuiltNodeList[0].JsonPath == "$.list",
                 counter + " · 必须整段数组锚点", StatsText(middleStats));
-            if (middleApplied) Contracts(checks, middleDocument, middleProjector, counter);
+            if (middleApplied)
+            {
+                Contracts(checks, middleDocument, middleProjector, counter);
+            }
 
             return checks.Finish("--case sync-tail-delete");
         }
@@ -7478,7 +8089,10 @@ namespace CBHK.Probe
             checks.That(reorderApplied && !reorderStats.Fallback, counter + " · 不回落整篇", StatsText(reorderStats));
             checks.That(reorderStats.StructureAnchors <= 1 && reorderStats.MemberOps == 0 && reorderStats.ItemOps == 0,
                 counter + " · 只重建那一层，不逐个成员改", StatsText(reorderStats));
-            if (reorderApplied) Contracts(checks, reorderDocument, reorderProjector, counter);
+            if (reorderApplied)
+            {
+                Contracts(checks, reorderDocument, reorderProjector, counter);
+            }
 
             return checks.Finish("--case sync-member-add");
         }
@@ -7596,6 +8210,7 @@ namespace CBHK.Probe
             Console.WriteLine("[绿] 1MB 结构编辑全程子树拼接（整篇写回不涨、脏区间不越半篇、文本与模型同义）");
             return 0;
         }
+        #endregion
 
         private static readonly string[] EditProbeStages =
         {
@@ -7603,6 +8218,7 @@ namespace CBHK.Probe
             "mat.walk", "mat.load", "diag.refresh", "proj.reset", "doc.load", "doc.build", "doc.validate"
         };
 
+        #region 方法
         /// <summary>
         /// 编辑器文本与模型是否语义一致：两边都排版成标准格式再逐字比。
         /// 不能直接比"文本 == 整篇排版" —— 用户粘进来的紧凑 JSON 没被编辑过的那部分
@@ -7610,7 +8226,10 @@ namespace CBHK.Probe
         /// </summary>
         private static bool SameModelText(McdocTreeDocument document, string text)
         {
-            if (document is null || text is null) return false;
+            if (document is null || text is null)
+            {
+                return false;
+            }
             return McdocJsonFormatter.Format(McdocJsonTextParser.Parse(text).Root, 2)
                 == McdocJsonFormatter.Format(document.RootJson, 2);
         }
@@ -7639,7 +8258,10 @@ namespace CBHK.Probe
                 foreach (var name in EditProbeStages)
                 {
                     var delta = McdocWriteTrace.StageMs(name) - before[name];
-                    if (delta >= 0.05) parts.Add(name + "=" + delta.ToString("0.0"));
+                    if (delta >= 0.05)
+                    {
+                        parts.Add(name + "=" + delta.ToString("0.0"));
+                    }
                 }
                 var dirty = DirtyRegionLength(text, editor.Text);
                 var same = document is null || SameModelText(document, editor.Text);
@@ -7652,7 +8274,10 @@ namespace CBHK.Probe
                     Console.WriteLine("[红] " + label + " #" + (i + 1) + " 文本与模型脱钩（写回把 JSON 写花了）");
                     failures++;
                 }
-                if (i == localFrom) wholeBase = state.WholeWriteCount;
+                if (i == localFrom)
+                {
+                    wholeBase = state.WholeWriteCount;
+                }
                 if (localFrom >= 0 && i > localFrom)
                 {
                     if (state.WholeWriteCount != wholeBase)
@@ -7674,7 +8299,10 @@ namespace CBHK.Probe
 
         private static int CountJsonNodes(McdocJsonValue value)
         {
-            if (value is null) return 0;
+            if (value is null)
+            {
+                return 0;
+            }
             var total = 1;
             if (value.Kind == McdocJsonKind.Object)
             {
@@ -7690,7 +8318,10 @@ namespace CBHK.Probe
         /// <summary>两段文本真正不同的那段长度（脏区间 = 两侧被替换掉的字符数之和）。</summary>
         private static int DirtyRegionLength(string before, string after)
         {
-            if (before is null || after is null) return int.MaxValue;
+            if (before is null || after is null)
+            {
+                return int.MaxValue;
+            }
             var limit = Math.Min(before.Length, after.Length);
             var prefix = 0;
             while (prefix < limit && before[prefix] == after[prefix]) prefix++;
@@ -7716,9 +8347,15 @@ namespace CBHK.Probe
             foreach (var pair in state.Spans)
             {
                 var span = pair.Value;
-                if (offset < span.ValueStart || offset > span.ValueEnd) continue;
+                if (offset < span.ValueStart || offset > span.ValueEnd)
+                {
+                    continue;
+                }
                 var width = span.ValueEnd - span.ValueStart;
-                if (width >= bestWidth) continue;
+                if (width >= bestWidth)
+                {
+                    continue;
+                }
                 bestWidth = width;
                 best = pair.Key;
             }
@@ -7759,8 +8396,14 @@ namespace CBHK.Probe
                 }
 
                 var texts = new List<string>();
-                if (!string.IsNullOrEmpty(entry.Error)) texts.Add(entry.Error);
-                if (entry.Diagnostics is { Count: > 0 }) texts.AddRange(entry.Diagnostics);
+                if (!string.IsNullOrEmpty(entry.Error))
+                {
+                    texts.Add(entry.Error);
+                }
+                if (entry.Diagnostics is { Count: > 0 })
+                {
+                    texts.AddRange(entry.Diagnostics);
+                }
                 var suspicious = texts.Where(text => text.Contains("没有结构成员") || text.Contains("未解开的类型包装") || text.Contains("不可索引")).ToList();
                 checks.That(suspicious.Count == 0, "条目行没有空壳诊断", string.Join(" ; ", suspicious));
 
@@ -7772,7 +8415,9 @@ namespace CBHK.Probe
             }
 
             if (withLsp)
+            {
                 Console.WriteLine("[信息] --with-lsp 需要语言服务器；本探针未内联真符号表，Stage B 未跑（不是 SKIP，是未跑）。");
+            }
 
             return checks.Finish("--case criterion-empty");
         }
@@ -7781,7 +8426,10 @@ namespace CBHK.Probe
         // 保留区默认收起（主视图不许乱）：探针要看残留键的行，就先展开它再整表重投影一次。
         private static void ExpandPreserved(McdocTreeDocument document, McdocRowProjector projector)
         {
-            if (document?.PreservedGroup is not { Children.Count: > 0 } group) return;
+            if (document?.PreservedGroup is not { Children.Count: > 0 } group)
+            {
+                return;
+            }
             group.IsExpanded = true;
             projector?.Reset(document.ProjectionRoots);
         }
@@ -7792,7 +8440,9 @@ namespace CBHK.Probe
             // （只在展开时才有行：收起时连容器行都不投影）
             var nodes = CountNodes(document.Nodes);
             if (document.PreservedGroup is { Children.Count: > 0, IsExpanded: true } preserved)
+            {
                 nodes += 1 + CountNodes(preserved.Children);
+            }
             var rows = projector.Rows.ToList();
             var withRow = rows.Where(row => row.Node is not null).Select(row => row.Node).Distinct().Count();
             checks.That(withRow == nodes, label + " · 行数 == 节点数", "节点=" + nodes + " 有行节点=" + withRow + " 行=" + rows.Count);
@@ -7851,7 +8501,10 @@ namespace CBHK.Probe
 
         private static void CollectKeys(McdocJsonValue value, string path, List<string> into)
         {
-            if (value is null) return;
+            if (value is null)
+            {
+                return;
+            }
             if (value.Kind == McdocJsonKind.Object)
             {
                 foreach (var pair in value.Properties ?? [])
@@ -7862,7 +8515,10 @@ namespace CBHK.Probe
                 }
                 return;
             }
-            if (value.Kind != McdocJsonKind.Array || value.Items is null) return;
+            if (value.Kind != McdocJsonKind.Array || value.Items is null)
+            {
+                return;
+            }
             for (var index = 0; index < value.Items.Count; index++)
             {
                 CollectKeys(value.Items[index], path + "[" + index + "]", into);
@@ -7899,7 +8555,10 @@ namespace CBHK.Probe
             for (var guard = 0; stack.Count > 0 && guard < 100000; guard++)
             {
                 var node = stack.Pop();
-                if (string.Equals(node.JsonPath, jsonPath, StringComparison.Ordinal)) return node;
+                if (string.Equals(node.JsonPath, jsonPath, StringComparison.Ordinal))
+                {
+                    return node;
+                }
                 node.EnsureChildren();
                 foreach (var child in McdocPresenterRegistry.Default.Children(node)) stack.Push(child);
             }
@@ -7956,11 +8615,17 @@ namespace CBHK.Probe
                 // 懒建：载入期只覆盖"已建出来的节点"，深度外的必填字段要等展开补建（宿主 OnChildrenBuilt 钩子）
                 var entryB = Reach(documentB, entryPath);
                 checks.That(entryB is not null, label + " · B 拿到 location[0] 条目", entryB is null ? "没有节点" : "");
-                if (entryB is null) continue;
+                if (entryB is null)
+                {
+                    continue;
+                }
                 entryB.EnsureChildren();
                 var writtenByHook = McdocCollectionEditor.Default.MaterializeRequiredSelections([entryB]);
                 // 钩子写完会 ScheduleRebuild(刚建出子级的那个节点)：这里走同一条出口，按新 JSON 重新求值
-                if (writtenByHook > 0) pipelineB.RebuildTargetedOrFallback(entryB);
+                if (writtenByHook > 0)
+                {
+                    pipelineB.RebuildTargetedOrFallback(entryB);
+                }
                 var conditionNow = McdocTreeDocument.ResolvePath(documentB.RootJson, entryPath + ".condition");
                 checks.That(conditionNow is not null, label + " · B 展开补建后必选 condition 落进文档",
                     "载入期=" + writtenOnLoad + " 钩子=" + writtenByHook + " condition=" + (conditionNow?.Kind.ToString() ?? "<null>"));
@@ -7998,7 +8663,10 @@ namespace CBHK.Probe
             var target = condition?.EnumOptionList?.FirstOrDefault(option =>
                 (Convert.ToString(option.Value?.LiteralValue) ?? "").EndsWith("block_state_property", StringComparison.Ordinal));
             checks.That(target is not null, "候选里有 block_state_property");
-            if (target is null) return checks.Finish("--case condition-switch-keeps-value");
+            if (target is null)
+            {
+                return checks.Finish("--case condition-switch-keeps-value");
+            }
 
             // 与界面同一条出口：行选中 → ApplyNodeValue 落盘 → 管线重建依赖 → 物化
             // 与 VM 同序：先落值再通知管线（VM 的 NodeValueChanged 处理器里就是 ApplyNodeValue → OnValueChanged）。
@@ -8074,7 +8742,10 @@ namespace CBHK.Probe
 
             var node = document.FindNode("$.monster_spawn_light_level");
             checks.That(node is not null, "拿到 monster_spawn_light_level 行", node is null ? "没有节点" : "");
-            if (node is null) return checks.Finish("--case generic-dispatcher-spread");
+            if (node is null)
+            {
+                return checks.Finish("--case generic-dispatcher-spread");
+            }
 
             checks.That(node.Type?.Kind != McdocTypeKind.Any, "声明没有被求值退化成 any",
                 "Type=" + (node.Type?.Kind.ToString() ?? "<null>"));
@@ -8085,7 +8756,10 @@ namespace CBHK.Probe
 
             // 切到 {type: …} 那一支：泛型实参要真的代进 spread（min/max 是 int，不是 any）
             checks.That(node.UnionTypeNameList is { Count: 2 }, "union 有两个成员", "成员=" + (node.UnionTypeNameList?.Count ?? 0));
-            if (node.UnionTypeNameList is not { Count: 2 }) return checks.Finish("--case generic-dispatcher-spread");
+            if (node.UnionTypeNameList is not { Count: 2 })
+            {
+                return checks.Finish("--case generic-dispatcher-spread");
+            }
 
             // 切成员走界面同一条出口（写值 + 建支），不是直接改低层字段
             McdocUnionSwitch.SwitchTo(node, node.UnionTypeNameList[1]);
@@ -8182,7 +8856,10 @@ namespace CBHK.Probe
             const string path = "$.monster_spawn_light_level";
             var node = document.FindNode(path);
             checks.That(node is not null, "dimension_type 根能建出树", node is null ? "没有节点" : "Type=" + node.Type?.Kind);
-            if (node is null) return checks.Finish("--case real-dimension-light-level");
+            if (node is null)
+            {
+                return checks.Finish("--case real-dimension-light-level");
+            }
 
             node.EnsureChildren();
             var before = McdocPresenterRegistry.Default.Children(node).Select(child => child.FieldName).ToList();
@@ -8203,7 +8880,10 @@ namespace CBHK.Probe
             // 从标量支切到结构支：不许弹回、结构化后同层字段当场出现
             var unionOption = node.UnionTypeNameList is { Count: 2 } ? node.UnionTypeNameList[1] : null;
             checks.That(unionOption is not null, "union 有 struct 成员", "成员=" + (node.UnionTypeNameList?.Count ?? 0));
-            if (unionOption is null) return checks.Finish("--case real-dimension-light-level");
+            if (unionOption is null)
+            {
+                return checks.Finish("--case real-dimension-light-level");
+            }
 
             McdocUnionSwitch.SwitchTo(node, unionOption);
             pipeline.Reload();
@@ -8330,9 +9010,15 @@ namespace CBHK.Probe
                     document => { document.GameVersion = "1.20.5"; });
                 lazyProjector.AfterChildrenBuilt = node =>
                 {
-                    if (lazyPipeline.Rebuilding) return;
+                    if (lazyPipeline.Rebuilding)
+                    {
+                        return;
+                    }
                     var writtenByHook = McdocCollectionEditor.Default.MaterializeRequiredSelections([node]);
-                    if (writtenByHook > 0) lazyPipeline.RebuildTargetedOrFallback(node);
+                    if (writtenByHook > 0)
+                    {
+                        lazyPipeline.RebuildTargetedOrFallback(node);
+                    }
                 };
                 lazyProjector.Reset(lazyDocument.Nodes.ToList());
                 lazyPipeline.Materializer.MaterializeUntilStable(includeDisplayedDefaults: true);
@@ -8387,7 +9073,10 @@ namespace CBHK.Probe
                 "document", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             var document = documentField?.GetValue(vm) as McdocTreeDocument;
             checks.That(document is not null, "VM 建出了文档", document is null ? "document=null" : "");
-            if (document is null) return checks.Finish("--case vm-union-switch");
+            if (document is null)
+            {
+                return checks.Finish("--case vm-union-switch");
+            }
 
             var node = document.FindNode("$.monster_spawn_light_level");
             node?.EnsureChildren();
@@ -8396,7 +9085,10 @@ namespace CBHK.Probe
             checks.That(structOption is not null, "VM 拿到结构支选项",
                 "候选=" + (node?.UnionTypeNameList?.Count ?? 0)
                 + " 节点=" + (node?.Type?.Kind.ToString() ?? "<null>"));
-            if (structOption is null) return checks.Finish("--case vm-union-switch");
+            if (structOption is null)
+            {
+                return checks.Finish("--case vm-union-switch");
+            }
 
             McdocUnionSwitch.SwitchTo(node, structOption);
             // ScheduleRebuild 走 Dispatcher.BeginInvoke：把队列跑空 = 宿主"延后一拍"
@@ -8517,7 +9209,10 @@ namespace CBHK.Probe
                     "{ \"pool\": { \"entries\": [ { \"type\": \"\" } ] } }", wireChildBuiltHook: true);
                 var entry = document.FindNode("$.pool.entries[0]");
                 checks.That(entry is not null, "条目节点存在", "$.pool.entries[0]");
-                if (entry is null) return checks.Finish("--case discriminator-empty-string");
+                if (entry is null)
+                {
+                    return checks.Finish("--case discriminator-empty-string");
+                }
 
                 // 现场：展开这个条目 → 投影在闸门内首次建出它的子级（描别键就在这一层）
                 entry.IsExpanded = true;
@@ -8580,7 +9275,10 @@ namespace CBHK.Probe
             checks.That(tail is null || tail.ItemActionsVisibility != System.Windows.Visibility.Visible,
                 "尾部「添加」行不挂列表项按钮",
                 tail is null ? "<无行>" : "Visibility=" + tail.ItemActionsVisibility + " MoveUp=" + (tail.MoveUpCommand is null ? "null" : "非空"));
-            if (tail is null) return checks.Finish("--case list-item-row-state");
+            if (tail is null)
+            {
+                return checks.Finish("--case list-item-row-state");
+            }
 
             tail.AddTailCommand?.Execute(null);
             var rows = ItemRows();
@@ -8689,7 +9387,10 @@ namespace CBHK.Probe
             var unionNode = document.FindNode("$.u");
             var plainNode = document.FindNode("$.v");
             checks.That(unionNode is not null && plainNode is not null, "取得 union bool / 普通可选 bool 节点", "");
-            if (unionNode is null || plainNode is null) return checks.Finish("--case optional-bool-unset");
+            if (unionNode is null || plainNode is null)
+            {
+                return checks.Finish("--case optional-bool-unset");
+            }
 
             // union bool：取消 True（另一个本来就是 false）→ ApplyNodeValue 应走 unset
             unionNode.IsTrue = false;
@@ -8737,7 +9438,10 @@ namespace CBHK.Probe
             var row = node is null ? null : projector.Find(node);
             checks.That(node is not null && row is not null, "前置：范围数字行存在",
                 node is null ? "没有节点" : row is null ? "没有行" : "");
-            if (node is null || row is null) return checks.Finish("--case number-range-warning");
+            if (node is null || row is null)
+            {
+                return checks.Finish("--case number-range-warning");
+            }
             pipeline.Diagnostics.Refresh(node);
             PumpDispatcher();
             checks.That(document.RootJson?.Get("n")?.NumberValue == 20m, "越界值不被夹取",
@@ -8809,7 +9513,10 @@ namespace CBHK.Probe
                 "{ \"n\": 1, \"c\": 5, \"flag\": true }");
             var numberNode = document.FindNode("$.n");
             checks.That(numberNode is not null, "拿到数字节点", numberNode is null ? "没有 $.n" : "");
-            if (numberNode is null) return checks.Finish("--case number-step-quiet");
+            if (numberNode is null)
+            {
+                return checks.Finish("--case number-step-quiet");
+            }
 
             // 1) ±1 只改值：不换节点、不产生行拼接/整表重投影
             var resetsBefore = projector.ResetCount;
@@ -8874,6 +9581,7 @@ namespace CBHK.Probe
             _ = pipeline;
             return checks.Finish("--case number-step-quiet");
         }
+        #endregion
 
         // ── 交互耗时：求解 / 渲染 / 交互 三桶的分阶段实测 ──────────────────────
         private static readonly string[] StageNames =
@@ -8900,6 +9608,7 @@ namespace CBHK.Probe
                 Splices = splices;
             }
 
+            #region 属性
             public double P50 { get; }
             public double P95 { get; }
             /// <summary>最省的一次：机器被人占着时只有它接近"无干扰成本"（应力档靠它判红，p50 会被一次 GC 抬高一倍）。</summary>
@@ -8907,8 +9616,10 @@ namespace CBHK.Probe
             public int Failures { get; }
             public int Resets { get; }
             public int Splices { get; }
+            #endregion
         }
 
+        #region 方法
         /// <param name="prepare">每一轮的复位动作，在计时之外执行（例如删掉顶层键之前先把文档装回去）。</param>
         private static ScenarioResult MeasureScenario(string name, int rounds, Action step,
             McdocRowProjector projector = null, Action prepare = null)
@@ -8940,7 +9651,10 @@ namespace CBHK.Probe
                 samples.Add((Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency);
                 foreach (var key in StageNames) stageSum[key] += McdocWriteTrace.StageMs(key);
             }
-            if (samples.Count == 0) return default;
+            if (samples.Count == 0)
+            {
+                return default;
+            }
             samples.Sort();
             var p50 = samples[samples.Count / 2];
             var p95 = samples[Math.Min(samples.Count - 1, (int)Math.Ceiling(samples.Count * 0.95) - 1)];
@@ -9055,7 +9769,10 @@ namespace CBHK.Probe
                 lastValueEdit = MeasureScenario("S2 值编辑（标量 Value）", 20, () =>
                 {
                     next = next == 2L ? 3L : 2L;
-                    if (document.FindNode("$.pools[0].entries[0].weight") is { } target) target.Value = next;
+                    if (document.FindNode("$.pools[0].entries[0].weight") is { } target)
+                    {
+                        target.Value = next;
+                    }
                 }, projector);
             }
             else
@@ -9073,7 +9790,10 @@ namespace CBHK.Probe
                     // 只在"真值"之间切换：「（未设置）」是删键 + 整篇改型，不属于"选个值"，
                     // 混在一起量出来的 p95 会被那条改型路径带跑（实测 S3 曾把 22ms 整篇重载算进下拉）。
                     var list = current.EnumOptionList?.Where(option => !McdocUnionSwitch.IsUnsetOption(option)).ToList();
-                    if (list is not { Count: > 1 }) return;
+                    if (list is not { Count: > 1 })
+                    {
+                        return;
+                    }
                     var index = ReferenceEquals(current.SelectedEnumOption, list[0]) ? 1 : 0;
                     current.SelectedEnumOption = list[index];
                 }, projector);
@@ -9111,7 +9831,10 @@ namespace CBHK.Probe
             {
                 MeasureScenario("S7 布尔切换（IsTrue）", 10, () =>
                 {
-                    if (document.FindNode(boolPath) is { } target) target.IsTrue = !target.IsTrue;
+                    if (document.FindNode(boolPath) is { } target)
+                    {
+                        target.IsTrue = !target.IsTrue;
+                    }
                 }, projector);
             }
             Console.WriteLine("[信息] 数字/布尔最终值：weight="
@@ -9176,7 +9899,10 @@ namespace CBHK.Probe
             {
                 var before = document.Generation;
                 document.FindNode("$.type")?.RemoveFieldCommand?.Execute(null);
-                if (document.Generation != before) topKeyReloads++;
+                if (document.Generation != before)
+                {
+                    topKeyReloads++;
+                }
             }, projector, () =>
             {
                 vm.LoadMcdocTree(bigText);
@@ -9365,7 +10091,7 @@ namespace CBHK.Probe
                     var p95Limit = big ? 400.0 : 60.0;
                     var samples = new List<double>();
                     var pauses = new List<double>();
-                    var stageNames = new[] { "json.fragmentParse", "sync.incremental", "sync.reparse", "sync.normalize", "sync.parse", "sync.applyText" };
+                    string[] stageNames = ["json.fragmentParse", "sync.incremental", "sync.reparse", "sync.normalize", "sync.parse", "sync.applyText"];
                     var stageDeltas = stageNames.ToDictionary(name => name, _ => new List<double>());
                     var fallbacks = 0;
                     var resets = 0;
@@ -9385,9 +10111,18 @@ namespace CBHK.Probe
                         pauses.Add(GC.GetTotalPauseDuration().TotalMilliseconds - pauseBefore);
                         foreach (var name in stageNames) stageDeltas[name].Add(McdocWriteTrace.StageMs(name) - stageBefore[name]);
                         PumpDispatcher();
-                        if (McdocWriteTrace.StageCount("doc.load") != loadsBefore) fallbacks++;
-                        if (McdocWriteTrace.StageCount("proj.reset") != resetsBefore) resets++;
-                        if (vm.Rows.Count != rowsBefore) rowsMoved++;
+                        if (McdocWriteTrace.StageCount("doc.load") != loadsBefore)
+                        {
+                            fallbacks++;
+                        }
+                        if (McdocWriteTrace.StageCount("proj.reset") != resetsBefore)
+                        {
+                            resets++;
+                        }
+                        if (vm.Rows.Count != rowsBefore)
+                        {
+                            rowsMoved++;
+                        }
                     }
                     var slowest = Enumerable.Range(0, samples.Count)
                         .OrderByDescending(index => samples[index]).Take(3)
@@ -9401,7 +10136,10 @@ namespace CBHK.Probe
                         + " 其余=" + (samples[worstIndex] - stageNames.Sum(name => stageDeltas[name][worstIndex])).ToString("0.0"));
                     Console.WriteLine("[信息] 各阶段平均=" + string.Join(" ",
                         stageNames.Select(name => name + "=" + stageDeltas[name].Average().ToString("0.0")).ToList()));
-                    if (big) Console.WriteLine("[信息] 击键(1MB) 阶段表=" + McdocWriteTrace.StageReport());
+                    if (big)
+                    {
+                        Console.WriteLine("[信息] 击键(1MB) 阶段表=" + McdocWriteTrace.StageReport());
+                    }
                     var p50 = Percentile(samples, 0.50);
                     var p95 = Percentile(samples, 0.95);
                     var scale = big ? "1MB" : "64KB";
@@ -9426,7 +10164,10 @@ namespace CBHK.Probe
 
         private static double Percentile(List<double> samples, double q)
         {
-            if (samples is null || samples.Count == 0) return 0;
+            if (samples is null || samples.Count == 0)
+            {
+                return 0;
+            }
             var sorted = samples.OrderBy(value => value).ToList();
             var index = (int)Math.Ceiling(q * sorted.Count) - 1;
             return sorted[Math.Clamp(index, 0, sorted.Count - 1)];
@@ -9532,7 +10273,14 @@ namespace CBHK.Probe
                 PumpDispatcher();
                 var suffix = vm.SyncDebugSuffix ?? "";
                 var isFallback = vm.SyncFallbackCount > fallbacksBefore;
-                if (isFallback) fallback++; else fast++;
+                if (isFallback)
+                {
+                    fallback++;
+                }
+                else
+                {
+                    fast++;
+                }
                 Console.WriteLine("[信息] 回落原因(" + name + ") " + suffix);
                 if (isFallback)
                 {
@@ -9550,7 +10298,10 @@ namespace CBHK.Probe
             var count = 0;
             void Walk(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 count++;
                 foreach (var child in McdocPresenterRegistry.Default.Children(node)) Walk(child);
             }
@@ -9578,11 +10329,17 @@ namespace CBHK.Probe
             builder.Append("{\n  \"type\": \"minecraft:chest\",\n  \"pools\": [\n");
             for (var pool = 0; pool < pools; pool++)
             {
-                if (pool > 0) builder.Append(",\n");
+                if (pool > 0)
+                {
+                    builder.Append(",\n");
+                }
                 builder.Append("    {\n      \"rolls\": 1,\n      \"entries\": [\n");
                 for (var entry = 0; entry < entriesPerPool; entry++)
                 {
-                    if (entry > 0) builder.Append(",\n");
+                    if (entry > 0)
+                    {
+                        builder.Append(",\n");
+                    }
                     builder.Append("        { \"type\": \"minecraft:item\", \"name\": \"minecraft:stone\", \"weight\": 1 }");
                 }
                 builder.Append("\n      ]\n    }");
@@ -9599,13 +10356,22 @@ namespace CBHK.Probe
         /// <summary>按谓词找第一个后代（顺带按需建子级）：懒建树下比按路径查稳。</summary>
         private static McdocTreeNode FindDescendant(McdocTreeNode node, Func<McdocTreeNode, bool> match)
         {
-            if (node is null) return null;
-            if (match(node)) return node;
+            if (node is null)
+            {
+                return null;
+            }
+            if (match(node))
+            {
+                return node;
+            }
             node.EnsureChildren();
             foreach (var child in McdocPresenterRegistry.Default.Children(node))
             {
                 var hit = FindDescendant(child, match);
-                if (hit is not null) return hit;
+                if (hit is not null)
+                {
+                    return hit;
+                }
             }
             return null;
         }
@@ -9616,7 +10382,10 @@ namespace CBHK.Probe
             string found = null;
             void Walk(McdocTreeNode node)
             {
-                if (node is null || found is not null) return;
+                if (node is null || found is not null)
+                {
+                    return;
+                }
                 if (node.Type?.Kind == McdocTypeKind.Boolean && node.Json is not null)
                 {
                     found = node.JsonPath;
@@ -9634,7 +10403,10 @@ namespace CBHK.Probe
             McdocTreeNode found = null;
             void Walk(McdocTreeNode node)
             {
-                if (node is null || found is not null) return;
+                if (node is null || found is not null)
+                {
+                    return;
+                }
                 if (node.EnumOptionList is { Count: > 1 } && node.Json is not null && node.Type?.Kind != McdocTypeKind.Union)
                 {
                     found = node;
@@ -9673,9 +10445,18 @@ namespace CBHK.Probe
         {
             for (var i = 0; i < vm.Rows.Count; i++)
             {
-                if (i == 0 && vm.Rows[i].Depth != 0) return false;
-                if (i > 0 && vm.Rows[i].Depth > vm.Rows[i - 1].Depth + 1) return false;
-                if (vm.Rows[i].Depth < 0) return false;
+                if (i == 0 && vm.Rows[i].Depth != 0)
+                {
+                    return false;
+                }
+                if (i > 0 && vm.Rows[i].Depth > vm.Rows[i - 1].Depth + 1)
+                {
+                    return false;
+                }
+                if (vm.Rows[i].Depth < 0)
+                {
+                    return false;
+                }
             }
             return true;
         }
@@ -9691,10 +10472,19 @@ namespace CBHK.Probe
             foreach (var row in vm.Rows)
             {
                 var path = row.Node?.JsonPath;
-                if (row.Node is null || string.IsNullOrEmpty(path) || path == "$") continue;
+                if (row.Node is null || string.IsNullOrEmpty(path) || path == "$")
+                {
+                    continue;
+                }
                 var current = document.FindNode(path);
-                if (current is null) continue;
-                if (!ReferenceEquals(current, row.Node)) stale.Add(path);
+                if (current is null)
+                {
+                    continue;
+                }
+                if (!ReferenceEquals(current, row.Node))
+                {
+                    stale.Add(path);
+                }
             }
             return stale;
         }
@@ -9708,7 +10498,10 @@ namespace CBHK.Probe
             document.FindNode("$.pools")?.AddItemCommand?.Execute(null);
             PumpDispatcher();
             var pool = document.FindNode("$.pools[0]");
-            if (pool is null) return false;
+            if (pool is null)
+            {
+                return false;
+            }
             pool.IsExpanded = true;
             pool.EnsureChildren();
             document.FindNode("$.pools[0].entries")?.AddItemCommand?.Execute(null);
@@ -9728,7 +10521,10 @@ namespace CBHK.Probe
             Deterministic();
             var vm = CreateLootVm(out var document);
             checks.That(document is not null, "VM 建出了文档", document is null ? "document=null" : "");
-            if (document is null) return checks.Finish("--case vm-loot-add-entry");
+            if (document is null)
+            {
+                return checks.Finish("--case vm-loot-add-entry");
+            }
 
             var seeded = SeedPoolAndEntry(document, vm);
             checks.That(seeded, "池 + 条目都建出来了", "pool=" + (document.FindNode("$.pools[0]") is null ? "<无>" : "ok"));
@@ -9772,8 +10568,14 @@ namespace CBHK.Probe
             Deterministic();
             var vm = CreateLootVm(out var document);
             checks.That(document is not null, "VM 建出了文档", document is null ? "document=null" : "");
-            if (document is null) return checks.Finish("--case vm-loot-entry-actions");
-            if (!SeedPoolAndEntry(document, vm)) return checks.Finish("--case vm-loot-entry-actions");
+            if (document is null)
+            {
+                return checks.Finish("--case vm-loot-entry-actions");
+            }
+            if (!SeedPoolAndEntry(document, vm))
+            {
+                return checks.Finish("--case vm-loot-entry-actions");
+            }
 
             // 再来一个，才有 ▲ ▼ 可判
             document.FindNode("$.pools[0].entries")?.AddItemCommand?.Execute(null);
@@ -9824,8 +10626,14 @@ namespace CBHK.Probe
             Deterministic();
             var vm = CreateLootVm(out var document);
             checks.That(document is not null, "VM 建出了文档", document is null ? "document=null" : "");
-            if (document is null) return checks.Finish("--case vm-loot-entry-enum-switch");
-            if (!SeedPoolAndEntry(document, vm)) return checks.Finish("--case vm-loot-entry-enum-switch");
+            if (document is null)
+            {
+                return checks.Finish("--case vm-loot-entry-enum-switch");
+            }
+            if (!SeedPoolAndEntry(document, vm))
+            {
+                return checks.Finish("--case vm-loot-entry-enum-switch");
+            }
 
             var entryPath = "$.pools[0].entries[0]";
             string Fields()
@@ -9842,7 +10650,10 @@ namespace CBHK.Probe
                 item?.Value?.LiteralValue is string text && text == "minecraft:item");
             checks.That(option is not null, "有 minecraft:item 候选",
                 "候选=" + string.Join(",", (typeNode?.EnumOptionList ?? []).Select(item => Convert.ToString(item?.Value?.LiteralValue)).Take(8)));
-            if (option is null) return checks.Finish("--case vm-loot-entry-enum-switch");
+            if (option is null)
+            {
+                return checks.Finish("--case vm-loot-entry-enum-switch");
+            }
 
             typeNode.SelectedEnumOption = option;
             McdocCollectionEditor.Default.ApplyNodeValue(typeNode);
@@ -9873,7 +10684,10 @@ namespace CBHK.Probe
             Deterministic();
             var vm = CreateLootVm(out var document);
             checks.That(document is not null, "VM 建出了文档", document is null ? "document=null" : "");
-            if (document is null) return checks.Finish("--case vm-loot-root-type-field");
+            if (document is null)
+            {
+                return checks.Finish("--case vm-loot-root-type-field");
+            }
 
             string TopPaths()
                 => string.Join(",", vm.Rows.Where(row => row.Depth == 0)
@@ -9881,12 +10695,18 @@ namespace CBHK.Probe
 
             var typeNode = document.FindNode("$.type");
             checks.That(typeNode is not null, "找得到根枚举字段 $.type", "行=" + DumpRows(vm));
-            if (typeNode is null) return checks.Finish("--case vm-loot-root-type-field");
+            if (typeNode is null)
+            {
+                return checks.Finish("--case vm-loot-root-type-field");
+            }
 
             var option = typeNode.EnumOptionList?.FirstOrDefault(item =>
                 item?.Value?.LiteralValue is string text && text == "minecraft:entity");
             checks.That(option is not null, "有 minecraft:entity 候选", "");
-            if (option is null) return checks.Finish("--case vm-loot-root-type-field");
+            if (option is null)
+            {
+                return checks.Finish("--case vm-loot-root-type-field");
+            }
 
             var generation = document.Generation;
             var before = TopPaths();
@@ -10006,7 +10826,10 @@ namespace CBHK.Probe
             checks.That(root?.UnionListLike == true, "根是 union 的列表支", "unionListLike=" + (root?.UnionListLike ?? false));
             checks.That(root?.Items.Count == 0 && entries.Count == 2, "两个条目被上提到 SelectedUnionChildren",
                 "items=" + (root?.Items.Count ?? -1) + " branch=" + entries.Count);
-            if (entries.Count < 2) return checks.Finish("--case union-list-branch-actions");
+            if (entries.Count < 2)
+            {
+                return checks.Finish("--case union-list-branch-actions");
+            }
 
             var before = document.RootJson;
             var beforeText = FormatOneLine(before);
@@ -10033,7 +10856,9 @@ namespace CBHK.Probe
                 "删除真的少了一条", "after=" + FormatOneLine(afterDelete));
             return checks.Finish("--case union-list-branch-actions");
         }
+        #endregion
 
+        #region 嵌套类型
         // 构造重载的探针壳：不覆盖任何逻辑，只验证基类用 raw dispatcher + index 初始化。
         private sealed class ConstructorSessionViewModel(CBHK.Model.Constant.Resource resource)
             : CBHK.ViewModel.Generator.McdocGeneratorViewModelBase(
@@ -10042,7 +10867,9 @@ namespace CBHK.Probe
         private sealed class DefaultEntitySessionViewModel(CBHK.Model.Constant.Resource resource)
             : CBHK.ViewModel.Generator.McdocGeneratorViewModelBase(
                 resource, "minecraft:entity", null);
+        #endregion
 
+        #region 方法
         // ── 实体页启动：Loaded 里的实体列表 + 默认树加载 ───────────────────────
         public static int EntityStartupSmoke()
         {
@@ -10162,6 +10989,7 @@ namespace CBHK.Probe
                 started.ElapsedMilliseconds + "ms rows=" + defaultEntity.Rows.Count);
             return checks.Finish("--case mcdoc-open-tree-public");
         }
+        #endregion
 
         // ── mcdoc 生成器入口：入口 id 必须解出真实根类型（不是 any），页/视图/命令/目录必须接上 ──
         // 判据刻意不用"默认文档非空"：根 struct 字段全可选时 {} 就是代数上的正确默认值
@@ -10178,6 +11006,7 @@ namespace CBHK.Probe
             "VariantResource", "VillagerTrade", "WorldClock",
         ];
 
+        #region 方法
         public static int GeneratorEntryPages()
         {
             var checks = new Checks();
@@ -10453,7 +11282,10 @@ namespace CBHK.Probe
             var items = listA?.Items.ToList() ?? [];
             checks.That(items.Count == 3 && listB?.Items.Count == 2, "前置：两个 List 都有条目",
                 "a=" + items.Count + " b=" + (listB?.Items.Count ?? -1));
-            if (items.Count < 3 || listB?.Items.Count < 2) return checks.Finish("--case list-drag-swap");
+            if (items.Count < 3 || listB?.Items.Count < 2)
+            {
+                return checks.Finish("--case list-drag-swap");
+            }
             var editor = McdocCollectionEditor.Default;
             checks.That(editor.CanSwapListItems(items[0], items[2]), "同 List 的两个条目可交换", "");
             checks.That(!editor.CanSwapListItems(items[0], listB.Items[0]), "不同 List 父级拒绝交换", "");
@@ -10468,11 +11300,17 @@ namespace CBHK.Probe
             // VM：右侧 JsonText 必须和文档同序（不是只改了内存 JSON）
             var vm = CreateItemModifierVm(out var vmDocument);
             checks.That(vmDocument is not null, "VM 建出了文档", vmDocument is null ? "document=null" : "");
-            if (vmDocument is null) return checks.Finish("--case list-drag-swap");
+            if (vmDocument is null)
+            {
+                return checks.Finish("--case list-drag-swap");
+            }
             SeedItemModifierRootList(vmDocument, vm, 3);
             var rows = RootUnionListRows(vm);
             checks.That(rows.Count >= 3, "VM 根列表至少三个条目", "行=" + rows.Count);
-            if (rows.Count < 3) return checks.Finish("--case list-drag-swap");
+            if (rows.Count < 3)
+            {
+                return checks.Finish("--case list-drag-swap");
+            }
             var third = rows[2].Node;
             checks.That(editor.CanSwapListItems(rows[0].Node, third), "VM 列表第一/第三项可交换", "");
             checks.That(editor.SwapListItems(rows[0].Node, third), "VM 交换成功", "");
@@ -10499,7 +11337,10 @@ namespace CBHK.Probe
             Deterministic();
             var vm = CreateItemModifierVm(out var document);
             checks.That(document is not null, "VM 建出了文档", document is null ? "document=null" : "");
-            if (document is null) return checks.Finish("--case vm-item-modifier-list-move");
+            if (document is null)
+            {
+                return checks.Finish("--case vm-item-modifier-list-move");
+            }
 
             SeedItemModifierRootList(document, vm, 2);
             var rows = RootUnionListRows(vm);
@@ -10507,7 +11348,10 @@ namespace CBHK.Probe
             var beforeText = FormatOneLine(before);
             Console.WriteLine("[信息] 根数组=" + beforeText + " 条目行=" + string.Join(",", rows.Select(row => row.Node?.JsonPath)));
             checks.That(rows.Count >= 2, "根列表至少两个条目行", "行=" + rows.Count);
-            if (rows.Count < 2) return checks.Finish("--case vm-item-modifier-list-move");
+            if (rows.Count < 2)
+            {
+                return checks.Finish("--case vm-item-modifier-list-move");
+            }
 
             var firstJson = before?.Items?.FirstOrDefault();
             var secondJson = before?.Items?.LastOrDefault();
@@ -10537,12 +11381,18 @@ namespace CBHK.Probe
             Deterministic();
             var vm = CreateItemModifierVm(out var document);
             checks.That(document is not null, "VM 建出了文档", document is null ? "document=null" : "");
-            if (document is null) return checks.Finish("--case vm-item-modifier-list-remove");
+            if (document is null)
+            {
+                return checks.Finish("--case vm-item-modifier-list-remove");
+            }
 
             SeedItemModifierRootList(document, vm, 1);
             var rows = RootUnionListRows(vm);
             checks.That(rows.Count >= 1, "根列表有条目行", "行=" + rows.Count);
-            if (rows.Count == 0) return checks.Finish("--case vm-item-modifier-list-remove");
+            if (rows.Count == 0)
+            {
+                return checks.Finish("--case vm-item-modifier-list-remove");
+            }
             var before = document.RootJson?.Items?.Count ?? -1;
             checks.That(rows[0].RemoveSelfCommand is not null, "第一行有删除命令", "command=" + (rows[0].RemoveSelfCommand is null ? "null" : "ok"));
             rows[0].RemoveSelfCommand?.Execute(null);
@@ -10600,7 +11450,10 @@ namespace CBHK.Probe
                 && (text == "minecraft:set_firework_explosion" || text == "set_firework_explosion"));
             checks.That(option is not null, "有 set_firework_explosion 候选",
                 "候选=" + string.Join(",", (functionNode?.EnumOptionList ?? []).Select(item => Convert.ToString(item?.Value?.LiteralValue)).Take(8)));
-            if (option is null) return checks.Finish("--case vm-item-modifier-object-enum-switch");
+            if (option is null)
+            {
+                return checks.Finish("--case vm-item-modifier-object-enum-switch");
+            }
 
             // 与 VM 同一条手势：先写文档（ApplyNodeValue 只写不建议），再走"值变化"出口。
             // 只调 setter 就指望管线重解是错的 —— 那一刻文档里还是旧值（判据自己会把 bug 造出来）。
@@ -10620,7 +11473,10 @@ namespace CBHK.Probe
             var depthOk = true;
             for (var i = 1; i < rows.Count; i++)
             {
-                if (rows[i].Depth > rows[i - 1].Depth + 1) depthOk = false;
+                if (rows[i].Depth > rows[i - 1].Depth + 1)
+                {
+                    depthOk = false;
+                }
             }
             checks.That(depthOk, "切成员后行深度没有跳跃",
                 "行=" + string.Join(",", rows.Select(row => row.Depth + ":" + (row.Node?.JsonPath ?? "?"))));
@@ -10639,7 +11495,10 @@ namespace CBHK.Probe
             Deterministic();
             var vm = CreateItemModifierVm(out var document);
             checks.That(document is not null, "VM 建出了文档", document is null ? "document=null" : "");
-            if (document is null) return checks.Finish("--case vm-item-modifier-single-entry-remove");
+            if (document is null)
+            {
+                return checks.Finish("--case vm-item-modifier-single-entry-remove");
+            }
 
             SeedItemModifierRootList(document, vm, 1);
             // 只留一个元素：多出来的自己删掉（走的就是被判定这条命令）
@@ -10660,7 +11519,10 @@ namespace CBHK.Probe
             Console.WriteLine("[信息] 条目=" + (array?.Items?.Count ?? -1) + " 行=" + string.Join(",", rows.Select(row => row.Node?.JsonPath))
                 + " removeSelf=" + (rows.FirstOrDefault()?.Node?.RemoveSelfCommand is null ? "<null>" : "ok"));
             checks.That(rows.Count == 1, "根列表只有一个条目行", "行=" + rows.Count);
-            if (rows.Count != 1) return checks.Finish("--case vm-item-modifier-single-entry-remove");
+            if (rows.Count != 1)
+            {
+                return checks.Finish("--case vm-item-modifier-single-entry-remove");
+            }
 
             var row = rows[0];
             checks.That(row.Node?.RemoveSelfCommand is not null, "唯一元素仍然有删除命令",
@@ -10706,7 +11568,10 @@ namespace CBHK.Probe
                 + " members=" + string.Join(",", members.Select(member => member?.Kind.ToString()))
                 + " 候选=" + string.Join(",", (root?.UnionTypeNameList ?? []).Select(item => item?.Name)));
             checks.That(option is not null, "有 Object 支选项", "members=" + string.Join(",", members.Select(member => member?.Kind.ToString())));
-            if (option is null) return checks.Finish("--case vm-item-modifier-list-to-object");
+            if (option is null)
+            {
+                return checks.Finish("--case vm-item-modifier-list-to-object");
+            }
 
             McdocUnionSwitch.SwitchTo(root, option);
             // 与 VM 同一条收尾：切支之后由管线补物化 + 重建（VM 在 unionStructuralBranch 分支里调它）
@@ -10732,10 +11597,14 @@ namespace CBHK.Probe
         private static string DumpRows(McdocTreeDocument document, McdocRowProjector projector)
             => string.Join(" | ", projector.Rows.Select((row, index) =>
                 index + ":" + row.Depth + ":" + (row.Node?.JsonPath ?? "<null>") + (string.IsNullOrEmpty(row.Node?.FieldName) ? "" : "#" + row.Node.FieldName)));
+        #endregion
 
+        #region 字段
         private static string BlockStatePropsPath = "$.pools[0].entries[0].conditions[0].properties";
         private static string BlockStateBlockPath = "$.pools[0].entries[0].conditions[0].block";
+        #endregion
 
+        #region 方法
         public static int LootBlockstateProperties()
         {
             var checks = new Checks();
@@ -10775,7 +11644,10 @@ namespace CBHK.Probe
                 "载入后 block 有值", "block=" + (McdocTreeDocument.ResolvePath(document.RootJson, BlockStateBlockPath)?.StringValue ?? "<null>"));
             var props = document.FindNode(BlockStatePropsPath);
             checks.That(props is not null, "properties 节点存在", BlockStatePropsPath);
-            if (props is null) return checks.Finish("--case loot-blockstate-properties");
+            if (props is null)
+            {
+                return checks.Finish("--case loot-blockstate-properties");
+            }
 
             // ① 首次加：⊕ 必须可用，且真的把 properties 写进文档
             checks.That(props.SetDefaultCommand?.CanExecute(null) == true, "首次 properties 的 ⊕ 可用",
@@ -10792,7 +11664,10 @@ namespace CBHK.Probe
             void SwitchBlock(string literal)
             {
                 var blockNode = document.FindNode(BlockStateBlockPath);
-                if (blockNode is null) return;
+                if (blockNode is null)
+                {
+                    return;
+                }
                 McdocCollectionEditor.Default.ApplyValue(blockNode, McdocJsonValue.String(literal));
                 pipeline.OnValueChanged(document.FindNode(BlockStateBlockPath) ?? blockNode);
                 PumpDispatcher();
@@ -10844,7 +11719,10 @@ namespace CBHK.Probe
             }
             void Expand(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 for (var parent = node.Parent; parent is not null; parent = parent.Parent)
                 {
                     parent.IsExpanded = true;
@@ -10856,7 +11734,10 @@ namespace CBHK.Probe
             void SwitchBlock2(string literal)
             {
                 var blockNode = document.FindNode(BlockStateBlockPath);
-                if (blockNode is null) return;
+                if (blockNode is null)
+                {
+                    return;
+                }
                 McdocCollectionEditor.Default.ApplyValue(blockNode, McdocJsonValue.String(literal));
                 pipeline.OnValueChanged(document.FindNode(BlockStateBlockPath) ?? blockNode);
                 PumpDispatcher();
@@ -10916,7 +11797,10 @@ namespace CBHK.Probe
 
             void Expand(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 for (var parent = node.Parent; parent is not null; parent = parent.Parent)
                 {
                     parent.IsExpanded = true;
@@ -10932,7 +11816,10 @@ namespace CBHK.Probe
             void SwitchBlock(string literal)
             {
                 var block = Reach(document, basePath + ".block");
-                if (block is null) return;
+                if (block is null)
+                {
+                    return;
+                }
                 var option = block.EnumOptionList?.FirstOrDefault(item =>
                     string.Equals(Convert.ToString(item?.Value?.LiteralValue), literal, StringComparison.Ordinal));
                 if (option is not null)
@@ -11028,7 +11915,10 @@ namespace CBHK.Probe
 
             void Expand(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 for (var parent = node.Parent; parent is not null; parent = parent.Parent)
                 {
                     parent.IsExpanded = true;
@@ -11040,7 +11930,10 @@ namespace CBHK.Probe
             void SwitchBlock(string literal)
             {
                 var block = Reach(document, basePath + ".block");
-                if (block is null) return;
+                if (block is null)
+                {
+                    return;
+                }
                 McdocCollectionEditor.Default.ApplyValue(block, McdocJsonValue.String(literal));
                 pipeline.OnValueChanged(Reach(document, basePath + ".block") ?? block);
                 PumpDispatcher();
@@ -11048,7 +11941,10 @@ namespace CBHK.Probe
 
             var props = Reach(document, propsPath);
             checks.That(props is not null, "前置：properties 节点存在", propsPath);
-            if (props is null) return checks.Finish("--case item-modifier-blockstate-expanded");
+            if (props is null)
+            {
+                return checks.Finish("--case item-modifier-blockstate-expanded");
+            }
             Expand(props);
             projector.Reset(document.ProjectionRoots);
             checks.That(Reach(document, propsPath + ".face") is not null,
@@ -11129,7 +12025,10 @@ namespace CBHK.Probe
 
             // 走 VM 的载入出口：整篇（带脏字符）应当照样把树建出来
             var vm = CreateLootVm(out var document);
-            if (document is null) return checks.Finish("--case text-invisible-whitespace");
+            if (document is null)
+            {
+                return checks.Finish("--case text-invisible-whitespace");
+            }
             // 真正的粘贴路径：OnJsonEditorTextChanged → 防抖 → SyncTextToTree
             var pasted = "{ \"pools\": [], \"random_sequence\": \"temp\" }".Replace(" ", "\u00A0");
             vm.OnJsonEditorTextChanged(pasted);
@@ -11172,7 +12071,10 @@ namespace CBHK.Probe
             projector.Reset(document.ProjectionRoots);
             var entry = document.FindNode("$.map.alpha");
             checks.That(entry is not null, "map 条目节点存在", "$.map.alpha");
-            if (entry is null) return checks.Finish("--case map-entry-has-no-list-item-commands");
+            if (entry is null)
+            {
+                return checks.Finish("--case map-entry-has-no-list-item-commands");
+            }
 
             var rebuilt = document.RebuildNode(entry);
             Console.WriteLine("[信息] 重建后 moveUp=" + (rebuilt?.MoveUpCommand is null ? "null" : "非空")
@@ -11220,7 +12122,10 @@ namespace CBHK.Probe
 
             var placeholder = document.Nodes.Select(FindPlaceholder).FirstOrDefault(found => found is not null);
             checks.That(placeholder is not null, "acacia_boat 有动态键占位行", placeholder is null ? "<无>" : placeholder.JsonPath);
-            if (placeholder is null) return checks.Finish("--case item-custom-tag-entry");
+            if (placeholder is null)
+            {
+                return checks.Finish("--case item-custom-tag-entry");
+            }
 
             var keyType = placeholder.DeclaredType;
             var placeholderRow = projector.Find(placeholder);
@@ -11255,7 +12160,10 @@ namespace CBHK.Probe
             Console.WriteLine("[信息] 提交后 JSON=" + (document.RootJson is null ? "<null>"
                 : McdocJsonFormatter.Format(document.RootJson).Replace("\n", " ").Replace("  ", " ")));
             checks.That(entry is not null, "新条目节点建出来了", entry is null ? "<无>" : entry.JsonPath);
-            if (entry is null) return checks.Finish("--case item-custom-tag-entry");
+            if (entry is null)
+            {
+                return checks.Finish("--case item-custom-tag-entry");
+            }
 
             var entryRow = projector.Find(entry);
             Console.WriteLine("[信息] 条目节点：type=" + (entry.Type?.Kind.ToString() ?? "<null>")
@@ -11489,7 +12397,10 @@ namespace CBHK.Probe
             checks.That(placeholderRow0?.Head?.Documentation is { Length: > 0 } doc && doc != "Custom Data",
                 "标签点开要有真说明（不是只有个标题）", placeholderRow0?.Head?.Documentation ?? "<空>");
 
-            if (!KeepValueOnBranchSwitch(index, checks)) return checks.Finish("--case item-custom-tag-entry");
+            if (!KeepValueOnBranchSwitch(index, checks))
+            {
+                return checks.Finish("--case item-custom-tag-entry");
+            }
             return checks.Finish("--case item-custom-tag-entry");
         }
 
@@ -11507,7 +12418,10 @@ namespace CBHK.Probe
             var (document, projector, pipeline) = Harness(index, rootType, "{ }",
                 doc => doc.GameVersion = "1.21.8");
             var placeholder = document.Nodes.Select(FindPlaceholder).FirstOrDefault(found => found is not null);
-            if (placeholder is null) return false;
+            if (placeholder is null)
+            {
+                return false;
+            }
             placeholder.EditingKey = "cd";
             placeholder.AddEntryCommand?.Execute(null);
             PumpDispatcher();
@@ -11517,7 +12431,10 @@ namespace CBHK.Probe
             void Switch(McdocTreeNode node, string branch)
             {
                 var option = AnyOption(node, branch);
-                if (option is null) return;
+                if (option is null)
+                {
+                    return;
+                }
                 node.SelectedAnyType = option;
                 PumpDispatcher();
                 foreach (var top in document.Nodes) top.EnsureChildren();
@@ -11532,7 +12449,10 @@ namespace CBHK.Probe
             }
 
             var entry = Entry();
-            if (entry is null) return false;
+            if (entry is null)
+            {
+                return false;
+            }
             Switch(entry, "string");
             entry = Entry();
             Type(entry, "12");
@@ -11638,12 +12558,21 @@ namespace CBHK.Probe
 
         private static McdocTreeNode FindPlaceholder(McdocTreeNode node)
         {
-            if (node is null) return null;
-            if (node.IsDynamicKey && node.Json is null) return node;
+            if (node is null)
+            {
+                return null;
+            }
+            if (node.IsDynamicKey && node.Json is null)
+            {
+                return node;
+            }
             foreach (var child in node.Children ?? [])
             {
                 var found = FindPlaceholder(child);
-                if (found is not null) return found;
+                if (found is not null)
+                {
+                    return found;
+                }
             }
             return null;
         }
@@ -11740,29 +12669,50 @@ namespace CBHK.Probe
         /// <summary>map 条目 my_tag 下面那个列表项节点（any 的 list 分支）。</summary>
         private static McdocTreeNode FindItem(McdocTreeNode node)
         {
-            if (node is null) return null;
-            if (node.IsMapEntry && node.FieldName == "my_tag" && node.Items.Count > 0) return node.Items[0];
+            if (node is null)
+            {
+                return null;
+            }
+            if (node.IsMapEntry && node.FieldName == "my_tag" && node.Items.Count > 0)
+            {
+                return node.Items[0];
+            }
             foreach (var child in node.Children ?? [])
             {
                 var found = FindItem(child);
-                if (found is not null) return found;
+                if (found is not null)
+                {
+                    return found;
+                }
             }
             foreach (var item in node.Items ?? [])
             {
                 var found = FindItem(item);
-                if (found is not null) return found;
+                if (found is not null)
+                {
+                    return found;
+                }
             }
             return null;
         }
 
         private static McdocTreeNode FindEntry(McdocTreeNode node, string key)
         {
-            if (node is null) return null;
-            if (node.IsMapEntry && string.Equals(node.FieldName, key, StringComparison.Ordinal)) return node;
+            if (node is null)
+            {
+                return null;
+            }
+            if (node.IsMapEntry && string.Equals(node.FieldName, key, StringComparison.Ordinal))
+            {
+                return node;
+            }
             foreach (var child in node.Children ?? [])
             {
                 var found = FindEntry(child, key);
-                if (found is not null) return found;
+                if (found is not null)
+                {
+                    return found;
+                }
             }
             return null;
         }
@@ -11772,7 +12722,10 @@ namespace CBHK.Probe
             var count = 0;
             void Walk(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 node.EnsureChildren();
                 count++;
                 foreach (var child in McdocPresenterRegistry.Default.Children(node)) Walk(child);
@@ -11792,7 +12745,10 @@ namespace CBHK.Probe
             var unionNode = document.FindNode("$.u");
             checks.That(unionNode is not null && unionNode.UnionTypeNameList?.Count == 2, "前置：union 有两个候选分支",
                 unionNode is null ? "没有节点" : "候选=" + (unionNode.UnionTypeNameList?.Count.ToString() ?? "0"));
-            if (unionNode is null) return checks.Finish("--case union-scalar-branch-buttons");
+            if (unionNode is null)
+            {
+                return checks.Finish("--case union-scalar-branch-buttons");
+            }
 
             unionNode.EnsureChildren();
             var row = projector.Find(unionNode);
@@ -11855,7 +12811,10 @@ namespace CBHK.Probe
             var row = node is null ? null : projector.Find(node);
             checks.That(node is not null && row is not null, "前置：必填数字行存在",
                 node is null ? "没有节点" : row is null ? "没有行" : "");
-            if (node is null || row is null) return checks.Finish("--case required-error-refresh");
+            if (node is null || row is null)
+            {
+                return checks.Finish("--case required-error-refresh");
+            }
             checks.That(node.IsRequired, "前置：字段是必填", "IsRequired=" + node.IsRequired);
 
             // 与 VM 同序：文本 → 值（抬 ValueChanged）→ 写回文档 → 刷诊断
@@ -11907,7 +12866,10 @@ namespace CBHK.Probe
             var row = node is null ? null : projector.Find(node);
             checks.That(node is not null && row is not null, "前置：数字行存在",
                 node is null ? "没有节点" : row is null ? "没有行" : "");
-            if (node is null || row is null) return checks.Finish("--case number-live-typing");
+            if (node is null || row is null)
+            {
+                return checks.Finish("--case number-live-typing");
+            }
 
             // 逐键：绑定 UpdateSourceTrigger=PropertyChanged，每次键入都把**累计文本**写进 NumberText
             void Type(string text)
@@ -11998,7 +12960,10 @@ namespace CBHK.Probe
             foreach (var top in itemDocument.Nodes) top.EnsureChildren();
             var freePlaceholder = itemDocument.Nodes.Select(FindPlaceholder).FirstOrDefault(found => found is not null);
             checks.That(freePlaceholder is not null, "item 默认文档有自由键占位行", "<无>");
-            if (freePlaceholder is null) return checks.Finish("--case rename-pencil-key-select");
+            if (freePlaceholder is null)
+            {
+                return checks.Finish("--case rename-pencil-key-select");
+            }
             checks.That(!freePlaceholder.UseKeySelect, "自由键占位行没有候选表",
                 "useKeySelect=" + freePlaceholder.UseKeySelect);
             freePlaceholder.EditingKey = "my_tag";
@@ -12007,7 +12972,10 @@ namespace CBHK.Probe
             foreach (var top in itemDocument.Nodes) top.EnsureChildren();
             var freeEntry = itemDocument.Nodes.Select(top => FindEntry(top, "my_tag")).FirstOrDefault(found => found is not null);
             checks.That(freeEntry is not null, "my_tag 条目建出来了", "<无>");
-            if (freeEntry is null) return checks.Finish("--case rename-pencil-key-select");
+            if (freeEntry is null)
+            {
+                return checks.Finish("--case rename-pencil-key-select");
+            }
             var freeRow = itemProjector.Find(freeEntry);
             Console.WriteLine("[信息] A5 默认文档加键行：name=" + (freeEntry.FieldName ?? "<空>")
                 + " useKeySelect=" + freeEntry.UseKeySelect
@@ -12035,23 +13003,34 @@ namespace CBHK.Probe
                 doc =>
                 {
                     doc.GameVersion = "26.2"; // 与 key-select-after-add 同档：player 在 26.3 换成 PredicateRef
-                    if (blockStateDir is not null) doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    if (blockStateDir is not null)
+                    {
+                        doc.RegistryOptions = RegistryOptionsFor(blockStateDir);
+                    }
                 });
             var conditions = advancementDocument.FindNode("$.criteria.a.conditions");
             conditions?.EnsureChildren();
             var playerNode = McdocPresenterRegistry.Default.Children(conditions)
                 .FirstOrDefault(child => string.Equals(child?.FieldName, "player", StringComparison.Ordinal));
             checks.That(playerNode is not null, "conditions 下有 player 行", "<无>");
-            if (playerNode is null) return checks.Finish("--case rename-pencil-key-select");
+            if (playerNode is null)
+            {
+                return checks.Finish("--case rename-pencil-key-select");
+            }
             var objectOption = (playerNode.UnionTypeNameList ?? [])
                 .FirstOrDefault(option => string.Equals(option?.Name, "Object", StringComparison.Ordinal));
             checks.That(objectOption is not null, "player 有 Object 分支", "<无>");
             if (objectOption is null || !McdocUnionSwitch.SwitchTo(playerNode, objectOption))
+            {
                 return checks.Finish("--case rename-pencil-key-select");
+            }
             var keyedPlaceholder = McdocPresenterRegistry.Default.Children(playerNode)
                 .FirstOrDefault(child => child?.IsDynamicKey == true);
             checks.That(keyedPlaceholder is not null, "Object 分支下有候选键占位行", "<无>");
-            if (keyedPlaceholder is null) return checks.Finish("--case rename-pencil-key-select");
+            if (keyedPlaceholder is null)
+            {
+                return checks.Finish("--case rename-pencil-key-select");
+            }
             checks.That(keyedPlaceholder.UseKeySelect, "候选键占位行带 UseKeySelect",
                 "useKeySelect=" + keyedPlaceholder.UseKeySelect);
             checks.That((keyedPlaceholder.KeyOptionList?.Count ?? 0) > 2, "键候选取到了注册表成员",
@@ -12060,7 +13039,10 @@ namespace CBHK.Probe
             var candidate = keyedPlaceholder.KeyOptionList?
                 .FirstOrDefault(option => option?.Name is not null && option.Name.IndexOf('.') < 0);
             checks.That(candidate is not null, "有可用的键候选", "<无>");
-            if (candidate is null) return checks.Finish("--case rename-pencil-key-select");
+            if (candidate is null)
+            {
+                return checks.Finish("--case rename-pencil-key-select");
+            }
             keyedPlaceholder.SelectedKey = candidate;
             keyedPlaceholder.AddEntryCommand?.Execute(null);
             PumpDispatcher();
@@ -12078,7 +13060,10 @@ namespace CBHK.Probe
             var keyedEntry = playerChildren.Select(child => FindEntry(child, candidate.Name))
                 .FirstOrDefault(found => found is not null);
             checks.That(keyedEntry is not null, "候选键条目建出来了", "name=" + candidate.Name);
-            if (keyedEntry is null) return checks.Finish("--case rename-pencil-key-select");
+            if (keyedEntry is null)
+            {
+                return checks.Finish("--case rename-pencil-key-select");
+            }
             var keyedRow = advancementProjector.Find(keyedEntry);
             Console.WriteLine("[信息] A2 候选表键行：name=" + (keyedEntry.FieldName ?? "<空>")
                 + " useKeySelect=" + keyedEntry.UseKeySelect
@@ -12130,7 +13115,10 @@ namespace CBHK.Probe
                 doc => doc.GameVersion = "1.21.8");
             var attribute = strayDoc.FindNode("$.effects");
             checks.That(attribute is not null, "effects 节点在树上（裸 #[id] 枚举那块）", "<无>");
-            if (attribute is null) return checks.Finish("--case id-value-outside-candidates");
+            if (attribute is null)
+            {
+                return checks.Finish("--case id-value-outside-candidates");
+            }
             checks.That(attribute.Type?.Kind == McdocTypeKind.Enum, "effects 解成闭合枚举（不降 any）",
                 "kind=" + (attribute.Type?.Kind.ToString() ?? "<null>") + " err=" + (attribute.Error ?? "<无>"));
             var strayOptions = attribute.EnumOptionList ?? [];
@@ -12148,7 +13136,10 @@ namespace CBHK.Probe
                 doc => doc.GameVersion = "1.21.8");
             var knownNode = knownDoc.FindNode("$.effects");
             checks.That(knownNode is not null, "第二个夹具的 effects 节点在树上", "<无>");
-            if (knownNode is null) return checks.Finish("--case id-value-outside-candidates");
+            if (knownNode is null)
+            {
+                return checks.Finish("--case id-value-outside-candidates");
+            }
             var knownOptions = knownNode.EnumOptionList ?? [];
             checks.That(McdocIdSpec.LengthenResourceLocation(Convert.ToString(knownNode.SelectedEnumOption?.Value?.LiteralValue))
                     == "minecraft:overworld",
@@ -12164,7 +13155,10 @@ namespace CBHK.Probe
                 doc => doc.GameVersion = "26.3");
             var blockNode = blockDoc.FindNode("$.infiniburn[0]");
             checks.That(blockNode is not null, "infiniburn[0] 在树上", "<无>");
-            if (blockNode is null) return checks.Finish("--case id-value-outside-candidates");
+            if (blockNode is null)
+            {
+                return checks.Finish("--case id-value-outside-candidates");
+            }
             checks.That(string.Equals(blockNode.SelectedEnumOption?.Name, "minecraft:not_a_real_block", StringComparison.Ordinal),
                 "注册表里没有的方块 id 也照原样显示",
                 "sel=" + (blockNode.SelectedEnumOption?.Name ?? "<null>") + " 候选数=" + (blockNode.EnumOptionList?.Count ?? 0));
@@ -12206,12 +13200,18 @@ namespace CBHK.Probe
             const string costsPath = "$.spawn_costs";
             var spawns = document.FindNode(spawnsPath);
             checks.That(spawns is not null, "spawns_by_category 在树上", "<无>");
-            if (spawns is null) return checks.Finish("--case enum-key-select");
+            if (spawns is null)
+            {
+                return checks.Finish("--case enum-key-select");
+            }
             spawns.EnsureChildren();
             var placeholder = McdocPresenterRegistry.Default.Children(spawns)
                 .FirstOrDefault(child => child?.IsDynamicKey == true);
             checks.That(placeholder is not null, "spawns_by_category 下有新键占位行", "<无>");
-            if (placeholder is null) return checks.Finish("--case enum-key-select");
+            if (placeholder is null)
+            {
+                return checks.Finish("--case enum-key-select");
+            }
             checks.That(placeholder.UseKeySelect, "枚举键也走候选下拉（不是自由文本）",
                 "useKeySelect=" + placeholder.UseKeySelect);
             var options = placeholder.KeyOptionList ?? [];
@@ -12231,13 +13231,19 @@ namespace CBHK.Probe
 
             var costs = document.FindNode(costsPath);
             checks.That(costs is not null, "spawn_costs 在树上", "<无>");
-            if (costs is null) return checks.Finish("--case enum-key-select");
+            if (costs is null)
+            {
+                return checks.Finish("--case enum-key-select");
+            }
             costs.EnsureChildren();
             var cave = McdocPresenterRegistry.Default.Children(costs)
                 .FirstOrDefault(child => child?.IsMapEntry == true
                     && string.Equals(child.FieldName, "cave_spider", StringComparison.Ordinal));
             checks.That(cave is not null, "spawn_costs 下有 cave_spider 条目", "<无>");
-            if (cave is null) return checks.Finish("--case enum-key-select");
+            if (cave is null)
+            {
+                return checks.Finish("--case enum-key-select");
+            }
             var caveRow = projector.Find(cave);
             checks.That(cave.UseKeySelect, "开放键条目仍记着候选表（换键靠删了重加）", "useKeySelect=" + cave.UseKeySelect);
             checks.That(caveRow?.RenameVisibility == System.Windows.Visibility.Collapsed,
@@ -12265,7 +13271,10 @@ namespace CBHK.Probe
             // 用枚举键 ⊕ 加一条：文档里出现 creature
             var creature = options.FirstOrDefault(option => string.Equals(option?.Name, "creature", StringComparison.Ordinal));
             checks.That(creature is not null, "候选里有 creature", "<无>");
-            if (creature is null) return checks.Finish("--case enum-key-select");
+            if (creature is null)
+            {
+                return checks.Finish("--case enum-key-select");
+            }
             placeholder.SelectedKey = creature;
             placeholder.AddEntryCommand?.Execute(null);
             PumpDispatcher();
@@ -12329,12 +13338,18 @@ namespace CBHK.Probe
             var components = document.FindNode("$.display.icon.components");
             checks.That(components is not null, "icon.components 在树上",
                 components is null ? "<无>" : "path=" + components.JsonPath);
-            if (components is null) return checks.Finish("--case components-add-entry");
+            if (components is null)
+            {
+                return checks.Finish("--case components-add-entry");
+            }
             components.EnsureChildren();
             var placeholder = McdocPresenterRegistry.Default.Children(components).FirstOrDefault(child => child?.IsDynamicKey == true);
             checks.That(placeholder is not null, "components 有可加成员的占位行",
                 placeholder is null ? "<无>" : "path=" + placeholder.JsonPath);
-            if (placeholder is null) return checks.Finish("--case components-add-entry");
+            if (placeholder is null)
+            {
+                return checks.Finish("--case components-add-entry");
+            }
 
             placeholder.EditingKey = "minecraft:break_sounds";
             Exception thrown = null;
@@ -12409,7 +13424,10 @@ namespace CBHK.Probe
             var resource = new CBHK.Model.Constant.Resource();
             RealSchema.Load(resource.McdocTypes, rootDir);
             var registriesDir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(rootDir), "Registries");
-            if (System.IO.Directory.Exists(registriesDir)) resource.LoadRegistries(registriesDir);
+            if (System.IO.Directory.Exists(registriesDir))
+            {
+                resource.LoadRegistries(registriesDir);
+            }
 
             var runtime = new McdocRuntime
             {
@@ -12603,8 +13621,14 @@ namespace CBHK.Probe
             var symbols = new McdocTypeIndex();
             var member = McdocType.Create(McdocTypeKind.Struct);
             var attributes = new List<McdocAttribute>();
-            if (!string.IsNullOrEmpty(since)) attributes.Add(new McdocAttribute { Name = "since", Value = McdocAttrValue.Of(since) });
-            if (!string.IsNullOrEmpty(until)) attributes.Add(new McdocAttribute { Name = "until", Value = McdocAttrValue.Of(until) });
+            if (!string.IsNullOrEmpty(since))
+            {
+                attributes.Add(new McdocAttribute { Name = "since", Value = McdocAttrValue.Of(since) });
+            }
+            if (!string.IsNullOrEmpty(until))
+            {
+                attributes.Add(new McdocAttribute { Name = "until", Value = McdocAttrValue.Of(until) });
+            }
             member.Attributes = attributes;
             symbols.RegisterDispatch("minecraft:resource", "probe_version_range", member);
             vm.GameVersionOptions.Clear();
@@ -12636,7 +13660,10 @@ namespace CBHK.Probe
             var soundId = document.FindNode("$.display.icon.components.minecraft:break_sound.sound_id");
             checks.That(soundId is not null, "break_sound.sound_id 在树上",
                 soundId is null ? "<无>" : "path=" + soundId.JsonPath);
-            if (soundId is null) return checks.Finish("--case id-field-degrade");
+            if (soundId is null)
+            {
+                return checks.Finish("--case id-field-degrade");
+            }
             var soundRow = projector.Find(soundId);
             checks.That((soundId.EnumOptionList?.Count ?? 0) == 0,
                 "weighed_sound_event 在注册表数据里没有条目（候选为空）",
@@ -12676,7 +13703,10 @@ namespace CBHK.Probe
             var entry = FindNodeByField(document.Nodes, "minecraft:gameplay/natural_mob_spawns");
             checks.That(entry is { IsMapEntry: true }, "attributes 下的条目节点在树上",
                 entry is null ? "<无>" : "path=" + entry.JsonPath + " mapEntry=" + entry.IsMapEntry);
-            if (entry is null) return checks.Finish("--case entry-key-label-and-unset");
+            if (entry is null)
+            {
+                return checks.Finish("--case entry-key-label-and-unset");
+            }
 
             var entryRow = projector.Find(entry);
             checks.That(entryRow?.KeyComboVisibility == System.Windows.Visibility.Collapsed,
@@ -12732,14 +13762,26 @@ namespace CBHK.Probe
             List<string> ChildRowKeys(McdocTreeNode parent)
             {
                 var result = new List<string>();
-                if (parent is null || projector.Find(parent) is not { } parentRow) return result;
+                if (parent is null || projector.Find(parent) is not { } parentRow)
+                {
+                    return result;
+                }
                 var start = projector.Rows.IndexOf(parentRow);
                 for (var i = start + 1; i < projector.Rows.Count; i++)
                 {
                     var row = projector.Rows[i];
-                    if (row.Depth <= parentRow.Depth) break;
-                    if (row.Depth != parentRow.Depth + 1) continue;
-                    if (row.Kind is McdocRowKind.Placeholder or McdocRowKind.More) continue;
+                    if (row.Depth <= parentRow.Depth)
+                    {
+                        break;
+                    }
+                    if (row.Depth != parentRow.Depth + 1)
+                    {
+                        continue;
+                    }
+                    if (row.Kind is McdocRowKind.Placeholder or McdocRowKind.More)
+                    {
+                        continue;
+                    }
                     result.Add(row.Node?.FieldName ?? "");
                 }
                 return result;
@@ -12747,18 +13789,18 @@ namespace CBHK.Probe
 
             // ① 顺序：树行与 JSON 都按文档自己的顺序（不排序），没写的声明字段留在声明位
             var topKeys = projector.Rows.Where(row => row.Depth == 0).Select(row => row.Node?.FieldName ?? "").ToList();
-            checks.That(topKeys.SequenceEqual(new[] { "parent", "display", "criteria", "requirements", "rewards", "sends_telemetry_event" }),
+            checks.That(topKeys.SequenceEqual(["parent", "display", "criteria", "requirements", "rewards", "sends_telemetry_event"]),
                 "顶层行按文档键序（没写的声明字段跟在已写字段之后）",
                 "行序=" + string.Join(",", topKeys));
             var icon = FindNodeByField(document.Nodes, "icon");
             var iconKeys = ChildRowKeys(icon);
-            checks.That(iconKeys.SequenceEqual(new[] { "id", "count", "components" }), "icon 的子行按文档键序（count 不再被排到末尾）",
+            checks.That(iconKeys.SequenceEqual(["id", "count", "components"]), "icon 的子行按文档键序（count 不再被排到末尾）",
                 "子行=" + string.Join(",", iconKeys));
             var displayKeys = ChildRowKeys(FindNodeByField(document.Nodes, "display"));
-            checks.That(displayKeys.SequenceEqual(new[] { "icon", "title", "description", "frame", "show_toast", "announce_to_chat", "hidden" }),
+            checks.That(displayKeys.SequenceEqual(["icon", "title", "description", "frame", "show_toast", "announce_to_chat", "hidden"]),
                 "没写的声明字段留在声明位", "display 子行=" + string.Join(",", displayKeys));
             var jsonTop = (document.RootJson?.Properties ?? []).Select(pair => pair.Key).ToList();
-            checks.That(jsonTop.SequenceEqual(new[] { "parent", "display", "criteria" }), "JSON 键序不被改写",
+            checks.That(jsonTop.SequenceEqual(["parent", "display", "criteria"]), "JSON 键序不被改写",
                 "键序=" + string.Join(",", jsonTop));
             var unsorted = McdocJsonParser.Parse("{ \"b\": 1, \"a\": 2 }");
             var formatted = McdocJsonFormatter.Format(unsorted, 2);
@@ -12800,7 +13842,7 @@ namespace CBHK.Probe
                 "pos=" + McdocJsonFormatter.Format(posJson, 0).Replace("\n", " "));
 
             // 新键按 mcdoc 声明序落位；声明外的键（Any / 动态键）追加到末尾
-            var declaration = new List<string> { "parent", "display", "criteria", "requirements", "rewards", "sends_telemetry_event" };
+            List<string> declaration = ["parent", "display", "criteria", "requirements", "rewards", "sends_telemetry_event"];
             var probeJson = McdocJsonParser.Parse("{ \"display\": {}, \"criteria\": {} }");
             var probeIndex = McdocJsonOrder.InsertIndex(probeJson.Properties, "parent", declaration);
             checks.That(probeIndex == 0, "新键插到声明序该在的位置（parent 在 display 之前）", "index=" + probeIndex);
@@ -12810,7 +13852,7 @@ namespace CBHK.Probe
             var requirements = FindNodeByField(document.Nodes, "requirements");
             McdocCollectionEditor.SetMemberOrdered(document.RootJson, requirements, McdocJsonParser.Parse("{}"));
             var addedKeys = (document.RootJson?.Properties ?? []).Select(pair => pair.Key).ToList();
-            checks.That(addedKeys.SequenceEqual(new[] { "parent", "display", "criteria", "requirements" }), "新加的键按声明序落到 JSON 里",
+            checks.That(addedKeys.SequenceEqual(["parent", "display", "criteria", "requirements"]), "新加的键按声明序落到 JSON 里",
                 "键序=" + string.Join(",", addedKeys));
             return checks.Finish("--case order-and-required-badge");
         }
@@ -13066,8 +14108,14 @@ namespace CBHK.Probe
         {
             foreach (var node in nodes ?? [])
             {
-                if (node is null) continue;
-                if (string.Equals(node.FieldName, field, StringComparison.Ordinal)) found.Add(node);
+                if (node is null)
+                {
+                    continue;
+                }
+                if (string.Equals(node.FieldName, field, StringComparison.Ordinal))
+                {
+                    found.Add(node);
+                }
                 CollectFieldNodes(McdocPresenterRegistry.Default.Children(node), field, found);
             }
         }
@@ -13076,10 +14124,19 @@ namespace CBHK.Probe
         {
             foreach (var node in nodes ?? [])
             {
-                if (node is null) continue;
-                if (string.Equals(node.FieldName, field, StringComparison.Ordinal)) return node;
+                if (node is null)
+                {
+                    continue;
+                }
+                if (string.Equals(node.FieldName, field, StringComparison.Ordinal))
+                {
+                    return node;
+                }
                 var found = FindNodeByField(McdocPresenterRegistry.Default.Children(node), field);
-                if (found is not null) return found;
+                if (found is not null)
+                {
+                    return found;
+                }
             }
             return null;
         }
@@ -13129,7 +14186,10 @@ namespace CBHK.Probe
                 && !string.Equals(option.Name, "creature", StringComparison.Ordinal)
                 && !string.Equals(option.Name, "monster", StringComparison.Ordinal));
             checks.That(other is not null, "有一个可用的改名候选", "候选=" + (other?.Name ?? "<无>"));
-            if (other is null) return checks.Finish("--case key-rename-duplicate");
+            if (other is null)
+            {
+                return checks.Finish("--case key-rename-duplicate");
+            }
             row.IsExpanded = true;
             PumpDispatcher();
             row.SelectedKey = other;
@@ -13157,7 +14217,10 @@ namespace CBHK.Probe
             var live = document.FindNode(spawnsPath + "." + liveName);
             var liveRow = live is null ? null : projector.Find(live);
             checks.That(live is not null && liveRow is not null, "改名后的条目行还在", "键=" + liveName);
-            if (live is null || liveRow is null) return checks.Finish("--case key-rename-duplicate");
+            if (live is null || liveRow is null)
+            {
+                return checks.Finish("--case key-rename-duplicate");
+            }
             var occupied = new EnumMember { Name = "monster", Value = new MetaValue { LiteralValue = "monster" } };
             liveRow.SelectedKey = occupied;
             PumpDispatcher();
@@ -13259,7 +14322,10 @@ namespace CBHK.Probe
             var docC = Fresh(out var projC, out _);
             var editedRoot = McdocJsonTextParser.Parse(@"{ ""min_y"": -64 }").Root;
             var appliedC = McdocSyncEngine.TryApply(docC, editedRoot, out var statsC);
-            if (appliedC) McdocProjectionSync.Apply(projC, docC, statsC);
+            if (appliedC)
+            {
+                McdocProjectionSync.Apply(projC, docC, statsC);
+            }
             docC.Validate();
             PumpDispatcher();
             var liveC = docC.FindNode(path);
@@ -13299,7 +14365,10 @@ namespace CBHK.Probe
 
             var entries = EntryRows();
             checks.That(entries.Count == 2, "recipes 下两条列表子行", "子行=" + entries.Count);
-            if (entries.Count != 2) return checks.Finish("--case row-overflow-menu");
+            if (entries.Count != 2)
+            {
+                return checks.Finish("--case row-overflow-menu");
+            }
             var first = entries[0];
             var second = entries[1];
             checks.That(first.OverflowVisibility == System.Windows.Visibility.Visible,
@@ -13331,13 +14400,19 @@ namespace CBHK.Probe
 
             entries = EntryRows();
             checks.That(entries.Count == 2, "换位后行数不变", "子行=" + entries.Count);
-            if (entries.Count == 0) return checks.Finish("--case row-overflow-menu");
+            if (entries.Count == 0)
+            {
+                return checks.Finish("--case row-overflow-menu");
+            }
             entries[0].OverflowDuplicateCommand.Execute(null);
             PumpDispatcher();
             checks.That(Recipes().Count == 3, "菜单里的复制这一项真的加了一条", "recipes=" + string.Join(",", Recipes()));
 
             entries = EntryRows();
-            if (entries.Count == 0) return checks.Finish("--case row-overflow-menu");
+            if (entries.Count == 0)
+            {
+                return checks.Finish("--case row-overflow-menu");
+            }
             entries[0].OverflowRemoveSelfCommand.Execute(null);
             PumpDispatcher();
             checks.That(Recipes().Count == 2, "菜单里的删掉这一项真的少了一条", "recipes=" + string.Join(",", Recipes()));
@@ -13405,11 +14480,17 @@ namespace CBHK.Probe
 
             var costs = document.FindNode(costsPath);
             checks.That(costs is not null, "spawn_costs 在树上", "<无>");
-            if (costs is null) return checks.Finish("--case key-cell-candidates-only");
+            if (costs is null)
+            {
+                return checks.Finish("--case key-cell-candidates-only");
+            }
             costs.EnsureChildren();
             var placeholder = McdocPresenterRegistry.Default.Children(costs).FirstOrDefault(child => child?.IsDynamicKey == true);
             checks.That(placeholder is not null, "spawn_costs 下有新键占位行", "<无>");
-            if (placeholder is null) return checks.Finish("--case key-cell-candidates-only");
+            if (placeholder is null)
+            {
+                return checks.Finish("--case key-cell-candidates-only");
+            }
             var row = projector.Find(placeholder);
 
             checks.That(placeholder.UseKeySelect, "开放键占位行走候选下拉", "useKeySelect=" + placeholder.UseKeySelect);
@@ -13443,7 +14524,10 @@ namespace CBHK.Probe
             var cave = McdocPresenterRegistry.Default.Children(costs).FirstOrDefault(child => child?.IsMapEntry == true
                 && string.Equals(child.FieldName, "minecraft:cave_spider", StringComparison.Ordinal));
             checks.That(cave is not null, "spawn_costs 下有 minecraft:cave_spider 条目", "<无>");
-            if (cave is null) return checks.Finish("--case key-cell-candidates-only");
+            if (cave is null)
+            {
+                return checks.Finish("--case key-cell-candidates-only");
+            }
             var caveRow = projector.Find(cave);
             checks.That(caveRow?.KeyComboVisibility == System.Windows.Visibility.Collapsed,
                 "开放键条目不再摆候选下拉", "keyCombo=" + (caveRow?.KeyComboVisibility.ToString() ?? "<无行>"));
@@ -13459,7 +14543,10 @@ namespace CBHK.Probe
             // 下拉是唯一入口：占位行选一个候选再 ⊕，文档里要真的多出这条键
             var pick = placeholder.KeyOptionList?.FirstOrDefault(option => string.Equals(option?.Name, "minecraft:cow", StringComparison.Ordinal));
             checks.That(pick is not null, "候选里有 minecraft:cow", "<无>");
-            if (pick is null) return checks.Finish("--case key-cell-candidates-only");
+            if (pick is null)
+            {
+                return checks.Finish("--case key-cell-candidates-only");
+            }
             placeholder.SelectedKey = pick;
             checks.That(placeholder.AddEntryCommand?.CanExecute(null) == true, "选完候选就能提交", "<不可执行>");
             placeholder.AddEntryCommand?.Execute(null);
@@ -13470,6 +14557,7 @@ namespace CBHK.Probe
 
         private static string Path(McdocTreeNode node)
             => (node.JsonPath ?? "?") + " type=" + (node.Type?.Kind.ToString() ?? "null") + " field=" + (node.FieldName ?? "<空>");
+        #endregion
     }
 }
 

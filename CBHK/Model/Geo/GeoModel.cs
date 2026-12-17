@@ -26,11 +26,17 @@ namespace CBHK.Model.Geo
         /// <summary>按名字找骨骼，区分大小写——归一化是"部位 → 骨骼"映射表的事，不是解析器的事。</summary>
         public GeoBone FindBone(string name)
         {
-            if (Bones.IsDefaultOrEmpty || string.IsNullOrEmpty(name)) return null;
+            if (Bones.IsDefaultOrEmpty || string.IsNullOrEmpty(name))
+            {
+                return null;
+            }
 
             foreach (GeoBone bone in Bones)
             {
-                if (string.Equals(bone.Name, name, System.StringComparison.Ordinal)) return bone;
+                if (string.Equals(bone.Name, name, System.StringComparison.Ordinal))
+                {
+                    return bone;
+                }
             }
             return null;
         }

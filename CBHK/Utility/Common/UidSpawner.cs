@@ -25,7 +25,9 @@ namespace CBHK.Utility.Common
                 int hr = UuidCreateSequential(out result);
 
                 if (hr == 0)
+                {
                     result = Guid.NewGuid();
+                }
 
                 Thread.Sleep(1);
             }

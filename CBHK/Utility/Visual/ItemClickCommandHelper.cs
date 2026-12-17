@@ -9,12 +9,15 @@ namespace CBHK.Utility.Visual
     /// </summary>
     public static class ItemClickCommandHelper
     {
+        #region Field
         public static readonly DependencyProperty LeftClickCommandProperty =
             DependencyProperty.RegisterAttached("LeftClickCommand", typeof(ICommand), typeof(ItemClickCommandHelper), new PropertyMetadata(default(ICommand), OnCommandChanged));
 
         public static readonly DependencyProperty RightClickCommandProperty =
             DependencyProperty.RegisterAttached("RightClickCommand", typeof(ICommand), typeof(ItemClickCommandHelper), new PropertyMetadata(default(ICommand), OnCommandChanged));
+        #endregion
 
+        #region 方法
         public static ICommand GetLeftClickCommand(DependencyObject obj)
         {
             return (ICommand)obj.GetValue(LeftClickCommandProperty);
@@ -38,7 +41,9 @@ namespace CBHK.Utility.Visual
         private static void OnCommandChanged(DependencyObject obj, DependencyPropertyChangedEventArgs e)
         {
             if (obj is not ItemsControl itemsControl)
+            {
                 return;
+            }
 
             itemsControl.PreviewMouseLeftButtonDown -= OnLeftClick;
             itemsControl.PreviewMouseLeftButtonDown += OnLeftClick;
@@ -59,15 +64,21 @@ namespace CBHK.Utility.Visual
         private static void Execute(object sender, MouseButtonEventArgs e, System.Func<DependencyObject, ICommand> getCommand)
         {
             if (sender is not ItemsControl itemsControl)
+            {
                 return;
+            }
 
             ICommand command = getCommand(itemsControl);
             if (command is null)
+            {
                 return;
+            }
 
             object item = ResolveItem(itemsControl, e.OriginalSource as DependencyObject);
             if (item is null || !command.CanExecute(item))
+            {
                 return;
+            }
 
             command.Execute(item);
             e.Handled = true;
@@ -76,10 +87,13 @@ namespace CBHK.Utility.Visual
         private static object ResolveItem(ItemsControl itemsControl, DependencyObject source)
         {
             if (source is null)
+            {
                 return null;
+            }
 
             DependencyObject container = ItemsControl.ContainerFromElement(itemsControl, source);
             return container is null ? null : itemsControl.ItemContainerGenerator.ItemFromContainer(container);
         }
+        #endregion
     }
 }

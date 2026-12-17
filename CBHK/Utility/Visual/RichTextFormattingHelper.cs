@@ -29,7 +29,10 @@ namespace CBHK.Utility.Visual
         public static void ToggleUnderline(RichTextBox richTextBox)
         {
             var selection = richTextBox.Selection;
-            if (selection.IsEmpty) return;
+            if (selection.IsEmpty)
+            {
+                return;
+            }
 
             // 获取当前的文本装饰
             var currentDecorations = selection.GetPropertyValue(Inline.TextDecorationsProperty);
@@ -67,7 +70,10 @@ namespace CBHK.Utility.Visual
         public static void ToggleStrikethrough(RichTextBox richTextBox)
         {
             var selection = richTextBox.Selection;
-            if (selection.IsEmpty) return;
+            if (selection.IsEmpty)
+            {
+                return;
+            }
 
             // 获取当前的文本装饰
             var currentDecorations = selection.GetPropertyValue(Inline.TextDecorationsProperty);
@@ -105,7 +111,10 @@ namespace CBHK.Utility.Visual
         public static void ToggleObfuscated(RichTextBox richTextBox)
          {
             var selection = richTextBox.Selection;
-            if (selection.IsEmpty) return;
+            if (selection.IsEmpty)
+            {
+                return;
+            }
 
             // 1. 手动检测当前选区状态（以选区起点所在的 Run 为准，或遍历检查）
             bool? currentState = GetCustomPropertyState(selection, ObfuscatedProvider.IsObfuscatedProperty);
@@ -147,8 +156,14 @@ namespace CBHK.Utility.Visual
                 if (navigator.Parent is Run run)
                 {
                     bool val = (bool)run.GetValue(property);
-                    if (firstValue == null) firstValue = val;
-                    else if (firstValue != val) return null; // 混合状态
+                    if (firstValue == null)
+                    {
+                        firstValue = val;
+                    }
+                    else if (firstValue != val)
+                    {
+                        return null; // 混合状态
+                    }
 
                     navigator = run.ElementEnd;
                 }
@@ -187,7 +202,10 @@ namespace CBHK.Utility.Visual
             object defaultValue)
         {
             var selection = richTextBox.Selection;
-            if (selection.IsEmpty) return;
+            if (selection.IsEmpty)
+            {
+                return;
+            }
 
             var currentValue = selection.GetPropertyValue(property);
 
@@ -231,9 +249,13 @@ namespace CBHK.Utility.Visual
             var value = selection.GetPropertyValue(property);
 
             if (value == DependencyProperty.UnsetValue)
+            {
                 return null; // null 表示混合状态
+            }
             else
+            {
                 return value.Equals(activeValue);
+            }
         }
 
         /// <summary>
@@ -243,7 +265,10 @@ namespace CBHK.Utility.Visual
         /// <returns></returns>
         private static bool HasUnderline(TextDecorationCollection decorations)
         {
-            if (decorations == null) return false;
+            if (decorations == null)
+            {
+                return false;
+            }
 
             // 查找任何位置为Underline的装饰
             return decorations.Any(d => d.Location == TextDecorationLocation.Underline);
@@ -256,7 +281,10 @@ namespace CBHK.Utility.Visual
         /// <returns></returns>
         private static bool HasStrikethrough(TextDecorationCollection decorations)
         {
-            if (decorations == null) return false;
+            if (decorations == null)
+            {
+                return false;
+            }
 
             // 查找任何位置为Strikethrough的装饰
             return decorations.Any(d => d.Location == TextDecorationLocation.Strikethrough);
@@ -269,7 +297,10 @@ namespace CBHK.Utility.Visual
         /// <returns></returns>
         private static TextDecorationCollection RemoveUnderline(TextDecorationCollection decorations)
         {
-            if (decorations == null) return null;
+            if (decorations == null)
+            {
+                return null;
+            }
 
             // 创建新的装饰集合，排除下划线
             var newDecorations = new TextDecorationCollection();
@@ -293,7 +324,10 @@ namespace CBHK.Utility.Visual
         /// <returns></returns>
         private static TextDecorationCollection RemoveStrikethrough(TextDecorationCollection decorations)
         {
-            if (decorations == null) return null;
+            if (decorations == null)
+            {
+                return null;
+            }
 
             // 创建新的装饰集合，排除删除线
             var newDecorations = new TextDecorationCollection();
@@ -381,15 +415,22 @@ namespace CBHK.Utility.Visual
         /// <returns></returns>
         public static bool? GetUnderlineState(TextSelection selection)
         {
-            if (selection.IsEmpty) return false;
+            if (selection.IsEmpty)
+            {
+                return false;
+            }
 
             var decorations = selection.GetPropertyValue(Inline.TextDecorationsProperty);
 
             if (decorations == DependencyProperty.UnsetValue)
+            {
                 return null; // 混合状态
+            }
 
             if (decorations is TextDecorationCollection decorationCollection)
+            {
                 return HasUnderline(decorationCollection);
+            }
 
             return false;
         }
@@ -401,15 +442,22 @@ namespace CBHK.Utility.Visual
         /// <returns></returns>
         public static bool? GetStrikethroughState(TextSelection selection)
         {
-            if (selection.IsEmpty) return false;
+            if (selection.IsEmpty)
+            {
+                return false;
+            }
 
             var decorations = selection.GetPropertyValue(Inline.TextDecorationsProperty);
 
             if (decorations == DependencyProperty.UnsetValue)
+            {
                 return null; // 混合状态
+            }
 
             if (decorations is TextDecorationCollection decorationCollection)
+            {
                 return HasStrikethrough(decorationCollection);
+            }
 
             return false;
         }

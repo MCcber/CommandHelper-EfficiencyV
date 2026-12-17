@@ -10,9 +10,13 @@ namespace CBHK.Utility.Common
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
             if (double.TryParse(values[0].ToString(), out double x) && double.TryParse(values[1].ToString(), out double y) && double.TryParse(values[2].ToString(), out double z))
+            {
                 return new Vector3D(x, y, z);
+            }
             else
+            {
                 return 0.0;
+            }
         }
 
         public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)

@@ -27,7 +27,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 // includeDisplayedDefaults 只对第一轮有效：之后是"重建新长出来的字段"，不是载入补默认值
                 var written = MaterializeOnce(includeDisplayedDefaults && pass == 0, writtenNodes);
-                if (written == 0) return total;
+                if (written == 0)
+                {
+                    return total;
+                }
                 total += written;
             }
             McdocWriteTrace.Log("物化未收敛", null, "已写 " + total + " 个键，到达 " + maxPasses + " 轮上限");
@@ -41,6 +44,7 @@ namespace CBHK.Utility.Data.Mcdoc
         public static bool TargetedMaterialize { get; set; } = !string.Equals(
             Environment.GetEnvironmentVariable("MCDOC_TARGETED_MATERIALIZE"), "0", StringComparison.Ordinal);
 
+        #region 方法
         public int MaterializeOnce(bool includeDisplayedDefaults, List<McdocTreeNode> writtenNodes = null)
         {
             var wasLoading = host.GetLoading?.Invoke() ?? false;
@@ -54,12 +58,18 @@ namespace CBHK.Utility.Data.Mcdoc
                     materialized = McdocCollectionEditor.Default.MaterializeRequiredSelections(
                         host.Document.Nodes, includeDisplayedDefaults, host.Document.CreateRuntime(), writes);
                 }
-                if (materialized == 0) return 0;
+                if (materialized == 0)
+                {
+                    return 0;
+                }
                 if (writtenNodes is not null)
                 {
                     foreach (var write in writes)
                     {
-                        if (write?.Node is not null) writtenNodes.Add(write.Node);
+                        if (write?.Node is not null)
+                        {
+                            writtenNodes.Add(write.Node);
+                        }
                     }
                 }
                 if (!TargetedMaterialize)
@@ -84,7 +94,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         private void RebuildWritten(List<McdocMaterializeWrite> writtenNodes)
         {
-            if (writtenNodes.Count == 0 || host.Document is null) return;
+            if (writtenNodes.Count == 0 || host.Document is null)
+            {
+                return;
+            }
             var ordered = writtenNodes
                 .Where(write => write?.Node is not null && host.Document.IsAttached(write.Node))
                 .OrderBy(write => (write.Node.JsonPath ?? "").Length)
@@ -96,7 +109,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 // 但实测会把"根列表唯一元素删除"这类删除手势吃掉（父容器的 Json 还是删之前那一代），
                 // 兄弟分支的依赖由 RebuildDependents 那条既有出口负责，不在这里兜。
                 var path = write.Node.JsonPath ?? "";
-                if (rebuiltPaths.Any(ancestor => IsBelow(path, ancestor))) continue;
+                if (rebuiltPaths.Any(ancestor => IsBelow(path, ancestor)))
+                {
+                    continue;
+                }
                 if (host.Document.RebuildNode(write.Node) is null)
                 {
                     using (McdocWriteTrace.Stage("mat.load")) host.Document.Load(host.RootType?.Invoke(), host.Document.RootJson);
@@ -109,7 +125,10 @@ namespace CBHK.Utility.Data.Mcdoc
             foreach (var write in ordered.Where(write => write.WasEmpty))
             {
                 var node = host.Document.FindNode(write.Node.JsonPath ?? "");
-                if (node is null || node.Json is null || node.IsExpanded) continue;
+                if (node is null || node.Json is null || node.IsExpanded)
+                {
+                    continue;
+                }
                 if (node.Depth < McdocNodeFactory.DefaultExpandDepth && McdocPresenterRegistry.Default.CanHaveChildren(node))
                 {
                     node.IsExpanded = true;
@@ -120,7 +139,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>只给一个节点写它缺的必填值（投影刚给它建出子级时补跑）。返回写了几个键。</summary>
         public int MaterializeChildDefaults(McdocTreeNode node)
         {
-            if (node is null || host.Document?.IsAttached(node) != true) return 0;
+            if (node is null || host.Document?.IsAttached(node) != true)
+            {
+                return 0;
+            }
             var wasLoading = host.GetLoading?.Invoke() ?? false;
             host.SetLoading?.Invoke(true);
             try
@@ -141,6 +163,7 @@ namespace CBHK.Utility.Data.Mcdoc
             => !string.IsNullOrEmpty(ancestor) && path.Length > ancestor.Length
                && path.StartsWith(ancestor, StringComparison.Ordinal)
                && (path[ancestor.Length] == '.' || path[ancestor.Length] == '[');
+        #endregion
 
     }
 }

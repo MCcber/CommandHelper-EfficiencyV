@@ -24,6 +24,7 @@ namespace CBHK.Utility.Data.Mcdoc
 
     public static class McdocHelpers
     {
+        #region Field
         /// <summary>
         /// 数据包格式（#[pack_format] 的默认值）。misode 是远端拉 data_pack_version，这里只维护
         /// 有把握的版本；未收录的版本回退到"不高于它的最近一条"，都没有时用 48（1.21）。
@@ -41,7 +42,9 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 也是 AnyHead 下拉的显示顺序。显示名首字母大写，稳定键（LiteralValue）一律小写。
         /// </summary>
         public static readonly string[] AnyBranchNames = ["boolean", "double", "string", "list", "struct"];
+        #endregion
 
+        #region 方法
         /// <summary>AnyHead 分支的显示名：稳定键 → 首字母大写（Boolean / Double / String / List / Struct）。</summary>
         public static string AnyBranchLabel(string key)
             => string.IsNullOrEmpty(key) ? key : char.ToUpperInvariant(key[0]) + key.Substring(1);
@@ -73,9 +76,15 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public static int ResolvePackFormat(string gameVersion)
         {
-            if (string.IsNullOrWhiteSpace(gameVersion)) return 48;
+            if (string.IsNullOrWhiteSpace(gameVersion))
+            {
+                return 48;
+            }
             var exact = KnownPackFormats.FirstOrDefault(entry => entry.Version == gameVersion.Trim());
-            if (exact.Version is not null) return exact.PackFormat;
+            if (exact.Version is not null)
+            {
+                return exact.PackFormat;
+            }
             var lower = KnownPackFormats
                 .Where(entry => McdocAttributeRegistry.CompareVersions(gameVersion, entry.Version) >= 0)
                 .OrderByDescending(entry => entry.Version, Comparer<string>.Create(McdocAttributeRegistry.CompareVersions))
@@ -161,26 +170,47 @@ namespace CBHK.Utility.Data.Mcdoc
         public static bool RootShapeMatches(McdocJsonValue root, McdocType declared, out string mismatch)
         {
             mismatch = "";
-            if (root is null || declared is null) return true;
-            if (declared.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe) return true;
+            if (root is null || declared is null)
+            {
+                return true;
+            }
+            if (declared.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe)
+            {
+                return true;
+            }
             if (declared.Kind is not (McdocTypeKind.Struct or McdocTypeKind.List or McdocTypeKind.Tuple
-                or McdocTypeKind.ByteArray or McdocTypeKind.IntArray or McdocTypeKind.LongArray)) return true;
+                or McdocTypeKind.ByteArray or McdocTypeKind.IntArray or McdocTypeKind.LongArray))
+            {
+                return true;
+            }
             var wantsArray = declared.Kind is McdocTypeKind.List or McdocTypeKind.Tuple
                 or McdocTypeKind.ByteArray or McdocTypeKind.IntArray or McdocTypeKind.LongArray;
             var expected = wantsArray ? McdocJsonKind.Array : McdocJsonKind.Object;
-            if (root.Kind == expected) return true;
+            if (root.Kind == expected)
+            {
+                return true;
+            }
             mismatch = "期望 " + declared.Kind + "，实际 " + root.Kind;
             return false;
         }
 
         public static bool ValueFits(McdocJsonValue value, McdocType type)
         {
-            if (value is null) return true;
-            if (type is null || type.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe) return true;
+            if (value is null)
+            {
+                return true;
+            }
+            if (type is null || type.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe)
+            {
+                return true;
+            }
             switch (type.Kind)
             {
                 case McdocTypeKind.Enum:
-                    if (value.Kind != McdocJsonKind.String) return type.EnumKind != McdocTypeKind.String;
+                    if (value.Kind != McdocJsonKind.String)
+                    {
+                        return type.EnumKind != McdocTypeKind.String;
+                    }
                     var text = value.StringValue ?? "";
                     return (type.EnumValues ?? []).Any(entry => string.Equals(entry.Identifier, text, StringComparison.Ordinal)
                         || string.Equals(Convert.ToString(entry.Value), text, StringComparison.Ordinal));
@@ -219,7 +249,10 @@ namespace CBHK.Utility.Data.Mcdoc
         public static McdocJsonValue GetDefault(McdocType type, McdocDefaultOptions options = null)
         {
             options ??= new McdocDefaultOptions();
-            if (type == null) return McdocJsonValue.Null();
+            if (type == null)
+            {
+                return McdocJsonValue.Null();
+            }
 
             switch (type.Kind)
             {
@@ -240,16 +273,31 @@ namespace CBHK.Utility.Data.Mcdoc
                     if (type.Range != null)
                     {
                         // 最佳尝试：优先 0，其次 1，最后取左边界
-                        if (type.Range.Contains(0m)) number = 0m;
-                        else if (type.Range.Contains(1m)) number = 1m;
+                        if (type.Range.Contains(0m))
+                        {
+                            number = 0m;
+                        }
+                        else if (type.Range.Contains(1m))
+                        {
+                            number = 1m;
+                        }
                         else if (type.Range.Min.HasValue && type.Range.Min.Value > 0)
                         {
                             number = type.Range.Min.Value;
-                            if (type.Range.MinExclusive) number += 1m;
+                            if (type.Range.MinExclusive)
+                            {
+                                number += 1m;
+                            }
                         }
                     }
-                    if (HasAttribute(type, "pack_format")) number = options.PackFormat;
-                    if (HasAttribute(type, "random")) number = type.Kind == McdocTypeKind.Long ? options.RandomSeed() : options.RandomInt();
+                    if (HasAttribute(type, "pack_format"))
+                    {
+                        number = options.PackFormat;
+                    }
+                    if (HasAttribute(type, "random"))
+                    {
+                        number = type.Kind == McdocTypeKind.Long ? options.RandomSeed() : options.RandomInt();
+                    }
                     var isInteger = number == decimal.Truncate(number);
                     return McdocJsonValue.Number(number, isInteger);
                 }
@@ -263,13 +311,19 @@ namespace CBHK.Utility.Data.Mcdoc
                     {
                         foreach (var field in type.Fields ?? [])
                         {
-                            if (field == null || field.Optional || field.IsSpread || field.Name == null) continue;
+                            if (field == null || field.Optional || field.IsSpread || field.Name == null)
+                            {
+                                continue;
+                            }
                             var fieldDefault = GetDefault(Evaluate(field.Type, options), options);
                             // 解不出可物化的默认值（字面量以外的东西、空枚举、未解开的指令…）时**不许写 null**：
                             // null 不是合法值，会把必填键钉成"值与类型不符"（现场：attribute modifier 的
                             // `modifier: null`（期望 Literal）、`argument: null`（期望 Struct））。
                             // 宁可缺这个键，让校验报"缺少必填键"—— 那是真话，用户也知道该填什么。
-                            if (fieldDefault is null || fieldDefault.Kind == McdocJsonKind.Null) continue;
+                            if (fieldDefault is null || fieldDefault.Kind == McdocJsonKind.Null)
+                            {
+                                continue;
+                            }
                             result.Add(field.Name, fieldDefault);
                         }
                     }
@@ -304,7 +358,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 case McdocTypeKind.Enum:
                 {
                     var values = type.EnumValues ?? [];
-                    if (values.Count == 0) return McdocJsonValue.Null();
+                    if (values.Count == 0)
+                    {
+                        return McdocJsonValue.Null();
+                    }
                     var kind = type.EnumKind ?? McdocTypeKind.String;
                     return kind == McdocTypeKind.String
                         ? McdocJsonValue.String(Convert.ToString(values[0].Value))
@@ -342,11 +399,14 @@ namespace CBHK.Utility.Data.Mcdoc
                 var newItemType = GetItemType(newType);
                 List<McdocType> possibleTypes = newItemType.Kind == McdocTypeKind.Union
                     ? newItemType.Members ?? new List<McdocType>()
-                    : new List<McdocType> { newItemType };
+                    : [newItemType];
                 foreach (var possible in possibleTypes)
                 {
-                    if (!QuickEqualTypes(oldType, possible)) continue;
-                    node.Items = new List<McdocJsonValue> { oldValue };
+                    if (!QuickEqualTypes(oldType, possible))
+                    {
+                        continue;
+                    }
+                    node.Items = [oldValue];
                     return node;
                 }
             }
@@ -363,9 +423,15 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 foreach (var field in newType.Fields ?? [])
                 {
-                    if (field == null || field.Optional || field.Name == null) continue;
+                    if (field == null || field.Optional || field.Name == null)
+                    {
+                        continue;
+                    }
                     var fieldType = field.Type;
-                    if (fieldType.Kind == McdocTypeKind.Union || !QuickEqualTypes(fieldType, oldType)) continue;
+                    if (fieldType.Kind == McdocTypeKind.Union || !QuickEqualTypes(fieldType, oldType))
+                    {
+                        continue;
+                    }
                     node.Properties?.RemoveAll(pair => pair.Key == field.Name);
                     node.Add(field.Name, oldValue);
                     return node;
@@ -375,10 +441,19 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 foreach (var oldField in oldType.Fields ?? [])
                 {
-                    if (oldField == null || oldField.Name == null) continue;
-                    if (oldField.Type.Kind == McdocTypeKind.Union || !QuickEqualTypes(oldField.Type, newType)) continue;
+                    if (oldField == null || oldField.Name == null)
+                    {
+                        continue;
+                    }
+                    if (oldField.Type.Kind == McdocTypeKind.Union || !QuickEqualTypes(oldField.Type, newType))
+                    {
+                        continue;
+                    }
                     var kept = oldValue.Get(oldField.Name);
-                    if (kept != null) return kept;
+                    if (kept != null)
+                    {
+                        return kept;
+                    }
                 }
             }
             return node;
@@ -387,13 +462,25 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>宽松类型相等：同 kind 即视为可搬运；literal 比 value，struct 只比第一个字段的 key。</summary>
         public static bool QuickEqualTypes(McdocType a, McdocType b)
         {
-            if (ReferenceEquals(a, b)) return true;
-            if (a == null || b == null) return false;
+            if (ReferenceEquals(a, b))
+            {
+                return true;
+            }
+            if (a == null || b == null)
+            {
+                return false;
+            }
             // 指令不是归一形态（Mapped/Template/Reference…）：两个指令之间没有"同型"可言。
             // 按 kind 比会退化成"任何 Mapped 都等于任何 Mapped"，getChange 的 {k:X} 搬运就会把
             // 整个旧值塞进第一个必填字段（现场：Modifier 支的 modifier 行拿到整个父对象）。
-            if (a.IsDirective || b.IsDirective) return false;
-            if (a.Kind != b.Kind) return false;
+            if (a.IsDirective || b.IsDirective)
+            {
+                return false;
+            }
+            if (a.Kind != b.Kind)
+            {
+                return false;
+            }
             if (a.Kind == McdocTypeKind.Literal && b.Kind == McdocTypeKind.Literal)
             {
                 return a.LiteralKind == b.LiteralKind && Equals(a.Value, b.Value);
@@ -452,7 +539,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>把固定长度 list 视为 tuple（每个下标独立成节点）。</summary>
         public static McdocType AsFixedTuple(McdocType type)
         {
-            if (!IsFixedList(type)) return null;
+            if (!IsFixedList(type))
+            {
+                return null;
+            }
             var count = (int)(type.LengthRange.Min ?? 0m);
             var itemType = GetItemType(type);
             var items = new List<McdocType>(count);
@@ -464,7 +554,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>id → 显示文本（去命名空间、下划线转空格、驼峰拆词、首字母大写、#[starred] 加星）。</summary>
         public static string FormatIdentifier(string id, IEnumerable<McdocAttribute> attributes = null)
         {
-            if (string.IsNullOrEmpty(id)) return "";
+            if (string.IsNullOrEmpty(id))
+            {
+                return "";
+            }
             if (id.StartsWith("!", StringComparison.Ordinal))
             {
                 return "! " + FormatIdentifier(id.Substring(1), attributes);
@@ -487,7 +580,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 }
             }
             var joined = builder.ToString();
-            if (joined.Length == 0) return starred ? "✨ " : "";
+            if (joined.Length == 0)
+            {
+                return starred ? "✨ " : "";
+            }
             var result = char.ToUpperInvariant(joined[0]) + joined.Substring(1);
             return (starred ? "✨ " : "") + result;
         }
@@ -495,7 +591,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>节点配色分类（pool / predicate / function），看的是引用路径而非简化后的结构。</summary>
         public static string GetCategory(McdocType type)
         {
-            if (type == null || type.Kind != McdocTypeKind.Reference || string.IsNullOrEmpty(type.Path)) return null;
+            if (type == null || type.Kind != McdocTypeKind.Reference || string.IsNullOrEmpty(type.Path))
+            {
+                return null;
+            }
             switch (type.Path)
             {
                 case "::java::data::loot::LootPool":
@@ -537,10 +636,20 @@ namespace CBHK.Utility.Data.Mcdoc
 
         internal static decimal ToDecimal(object value)
         {
-            if (value == null) return 0m;
-            if (value is decimal d) return d;
-            if (value is bool b) return b ? 1m : 0m;
+            if (value == null)
+            {
+                return 0m;
+            }
+            if (value is decimal d)
+            {
+                return d;
+            }
+            if (value is bool b)
+            {
+                return b ? 1m : 0m;
+            }
             return decimal.TryParse(Convert.ToString(value), out var parsed) ? parsed : 0m;
         }
+        #endregion
     }
 }

@@ -23,6 +23,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public static class ArmorStandNbtDeclaration
     {
+        #region Field
         /// <summary>继承链最多跟这么多层，防止语料写出环状声明时死循环。</summary>
         private const int MaxInheritanceDepth = 8;
 
@@ -46,7 +47,9 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>补齐出来的开关在描述符里记这个名字，界面据此换一句提示。</summary>
         public const string GeneratorFlagsDeclaration = "GeneratorFlags";
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 把生成器自己认识的开关补进声明：已经声明过的名字一律不补，所以版本过滤仍然说了算。
         /// <para>
@@ -62,14 +65,20 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             ImmutableArray<NbtFieldDescriptor>.Builder builder = ImmutableArray.CreateBuilder<NbtFieldDescriptor>();
             builder.AddRange(fields);
-            if (names is null) return builder.ToImmutable();
+            if (names is null)
+            {
+                return builder.ToImmutable();
+            }
 
             HashSet<string> declared = new(StringComparer.Ordinal);
             foreach (NbtFieldDescriptor field in fields) declared.Add(field.Name);
 
             foreach (string name in names)
             {
-                if (string.IsNullOrWhiteSpace(name) || !declared.Add(name)) continue;
+                if (string.IsNullOrWhiteSpace(name) || !declared.Add(name))
+                {
+                    continue;
+                }
 
                 builder.Add(new NbtFieldDescriptor(name, "boolean", NbtFieldKind.Boolean, "false", "", "",
                     GeneratorFlagsDeclaration));
@@ -117,7 +126,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
                 foreach (RawField raw in rawFields)
                 {
-                    if (!seen.Add(raw.Name)) continue;
+                    if (!seen.Add(raw.Name))
+                    {
+                        continue;
+                    }
 
                     NbtFieldKind kind = InferKind(raw.TypeName);
                     collected.Add(new NbtFieldDescriptor(
@@ -130,7 +142,10 @@ namespace CBHK.Utility.Data.Mcdoc
                         structName));
                 }
 
-                if (string.IsNullOrEmpty(inherited)) break;
+                if (string.IsNullOrEmpty(inherited))
+                {
+                    break;
+                }
 
                 string parentName = LastSegment(inherited);
                 if (!TryFindStructDocument(currentDocument, parentName, documents, cache, out string parentDocument)
@@ -163,12 +178,18 @@ namespace CBHK.Utility.Data.Mcdoc
                 {
                     continue;
                 }
-                if (DispatchRegex.IsMatch(ReadDocument(document, cache))) return document;
+                if (DispatchRegex.IsMatch(ReadDocument(document, cache)))
+                {
+                    return document;
+                }
             }
 
             foreach (string document in documents)
             {
-                if (DispatchRegex.IsMatch(ReadDocument(document, cache))) return document;
+                if (DispatchRegex.IsMatch(ReadDocument(document, cache)))
+                {
+                    return document;
+                }
             }
             return null;
         }
@@ -201,7 +222,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     break;
                 }
             }
-            if (start < 0) return false;
+            if (start < 0)
+            {
+                return false;
+            }
 
             string pendingSince = "";
             string pendingUntil = "";
@@ -226,19 +250,31 @@ namespace CBHK.Utility.Data.Mcdoc
                     if (trimmed.StartsWith("...", StringComparison.Ordinal))
                     {
                         Match spread = SpreadRegex.Match(line);
-                        if (spread.Success) inherited = spread.Groups[1].Value;
+                        if (spread.Success)
+                        {
+                            inherited = spread.Groups[1].Value;
+                        }
                     }
                     else if (trimmed.StartsWith("///", StringComparison.Ordinal))
                     {
                         Match doc = DocRegex.Match(line);
-                        if (doc.Success) pendingDoc.Add(doc.Groups[1].Value.Trim());
+                        if (doc.Success)
+                        {
+                            pendingDoc.Add(doc.Groups[1].Value.Trim());
+                        }
                     }
                     else if (trimmed.StartsWith("#[", StringComparison.Ordinal))
                     {
                         Match since = SinceRegex.Match(trimmed);
-                        if (since.Success) pendingSince = since.Groups[1].Value;
+                        if (since.Success)
+                        {
+                            pendingSince = since.Groups[1].Value;
+                        }
                         Match until = UntilRegex.Match(trimmed);
-                        if (until.Success) pendingUntil = until.Groups[1].Value;
+                        if (until.Success)
+                        {
+                            pendingUntil = until.Groups[1].Value;
+                        }
                     }
                     else if (trimmed.Length > 0 && !trimmed.StartsWith("//", StringComparison.Ordinal))
                     {
@@ -258,7 +294,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 }
 
                 depth += opens - closes;
-                if (depth <= 0) break;
+                if (depth <= 0)
+                {
+                    break;
+                }
             }
 
             return true;
@@ -276,15 +315,24 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 candidates.AddRange(SafeGetFiles(directory));
                 string parent = Path.GetDirectoryName(directory);
-                if (!string.IsNullOrEmpty(parent)) candidates.AddRange(SafeGetFiles(parent));
+                if (!string.IsNullOrEmpty(parent))
+                {
+                    candidates.AddRange(SafeGetFiles(parent));
+                }
             }
             candidates.AddRange(documents);
 
             HashSet<string> visited = new(StringComparer.OrdinalIgnoreCase);
             foreach (string candidate in candidates)
             {
-                if (!visited.Add(candidate)) continue;
-                if (!IsDeclaredIn(candidate, structName, cache)) continue;
+                if (!visited.Add(candidate))
+                {
+                    continue;
+                }
+                if (!IsDeclaredIn(candidate, structName, cache))
+                {
+                    continue;
+                }
 
                 document = candidate;
                 return true;
@@ -312,7 +360,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static string ReadDocument(string document, IDictionary<string, string> cache)
         {
-            if (cache.TryGetValue(document, out string cached)) return cached;
+            if (cache.TryGetValue(document, out string cached))
+            {
+                return cached;
+            }
 
             string text;
             try
@@ -338,7 +389,10 @@ namespace CBHK.Utility.Data.Mcdoc
             int count = 0;
             foreach (char each in value)
             {
-                if (each == symbol) count++;
+                if (each == symbol)
+                {
+                    count++;
+                }
             }
             return count;
         }
@@ -347,9 +401,18 @@ namespace CBHK.Utility.Data.Mcdoc
         private static NbtFieldKind InferKind(string typeName)
         {
             string type = typeName.Trim();
-            if (type.Equals("boolean", StringComparison.Ordinal)) return NbtFieldKind.Boolean;
-            if (type is "int" or "long" or "short" or "byte" or "float" or "double") return NbtFieldKind.Number;
-            if (type.StartsWith("[", StringComparison.Ordinal)) return NbtFieldKind.List;
+            if (type.Equals("boolean", StringComparison.Ordinal))
+            {
+                return NbtFieldKind.Boolean;
+            }
+            if (type is "int" or "long" or "short" or "byte" or "float" or "double")
+            {
+                return NbtFieldKind.Number;
+            }
+            if (type.StartsWith("[", StringComparison.Ordinal))
+            {
+                return NbtFieldKind.List;
+            }
             return NbtFieldKind.Compound;
         }
 
@@ -363,6 +426,7 @@ namespace CBHK.Utility.Data.Mcdoc
                 _ => "省略",
             };
         }
+        #endregion
 
         /// <summary>结构体里的一行字段，保留原始类型文本与版本属性。</summary>
         private readonly record struct RawField(string Name, string TypeName, string Since, string Until);

@@ -384,9 +384,13 @@ namespace CBHK.CustomControl.Input
             public bool Equals(SyntaxTreeItem x, SyntaxTreeItem y)
             {
                 if (x is not null && y is not null)
+                {
                     return x.Text == y.Text && x.Type == y.Type && x.Key == y.Key;
+                }
                 else
+                {
                     return false;
+                }
             }
 
             public int GetHashCode([DisallowNull] SyntaxTreeItem obj)
@@ -460,9 +464,13 @@ namespace CBHK.CustomControl.Input
             #region execute命令的重定向
             int lastCommandIndex = dataContext.CommandPath.LastIndexOf("commands");
             if (lastCommandIndex >= 0)
+            {
                 dataContext.CommandPath = dataContext.CommandPath[lastCommandIndex..];
+            }
             if (dataContext.CommandPath.StartsWith("commands.execute") && Regex.Matches(dataContext.CommandPath, @"executeOptions").Count > 1)
+            {
                 dataContext.CommandPath = "commands.execute." + dataContext.CommandPath[dataContext.CommandPath.LastIndexOf("executeOptions")..];
+            }
             #endregion
 
             #region 补全选择器参数
@@ -489,7 +497,9 @@ namespace CBHK.CustomControl.Input
                 {
                     CompletedSource.Clear();
                     if (!editPageDataContext.SelectorParameterValueTypes.Contains(inlineContext))
+                    {
                         return;
+                    }
                     switch (inlineContext)
                     {
                         case "Number":
@@ -846,7 +856,9 @@ namespace CBHK.CustomControl.Input
                     if (dataContext.IsNeedCalculate)
                     {
                         if (targetItems.Count > 1)
+                        {
                             targetItems = targetItems.Distinct(new CompleteItemPropertyComparer()).ToList();
+                        }
 
                         foreach (SyntaxTreeItem targetItem in targetItems)
                         {
@@ -868,7 +880,9 @@ namespace CBHK.CustomControl.Input
                                 }
                                 bool isLiteral = targetItem.Text.StartsWith(dataContext.TypingContent);
                                 if (isLiteral)
+                                {
                                     everyItemMatches.Add(isLiteral);
+                                }
                             }
                             #endregion
                             #region 引用型节点需要添加对应的数据源
@@ -1140,14 +1154,18 @@ namespace CBHK.CustomControl.Input
                                         ignoreNameSpace = dataContext.TypingContent.Replace(".minecraft", "").Replace("minecraft.", "");
                                         int lastDotIndex = ignoreNameSpace.LastIndexOf('.');
                                         if (lastDotIndex != -1)
+                                        {
                                             ignoreNameSpace = ignoreNameSpace[..lastDotIndex];
+                                        }
                                         for (int i = 0; i < editPageDataContext.ScoreboardTypeList.Count; i++)
                                         {
                                             string type = editPageDataContext.ScoreboardTypeList[i].Replace("minecraft", "").Replace(".", "").Replace(":", "");
                                             int bracketIndex = type.IndexOf('{');
                                             string inlineType = Regex.Match(type, @"(?<={)[a-zA-Z]+(?=})").ToString();
                                             if (bracketIndex != -1)
+                                            {
                                                 type = type[..bracketIndex];
+                                            }
                                             if (type.StartsWith(ignoreNameSpace) && type.Length > ignoreNameSpace.Length)
                                             {
                                                 int startIndex = editPageDataContext.ScoreboardTypeList[i].IndexOf('.') + 1;
@@ -1158,7 +1176,9 @@ namespace CBHK.CustomControl.Input
                                                     endIndex = editPageDataContext.ScoreboardTypeList[i].LastIndexOf('{') - 1;
                                                 }
                                                 if (endIndex <= 0)
+                                                {
                                                     endIndex = editPageDataContext.ScoreboardTypeList[i].Length;
+                                                }
                                                 CompletedItemData completedItemData = new()
                                                 {
                                                     Content = editPageDataContext.ScoreboardTypeList[i][startIndex..endIndex],
@@ -1183,9 +1203,13 @@ namespace CBHK.CustomControl.Input
                                                             int dotIndex = dataContext.TypingContent.LastIndexOf('.') + 1;
                                                             string ignoreItem = "";
                                                             if (TeamColor.StartsWith(dataContext.TypingContent[dotIndex..]))
+                                                            {
                                                                 ignoreItem = dataContext.TypingContent + TeamColor[dataContext.TypingContent[dotIndex..].Length..];
+                                                            }
                                                             if (ignoreItem == "")
+                                                            {
                                                                 ignoreItem = TeamColor;
+                                                            }
                                                             CompletedItemData completedItemData = new()
                                                             {
                                                                 Content = ignoreItem,
@@ -1206,9 +1230,13 @@ namespace CBHK.CustomControl.Input
                                                             int dotIndex = dataContext.TypingContent.LastIndexOf('.') + 1;
                                                             string ignoreItem = "";
                                                             if (ItemId.StartsWith(dataContext.TypingContent[dotIndex..]))
+                                                            {
                                                                 ignoreItem = dataContext.TypingContent + ItemId[dataContext.TypingContent[dotIndex..].Length..];
+                                                            }
                                                             if (ignoreItem == "")
+                                                            {
                                                                 ignoreItem = ItemId;
+                                                            }
                                                             CompletedItemData completedItemData = new()
                                                             {
                                                                 Content = ignoreItem,
@@ -1229,9 +1257,13 @@ namespace CBHK.CustomControl.Input
                                                             int dotIndex = dataContext.TypingContent.LastIndexOf('.') + 1;
                                                             string ignoreItem = "";
                                                             if (EntityId.StartsWith(dataContext.TypingContent[dotIndex..]))
+                                                            {
                                                                 ignoreItem = dataContext.TypingContent + EntityId[dataContext.TypingContent[dotIndex..].Length..];
+                                                            }
                                                             if (ignoreItem == "")
+                                                            {
                                                                 ignoreItem = EntityId;
+                                                            }
                                                             CompletedItemData completedItemData = new()
                                                             {
                                                                 Content = ignoreItem,
@@ -1253,9 +1285,13 @@ namespace CBHK.CustomControl.Input
                                                             int dotIndex = dataContext.TypingContent.LastIndexOf('.') + 1;
                                                             string ignoreItem = "";
                                                             if (ScoreboardCustomId.StartsWith(dataContext.TypingContent[dotIndex..]))
+                                                            {
                                                                 ignoreItem = dataContext.TypingContent + ScoreboardCustomId[dataContext.TypingContent[dotIndex..].Length..];
+                                                            }
                                                             if (ignoreItem == "")
+                                                            {
                                                                 ignoreItem = ScoreboardCustomId;
+                                                            }
                                                             CompletedItemData completedItemData = new()
                                                             {
                                                                 Content = ignoreItem,
@@ -1549,7 +1585,9 @@ namespace CBHK.CustomControl.Input
                 #endregion
             }
             else
+            {
                 AddCommandRadicalAndCodeSnippet();
+            }
             #endregion
         }
         #endregion
@@ -1668,23 +1706,31 @@ namespace CBHK.CustomControl.Input
                     StringBuilder LeadingString = new();
                     StringBuilder TrailingString = new();
                     if (dataContext.CurrentLineIndex > 0)
+                    {
                         wholeString = Document.GetText(Document.Lines[currentStartLineIndex - 1]);
+                    }
                     while (wholeString.EndsWith('\\'))
                     {
                         LeadingString.Insert(0, wholeString);
                         currentStartLineIndex--;
                         if (currentStartLineIndex >= 0)
+                        {
                             wholeString = Document.GetText(Document.Lines[currentStartLineIndex]);
+                        }
                     }
                     if (dataContext.CurrentLineIndex < Document.LineCount && Document.LineCount > 1)
+                    {
                         wholeString = Document.GetText(Document.Lines[currentStartLineIndex + 1]);
+                    }
                     while (wholeString.EndsWith('\\'))
                     {
                         EndLineIndex = currentEndLineIndex;
                         TrailingString.Append(wholeString);
                         currentEndLineIndex++;
                         if (currentEndLineIndex < Document.LineCount)
+                        {
                             wholeString = Document.GetText(Document.Lines[currentEndLineIndex]);
+                        }
                     }
                     #endregion
                     //同步循环索引，避免重复分析
@@ -1698,7 +1744,9 @@ namespace CBHK.CustomControl.Input
                        dataContext.CurrentCode.StartsWith("scoreboard objectives add ") ||
                        dataContext.CurrentCode.StartsWith("tag @a add ") ||
                        dataContext.CurrentCode.StartsWith("team add "))
+                    {
                         await PushContextToServer(false);
+                    }
                 }
                 HandlingRuntimeVariables(dataContext);
             }
@@ -1789,13 +1837,21 @@ namespace CBHK.CustomControl.Input
                     {
                         #region 括号类
                         if (e.Key == Key.OemOpenBrackets && e.KeyboardDevice.Modifiers == ModifierKeys.None)
+                        {
                             ExecuteShortKey("]", e);
+                        }
                         if (e.Key == Key.OemOpenBrackets && e.KeyboardDevice.Modifiers == ModifierKeys.Shift)
+                        {
                             ExecuteShortKey("}", e);
+                        }
                         if (e.Key == Key.D9 && e.KeyboardDevice.Modifiers == ModifierKeys.Shift)
+                        {
                             ExecuteShortKey(")", e);
+                        }
                         if (e.Key == Key.OemComma && e.KeyboardDevice.Modifiers == ModifierKeys.Shift)
+                        {
                             ExecuteShortKey(">", e);
+                        }
                         #endregion
                         #region 引号类
                         if (singleQuotation % 2 != 0)
@@ -1884,7 +1940,9 @@ namespace CBHK.CustomControl.Input
                     Application.Current.Dispatcher.Invoke(() =>
                     {
                         if(completionWindow.CompletionList.ListBox.SelectedIndex > 0)
-                        completionWindow.CompletionList.ListBox.SelectedIndex--;
+                        {
+                            completionWindow.CompletionList.ListBox.SelectedIndex--;
+                        }
                         completionWindow.CompletionList.ScrollViewer.ScrollToVerticalOffset(0);
                     });
                 });
@@ -1972,7 +2030,9 @@ namespace CBHK.CustomControl.Input
                                     MacroItem currentMacroItem = macroItem;
                                     MacroVariables.Remove(i);
                                     if (i > selectedEndLineIndex)
+                                    {
                                         MacroVariables.Add(i - differenceLineCount, currentMacroItem);
+                                    }
                                 }
                             }
                         });
@@ -1992,7 +2052,9 @@ namespace CBHK.CustomControl.Input
                                     string currentVariable = variable;
                                     editPageDataContext.RuntimeVariables[key].Remove(i);
                                     if (i > selectedEndLineIndex)
+                                    {
                                         editPageDataContext.RuntimeVariables[key].Add(i - differenceLineCount, currentVariable);
+                                    }
                                 }
                             }
                         }
@@ -2010,9 +2072,13 @@ namespace CBHK.CustomControl.Input
                 GetTypingText();
                 dataContext.CurrentLineIndex = TextArea.Caret.Line - 1;
                 if (dataContext.CurrentCode.Trim() == "")
+                {
                     await PushContextToServer(false);
+                }
                 else
+                {
                     await PushContextToServer();
+                }
             }
             #endregion
         }
@@ -2025,7 +2091,9 @@ namespace CBHK.CustomControl.Input
         public async void TextEditor_TextChanged(object sender, EventArgs e)
         {
             if (!communiteTokenSource.IsCancellationRequested)
+            {
                 communiteTokenSource.Cancel();
+            }
             communiteTokenSource = new CancellationTokenSource();
 
             try
@@ -2034,7 +2102,9 @@ namespace CBHK.CustomControl.Input
 
                 // 检查是否任务在延迟期间被取消
                 if (communiteTokenSource.IsCancellationRequested)
+                {
                     return;
+                }
 
                 GetCurrentLineText();
                 GetTypingText();
@@ -2051,7 +2121,9 @@ namespace CBHK.CustomControl.Input
                         RunningPaste = differenceLineCount > 0;
                         LastLineIndex = dataContext.CurrentLineIndex - differenceLineCount;
                         if (LastLineIndex == 0)
+                        {
                             LastLineIndex = dataContext.CurrentLineIndex;
+                        }
                         #endregion
                         #region 添加大纲
                         DocumentLine startLine;
@@ -2069,11 +2141,15 @@ namespace CBHK.CustomControl.Input
                                 {
                                     lineIndex--;
                                     if (lineIndex >= 0)
+                                    {
                                         startLine = Document.Lines[lineIndex];
+                                    }
                                 }
                                 //已找到大纲头部标记
                                 if (lineIndex >= 0)
+                                {
                                     LineFoldingStrategy.AddFolding(foldingManager, Document, startLine, endLine);
+                                }
                             }
                         }
                         #endregion
@@ -2098,7 +2174,9 @@ namespace CBHK.CustomControl.Input
                             {
                                 currentFoldingSection = foldingManager.GetFoldingsAt(currentLine.Offset).FirstOrDefault();
                                 if (currentFoldingSection is not null && dataContext.CurrentCode.Length > 7 && currentFoldingSection.StartOffset == currentLine.Offset)
+                                {
                                     currentFoldingSection.Title = dataContext.CurrentCode.Length == 8 ? "#region" : dataContext.CurrentCode[8..];
+                                }
                             }
                             #endregion
                         }
@@ -2116,7 +2194,9 @@ namespace CBHK.CustomControl.Input
                                     MacroVariables.Add(dataContext.CurrentLineIndex, macroItem);
                                 }
                                 else
+                                {
                                     MacroVariables[dataContext.CurrentLineIndex].Text = nameAndDescription.Groups[7].Value;
+                                }
                             }
                             if (nameAndDescription.Groups.Count > 8 && nameAndDescription.Groups[9].Success)
                             {
@@ -2126,11 +2206,15 @@ namespace CBHK.CustomControl.Input
                                     MacroVariables.Add(dataContext.CurrentLineIndex, macroItem);
                                 }
                                 else
+                                {
                                     MacroVariables[dataContext.CurrentLineIndex].Description = nameAndDescription.Groups[9].Value;
+                                }
                             }
 
                             if (nameAndDescription.Groups.Count <= 6)
+                            {
                                 MacroVariables.Remove(dataContext.CurrentLineIndex);
+                            }
                         }
                         #endregion
                         NoLongerNeedCompleton |= Document.Text.Trim() == "";
@@ -2152,7 +2236,9 @@ namespace CBHK.CustomControl.Input
                         for (int i = LastLineIndex; i <= dataContext.CurrentLineIndex; i++)
                         {
                             if (i < 0)
+                            {
                                 continue;
+                            }
                             //取一行文本
                             await Application.Current.Dispatcher.InvokeAsync(() =>
                             {
@@ -2171,7 +2257,9 @@ namespace CBHK.CustomControl.Input
                                     };
                                     MacroVariables.Add(i, macroItem);
                                     if (nameAndDescription.Groups.Count > 8)
+                                    {
                                         macroItem.Description = nameAndDescription.Groups[9].Value;
+                                    }
                                 }
                             }
                             #endregion
@@ -2308,9 +2396,13 @@ namespace CBHK.CustomControl.Input
                             }
                             else
                                 if (LeftIndex == Document.Lines[dataContext.CurrentLineIndex].Offset && !Document.GetText(Document.Lines[CurrentLineIndex - 1]).EndsWith('\\'))
-                                break;
-                            else//循环向左
+                                {
+                                    break;
+                                }
+                                else//循环向左
+                            {
                                 LeftIndex--;
+                            }
                         }
                         NeedReplaceLeftWord = LeftIndex != CurrentIndex || TextArea.Caret.Offset == Document.Lines[CurrentLineIndex].EndOffset;
                         if (DonotMatches.Contains(LeftString))
@@ -2320,11 +2412,17 @@ namespace CBHK.CustomControl.Input
                     }
                     int length = CurrentIndex - LeftIndex;
                     if (length < 0)
+                    {
                         length = 0;
+                    }
                     if (LeftIndex > TextArea.Document.Lines[CurrentLineIndex].EndOffset)
+                    {
                         LeftIndex = TextArea.Document.Lines[CurrentLineIndex].EndOffset;
+                    }
                     if (NeedReplaceLeftWord)
+                    {
                         dataContext.TypingContent = Document.GetText(LeftIndex, length);
+                    }
                     #endregion
                 }
             });
@@ -2364,12 +2462,16 @@ namespace CBHK.CustomControl.Input
                             FrontContent.Add(lastLineText.TrimEnd('\\'));
                         }
                         else
+                        {
                             break;
+                        }
                         lastLineIndex--;
                     }
                 }
                 else
+                {
                     AnalyzeStartingIndex = Document.Lines[TextArea.Caret.Line - 1].Offset;
+                }
 
                 if (nextLineindex < Document.LineCount)
                 {
@@ -2384,16 +2486,24 @@ namespace CBHK.CustomControl.Input
                             BackContent.Add(nextLineText.TrimEnd('\\'));
                         }
                         else
+                        {
                             break;
+                        }
                     }
                 }
                 else
+                {
                     AnalyzeEndingIndex = Document.Lines[TextArea.Caret.Line - 1].EndOffset;
+                }
 
                 if (FrontContent.Count > 0 || BackContent.Count > 0)
+                {
                     dataContext.CurrentCode = (string.Join("", FrontContent) + dataContext.CurrentCode + string.Join("", BackContent)).TrimStart();
+                }
                 else
+                {
                     dataContext.CurrentCode = Document.GetText(Document.Lines[TextArea.Caret.Line - 1]).TrimStart();
+                }
                 dataContext.CurrentCaretIndex = TextArea.Caret.Offset - Document.Lines[lastLineIndex + 1].Offset - (StartSpaceCount + BackSlashOffset);
             });
         }
@@ -2444,7 +2554,9 @@ namespace CBHK.CustomControl.Input
             }
             else
             if (completedItemData.Content.ToString() == "minecraft")
+            {
                 e.Accepted = true;
+            }
         }
         #endregion
     }

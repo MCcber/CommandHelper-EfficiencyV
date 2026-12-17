@@ -17,7 +17,10 @@ namespace CBHK.Model.Preview
 
         public void ApplyTo(PerspectiveCamera camera)
         {
-            if (camera is null) return;
+            if (camera is null)
+            {
+                return;
+            }
 
             camera.Position = Position;
             camera.LookDirection = LookDirection;
@@ -51,6 +54,7 @@ namespace CBHK.Model.Preview
     /// </summary>
     public static class ModelCameraPresets
     {
+        #region Field
         /// <summary>Blockbench 的默认机位（模型空间，1 格 = 1，正面朝 -Z）。</summary>
         public static readonly Point3D BlockbenchPosition = new(-2.5, 2, -2.5);
 
@@ -92,6 +96,7 @@ namespace CBHK.Model.Preview
 
         /// <summary>右击拖拽自由视角：每像素转多少度。</summary>
         public const double LookDegreesPerPixel = 0.4;
+        #endregion
 
         /// <summary>两种机位的起始取景：位置固定在 <see cref="DefaultPosition"/>，注视点是包围盒中心。</summary>
         public static CameraFrame For(ModelCameraMode mode, Rect3D bounds)
@@ -99,10 +104,14 @@ namespace CBHK.Model.Preview
             Point3D target = Target(bounds);
             Vector3D offset = DefaultPosition - target;
             double distance = offset.Length;
-            if (distance < 1e-9) return new CameraFrame(DefaultPosition, new Vector3D(-1, 0, 0), UpOf(0, 0));
+            if (distance < 1e-9)
+            {
+                return new CameraFrame(DefaultPosition, new Vector3D(-1, 0, 0), UpOf(0, 0));
+            }
             return Orbit(target, YawOf(offset), PitchOf(offset), distance);
         }
 
+        #region Field
         /// <summary>小景取景：从默认机位的水平方位俯视 26°，把整个小景包围盒装进画面。</summary>
         public const double StagePitchDegrees = 26;
 
@@ -114,7 +123,9 @@ namespace CBHK.Model.Preview
 
         /// <summary>带小景时的最远机位距离（到注视点，单位方块）；扩大后的房间需要比模型的 12 格更远的取景。</summary>
         public const double StageMaxZoomDistance = 48.0;
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 室内小景的起始机位（仅小景）：注视点是小景包围盒中心；
         /// 需要同时对准盔甲架身体中心时用带 <c>focusBounds</c> 的重载。
@@ -165,7 +176,10 @@ namespace CBHK.Model.Preview
                     double y = Vector3D.DotProduct(relative, up);
                     double z = Vector3D.DotProduct(relative, forward);
                     double needed = StageFrameMargin * Math.Max(Math.Abs(x) / tanHalfH, Math.Abs(y) / tanHalfV) - z;
-                    if (needed > distance) distance = needed;
+                    if (needed > distance)
+                    {
+                        distance = needed;
+                    }
                 }
             }
             return Orbit(target, yaw, StagePitchDegrees, Math.Clamp(distance, StageMinDistance, StageMaxZoomDistance));
@@ -177,7 +191,10 @@ namespace CBHK.Model.Preview
         /// </summary>
         public static Point3D Target(Rect3D bounds)
         {
-            if (!HasBounds(bounds)) return new Point3D(0, 0, 0);
+            if (!HasBounds(bounds))
+            {
+                return new Point3D(0, 0, 0);
+            }
             return new Point3D(
                 bounds.X + bounds.SizeX / 2,
                 bounds.Y + bounds.SizeY / 2,
@@ -194,7 +211,10 @@ namespace CBHK.Model.Preview
         /// </summary>
         public static double HorizontalFieldOfView(double verticalFovDegrees, double aspect)
         {
-            if (double.IsNaN(aspect) || double.IsInfinity(aspect) || aspect <= 0) aspect = 1;
+            if (double.IsNaN(aspect) || double.IsInfinity(aspect) || aspect <= 0)
+            {
+                aspect = 1;
+            }
             double halfVertical = verticalFovDegrees * Math.PI / 360.0;
             double halfHorizontal = Math.Atan(Math.Tan(halfVertical) * aspect);
             return Math.Clamp(halfHorizontal * 360.0 / Math.PI, 1, 179);
@@ -205,7 +225,10 @@ namespace CBHK.Model.Preview
         /// </summary>
         public static void ApplyLens(PerspectiveCamera camera, double width, double height)
         {
-            if (camera is null) return;
+            if (camera is null)
+            {
+                return;
+            }
             double aspect = width > 0 && height > 0 ? width / height : 1;
             camera.FieldOfView = HorizontalFieldOfView(FieldOfViewDegrees, aspect);
             camera.NearPlaneDistance = NearPlaneDistance;
@@ -219,9 +242,15 @@ namespace CBHK.Model.Preview
         public static double ZoomedDistance(double distance, double notches, double maxDistance = MaxZoomDistance)
         {
             double max = SanitizeMaxDistance(maxDistance);
-            if (double.IsNaN(distance) || double.IsInfinity(distance)) distance = max;
+            if (double.IsNaN(distance) || double.IsInfinity(distance))
+            {
+                distance = max;
+            }
             double current = Math.Clamp(distance, MinZoomDistance, max);
-            if (double.IsNaN(notches) || double.IsInfinity(notches)) return current;
+            if (double.IsNaN(notches) || double.IsInfinity(notches))
+            {
+                return current;
+            }
             return Math.Clamp(current - notches * ZoomStepPerNotch, MinZoomDistance, max);
         }
 
@@ -233,17 +262,29 @@ namespace CBHK.Model.Preview
         {
             double max = SanitizeMaxDistance(maxDistance);
             Vector3D look = forward;
-            if (look.LengthSquared < 1e-12) return position;
-            if (double.IsNaN(notches) || double.IsInfinity(notches)) return position;
+            if (look.LengthSquared < 1e-12)
+            {
+                return position;
+            }
+            if (double.IsNaN(notches) || double.IsInfinity(notches))
+            {
+                return position;
+            }
 
             look.Normalize();
             double step = notches * ZoomStepPerNotch;
-            if (Math.Abs(step) < 1e-12) return position;
+            if (Math.Abs(step) < 1e-12)
+            {
+                return position;
+            }
 
             Point3D candidate = position + look * step;
             double before = (position - target).Length;
             double after = (candidate - target).Length;
-            if (InZoomRange(after, max)) return candidate;
+            if (InZoomRange(after, max))
+            {
+                return candidate;
+            }
 
             if (!InZoomRange(before, max))
             {
@@ -261,7 +302,14 @@ namespace CBHK.Model.Preview
                 Point3D sample = position + look * (step * mid);
                 double sampleDistance = (sample - target).Length;
                 bool inside = tooFar ? sampleDistance <= max : sampleDistance >= MinZoomDistance;
-                if (inside) low = mid; else high = mid;
+                if (inside)
+                {
+                    low = mid;
+                }
+                else
+                {
+                    high = mid;
+                }
             }
             return position + look * (step * low);
         }
@@ -284,7 +332,10 @@ namespace CBHK.Model.Preview
         /// </summary>
         public static (double Yaw, double Pitch) OrbitAnglesFor(Vector3D lookDirection, Vector3D upDirection)
         {
-            if (lookDirection.LengthSquared < 1e-12) return (0, 0);
+            if (lookDirection.LengthSquared < 1e-12)
+            {
+                return (0, 0);
+            }
 
             Vector3D offset = -lookDirection;
             offset.Normalize();
@@ -296,9 +347,15 @@ namespace CBHK.Model.Preview
             }
 
             Vector3D up = upDirection;
-            if (up.LengthSquared < 1e-12) return (0, pitch);
+            if (up.LengthSquared < 1e-12)
+            {
+                return (0, pitch);
+            }
             up.Normalize();
-            if (Math.Sqrt(up.X * up.X + up.Z * up.Z) < 1e-9) return (0, pitch);
+            if (Math.Sqrt(up.X * up.X + up.Z * up.Z) < 1e-9)
+            {
+                return (0, pitch);
+            }
 
             // UpOf(yaw, +90°) = (-cos yaw, 0, -sin yaw)，UpOf(yaw, -90°) = (cos yaw, 0, sin yaw)
             double sign = pitch > 0 ? 1 : -1;
@@ -310,8 +367,14 @@ namespace CBHK.Model.Preview
         public static double ShortestYawDelta(double fromYaw, double toYaw)
         {
             double delta = (toYaw - fromYaw) % 360.0;
-            if (delta > 180.0) delta -= 360.0;
-            if (delta <= -180.0) delta += 360.0;
+            if (delta > 180.0)
+            {
+                delta -= 360.0;
+            }
+            if (delta <= -180.0)
+            {
+                delta += 360.0;
+            }
             return delta;
         }
 
@@ -332,7 +395,10 @@ namespace CBHK.Model.Preview
         /// <summary>方位角（度）：从 +X 量向 +Z。</summary>
         public static double YawOf(Vector3D direction)
         {
-            if (direction.LengthSquared < 1e-18) return 0;
+            if (direction.LengthSquared < 1e-18)
+            {
+                return 0;
+            }
             return Math.Atan2(direction.Z, direction.X) * 180.0 / Math.PI;
         }
 
@@ -340,7 +406,10 @@ namespace CBHK.Model.Preview
         public static double PitchOf(Vector3D direction)
         {
             double length = direction.Length;
-            if (length < 1e-9) return 0;
+            if (length < 1e-9)
+            {
+                return 0;
+            }
             double sine = Math.Clamp(direction.Y / length, -1, 1);
             return Math.Asin(sine) * 180.0 / Math.PI;
         }
@@ -409,5 +478,6 @@ namespace CBHK.Model.Preview
                 Math.Cos(pitch),
                 -Math.Sin(yaw) * sinPitch);
         }
+        #endregion
     }
 }

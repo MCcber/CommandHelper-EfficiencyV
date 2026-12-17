@@ -39,7 +39,10 @@ namespace CBHK.Probe
             bool unitNormals = geometry.Normals.Count == 24;
             foreach (Vector3D normal in geometry.Normals)
             {
-                if (!Near(normal.Length, 1)) unitNormals = false;
+                if (!Near(normal.Length, 1))
+                {
+                    unitNormals = false;
+                }
             }
             checks.That(unitNormals, "每个顶点都有单位法线", "count=" + geometry.Normals.Count);
 
@@ -50,9 +53,15 @@ namespace CBHK.Probe
                 Point3D b = geometry.Positions[geometry.TriangleIndices[index + 1]];
                 Point3D c = geometry.Positions[geometry.TriangleIndices[index + 2]];
                 Vector3D computed = Vector3D.CrossProduct(b - a, c - a);
-                if (computed.LengthSquared < 1e-18) continue;
+                if (computed.LengthSquared < 1e-18)
+                {
+                    continue;
+                }
                 computed.Normalize();
-                if (Vector3D.DotProduct(computed, geometry.Normals[geometry.TriangleIndices[index]]) < 0.9) flipped++;
+                if (Vector3D.DotProduct(computed, geometry.Normals[geometry.TriangleIndices[index]]) < 0.9)
+                {
+                    flipped++;
+                }
             }
             checks.That(flipped == 0, "三角绕序与外法线同向（MeshBuilder 按绕序算法线）", "flipped=" + flipped);
 
@@ -402,7 +411,10 @@ namespace CBHK.Probe
             for (int index = 0; index < mesh.Positions.Count; index++)
             {
                 Vector3D stored = mesh.Normals[index];
-                if (Vector3D.DotProduct(stored, normal) < 0.999) continue;
+                if (Vector3D.DotProduct(stored, normal) < 0.999)
+                {
+                    continue;
+                }
 
                 Point3D position = mesh.Positions[index];
                 if (Near(position.X, corner.X) && Near(position.Y, corner.Y) && Near(position.Z, corner.Z))
@@ -418,7 +430,10 @@ namespace CBHK.Probe
             double minU = double.MaxValue, maxU = double.MinValue, minV = double.MaxValue, maxV = double.MinValue;
             for (int index = 0; index < mesh.Positions.Count; index++)
             {
-                if (Vector3D.DotProduct(mesh.Normals[index], normal) < 0.999) continue;
+                if (Vector3D.DotProduct(mesh.Normals[index], normal) < 0.999)
+                {
+                    continue;
+                }
 
                 Point uv = mesh.TextureCoordinates[index];
                 minU = Math.Min(minU, uv.X);

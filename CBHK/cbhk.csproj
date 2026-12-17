@@ -4,8 +4,8 @@
     <OutputType>WinExe</OutputType>
     <!--
       XAML 里用的是绝对 pack URI（/CBHK;component/...），解析目标就是"名为 CBHK 的程序集"。
-      不写这一行时程序集名按工程文件名推断为 cbhk（小写），在 Windows 上靠大小写不敏感侥幸成立；
-      显式声明后与验证副本 cbhk.verify.csproj 完全一致，避免换平台/换构建工具时资源解析失败。
+      不写这一行时程序集名按工程文件名推断，工程文件改名为 CBHK.csproj 后虽同为 CBHK；
+      显式声明可避免工程文件改名或换构建工具时资源解析失败。
     -->
     <AssemblyName>CBHK</AssemblyName>
     <PublishUrl>publish\</PublishUrl>
@@ -554,7 +554,7 @@
     <!-- 纹饰遮罩随发布包分发：纹饰页的图标合成按文件路径读像素，打成 WPF 资源就读不到（见 09 装备与纹饰页）。
 
          items 那套是 16×16 的物品图标遮罩，纹饰页的图标用它；entity 那套是 64×32 的人形盔甲层遮罩，
-         视口里的纹饰层按材质着色后贴在同一份盔甲几何外侧（见 ArmorEquipmentRenderer）。 -->
+         视口里的纹饰层按材质着色后贴在同一份盔甲几何外侧（见 ArmorRenderer）。 -->
     <None Remove="Resource\Common\Image\Trims\**\*" />
     <Content Include="Resource\Common\Image\Trims\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -565,6 +565,17 @@
          运行时按文件路径读（几何与贴图都要能换成模组资源），所以原样复制到输出目录。 -->
     <None Remove="Resource\Common\ArmorStandEquipmentRenderer\**\*" />
     <Content Include="Resource\Common\ArmorStandEquipmentRenderer\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 烟花火箭预览场景：草方块三面贴图与烟花火箭模型资源，运行时按文件路径读取，原样复制到输出目录。 -->
+    <None Remove="Resource\Common\Image\FireworkRocketScene\**\*" />
+    <Content Include="Resource\Common\Image\FireworkRocketScene\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <None Remove="Resource\Common\Model\FireworkRocket\textures\items\fireworks.png" />
+    <Content Include="Resource\Common\Model\FireworkRocket\textures\items\fireworks.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

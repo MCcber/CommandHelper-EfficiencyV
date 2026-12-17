@@ -94,7 +94,7 @@ namespace CBHK.Probe
             EquipmentState headFirst = EquipmentState.Empty.With(EquipmentSlot.Head, cap).With(EquipmentSlot.Feet, boots);
 
             checks.That(feetFirst.Entries.Select(each => each.Slot)
-                    .SequenceEqual(new[] { EquipmentSlot.Head, EquipmentSlot.Feet }),
+                    .SequenceEqual([EquipmentSlot.Head, EquipmentSlot.Feet]),
                 "先放靴子再放头盔，条目仍按固定槽位顺序");
             checks.That(feetFirst.Equals(headFirst),
                 "两种放入顺序得到同一份状态（撤销栈按值比较依赖这个）");
@@ -371,7 +371,10 @@ namespace CBHK.Probe
                 foreach (System.Xml.Linq.XElement image in view.Descendants().Where(element => element.Name.LocalName == "Image"))
                 {
                     string source = (string)image.Attribute("Source") ?? "";
-                    if (source.Contains("HandItemImage", StringComparison.Ordinal)) handSources.Add(source);
+                    if (source.Contains("HandItemImage", StringComparison.Ordinal))
+                    {
+                        handSources.Add(source);
+                    }
                 }
 
                 checks.That(handSources.Count == 0, "预览页不再有绑主手/副手槽位图的 Image（左下角两个框已删）",

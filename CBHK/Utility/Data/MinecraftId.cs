@@ -14,17 +14,24 @@ namespace CBHK.Utility.Data
     {
         public const string NamespacePrefix = "minecraft:";
 
+        #region 方法
         /// <summary>没有冒号就补上默认命名空间；空值原样返回。</summary>
         public static string WithNamespace(string id)
         {
-            if (string.IsNullOrEmpty(id)) return id;
+            if (string.IsNullOrEmpty(id))
+            {
+                return id;
+            }
             return id.Contains(':') ? id : NamespacePrefix + id;
         }
 
         /// <summary>命令里的物品 id：空白回退成 <c>minecraft:air</c>，去首尾空白后补全命名空间。</summary>
         public static string NormalizeItemId(string itemId)
         {
-            if (string.IsNullOrWhiteSpace(itemId)) return "minecraft:air";
+            if (string.IsNullOrWhiteSpace(itemId))
+            {
+                return "minecraft:air";
+            }
             return WithNamespace(itemId.Trim());
         }
 
@@ -41,6 +48,7 @@ namespace CBHK.Utility.Data
         {
             return new MinecraftId(WithNamespace(id ?? ""));
         }
+        #endregion
 
         /// <summary>去掉默认命名空间后的短名。</summary>
         public string Short => StripNamespace(Value);

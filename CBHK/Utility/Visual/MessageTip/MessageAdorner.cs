@@ -104,7 +104,10 @@ namespace CBHK.Utility.Visual.MessageTip
             double topMargin = 10;
             var x = adornedElement.ActualWidth - child.DesiredSize.Width - rightMargin;
             // 确保不超出左边界
-            if (x < 0) x = 0;
+            if (x < 0)
+            {
+                x = 0;
+            }
             var y = topMargin; // 设置顶部边距
             child.Arrange(new Rect(new Point(x, y), child.DesiredSize));
             return finalSize;
@@ -112,7 +115,10 @@ namespace CBHK.Utility.Visual.MessageTip
 
         protected override System.Windows.Media.Visual GetVisualChild(int index)
         {
-            if (index == 0 && child is not null) return child;
+            if (index == 0 && child is not null)
+            {
+                return child;
+            }
             return base.GetVisualChild(index);
         } 
         #endregion

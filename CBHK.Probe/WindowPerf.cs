@@ -20,6 +20,7 @@ namespace CBHK.Probe
     /// </summary>
     internal static class WindowPerf
     {
+        #region 字段
         private const int Runs = 3;
 
         private static readonly string[] Dictionaries =
@@ -35,7 +36,9 @@ namespace CBHK.Probe
             "ControlDictionary/Container.xaml",
             "ControlDictionary/ViewModel/Recipe.xaml",
         ];
+        #endregion
 
+        #region 方法
         /// <summary>
         /// 数据包变种资源页的整窗外观：13 个变种收进一个下拉之后，下拉 + 树 + 右侧 JSON 的关系。
         /// 第二个参数选要停在哪一项（ItemID，如 WolfSoundVariant），不给就留在默认的猫变种。
@@ -53,8 +56,14 @@ namespace CBHK.Probe
             if (!string.IsNullOrEmpty(generator))
             {
                 var picked = vm.GeneratorList.FirstOrDefault(item => item?.ItemID == generator);
-                if (picked is null) Console.WriteLine("[警告] 没有这个变种入口：" + generator);
-                else vm.SelectedGenerator = picked;
+                if (picked is null)
+                {
+                    Console.WriteLine("[警告] 没有这个变种入口：" + generator);
+                }
+                else
+                {
+                    vm.SelectedGenerator = picked;
+                }
             }
             var window = new CBHK.View.Generator.VariantResourceView
             {
@@ -168,26 +177,69 @@ namespace CBHK.Probe
                 ShowOnce("真窗口·真文档·软件渲染全文", () => new CBHK.View.Generator.DimensionTypeView(), vm,
                     prepare: window => RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly),
                 ShowOnce("真窗口·真文档·树无源·去 JSON", () => new CBHK.View.Generator.DimensionTypeView(), vm,
-                    prepare: window => { var parts = Parts(window); if (parts?.Tree is not null) parts.Tree.ItemsSource = null; Collapse(window, parts => parts.Json); }),
+                    prepare: window =>
+                    {
+                        var parts = Parts(window);
+                        if (parts?.Tree is not null)
+                        {
+                            parts.Tree.ItemsSource = null;
+                        }
+                        Collapse(window, parts => parts.Json);
+                    }),
                 ShowOnce("真文档·带 PNG 渲染", () => new CBHK.View.Generator.DimensionTypeView(), vm, outputDirectory, "dimension-window-extra.png"),
                 ShowOnce("真文档·原样再来一次", () => new CBHK.View.Generator.DimensionTypeView(), vm),
                 ShowOnce("真文档·原样再来两次", () => new CBHK.View.Generator.DimensionTypeView(), vm),
                 ShowOnce("真文档·原样再来三次", () => new CBHK.View.Generator.DimensionTypeView(), vm),
                 ShowOnce("真文档·JSON 不换行", () => new CBHK.View.Generator.DimensionTypeView(), vm,
-                    prepare: window => { var parts = Parts(window); if (parts?.Json is not null) parts.Json.WordWrap = false; }),
+                    prepare: window =>
+                    {
+                        var parts = Parts(window);
+                        if (parts?.Json is not null)
+                        {
+                            parts.Json.WordWrap = false;
+                        }
+                    }),
                 ShowOnce("真文档·左列定宽 648", () => new CBHK.View.Generator.DimensionTypeView(), vm,
-                    prepare: window => { var parts = Parts(window); if (parts?.Root is not null) parts.Root.ColumnDefinitions[0].Width = new GridLength(648); }),
+                    prepare: window =>
+                    {
+                        var parts = Parts(window);
+                        if (parts?.Root is not null)
+                        {
+                            parts.Root.ColumnDefinitions[0].Width = new GridLength(648);
+                        }
+                    }),
                 ShowOnce("真文档·定宽+不换行", () => new CBHK.View.Generator.DimensionTypeView(), vm,
                     prepare: window =>
                     {
                         var parts = Parts(window);
-                        if (parts?.Json is not null) parts.Json.WordWrap = false;
-                        if (parts?.Root is not null) parts.Root.ColumnDefinitions[0].Width = new GridLength(648);
+                        if (parts?.Json is not null)
+                        {
+                            parts.Json.WordWrap = false;
+                        }
+                        if (parts?.Root is not null)
+                        {
+                            parts.Root.ColumnDefinitions[0].Width = new GridLength(648);
+                        }
                     }),
                 ShowOnce("真窗口·真文档·树无源", () => new CBHK.View.Generator.DimensionTypeView(), vm,
-                    prepare: window => { var parts = Parts(window); if (parts?.Tree is not null) parts.Tree.ItemsSource = null; }),
+                    prepare: window =>
+                    {
+                        var parts = Parts(window);
+                        if (parts?.Tree is not null)
+                        {
+                            parts.Tree.ItemsSource = null;
+                        }
+                    }),
                 ShowOnce("真窗口·真文档·软件渲染", () => new CBHK.View.Generator.DimensionTypeView(), vm,
-                    prepare: window => { var parts = Parts(window); if (parts?.Tree is not null) parts.Tree.ItemsSource = null; RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly; }),
+                    prepare: window =>
+                    {
+                        var parts = Parts(window);
+                        if (parts?.Tree is not null)
+                        {
+                            parts.Tree.ItemsSource = null;
+                        }
+                        RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+                    }),
                 ShowOnce("只树·17 行（绑定真集合）", () => TreeWindow(vm.Rows), null),
                 ShowOnce("只树·17 行（窄 620 宽）", () => NarrowTreeWindow(vm.Rows.ToList()), null),
                 ShowOnce("170 个 VectorFlatIconButton", () => ButtonsWindow(170, true), null),
@@ -244,7 +296,10 @@ namespace CBHK.Probe
             builder.Append("{\n");
             for (var index = 0; index < 60; index++)
             {
-                if (index > 0) builder.Append(",\n");
+                if (index > 0)
+                {
+                    builder.Append(",\n");
+                }
                 builder.Append("  \"key").Append(index).Append("\": ").Append(index);
             }
             builder.Append("\n}");
@@ -257,7 +312,10 @@ namespace CBHK.Probe
             })
             {
                 var editor = new CBHK.Utility.Data.JsonText.JsonTextEditor { Text = text, WordWrap = false };
-                if (style is not null) editor.Style = style;
+                if (style is not null)
+                {
+                    editor.Style = style;
+                }
                 var window = new Window
                 {
                     Width = 460,
@@ -294,6 +352,7 @@ namespace CBHK.Probe
         }
 
         private static string Ms(Stopwatch watch) => watch.Elapsed.TotalMilliseconds.ToString("F1");
+        #endregion
 
         private sealed class ViewParts
         {
@@ -304,10 +363,14 @@ namespace CBHK.Probe
             public CBHK.Utility.Data.JsonText.JsonTextEditor Json;
         }
 
+        #region 方法
         /// <summary>把窗口内容拆成 chrome / 状态栏 / 树 / JSON 编辑器四件，供消融用。</summary>
         private static ViewParts Parts(DependencyObject root)
         {
-            if (root is not Window window || window.Content is not Grid grid) return null;
+            if (root is not Window window || window.Content is not Grid grid)
+            {
+                return null;
+            }
             var dock = grid.Children.OfType<DockPanel>().FirstOrDefault();
             var parts = new ViewParts
             {
@@ -323,9 +386,15 @@ namespace CBHK.Probe
         private static void Collapse(Window window, Func<ViewParts, FrameworkElement> pick)
         {
             var parts = Parts(window);
-            if (parts is null) return;
+            if (parts is null)
+            {
+                return;
+            }
             var element = pick(parts);
-            if (element is not null) element.Visibility = Visibility.Collapsed;
+            if (element is not null)
+            {
+                element.Visibility = Visibility.Collapsed;
+            }
         }
 
         /// <summary>只跑内容根的布局（Measure→Arrange→UpdateLayout），不含 HWND 与首帧渲染。</summary>
@@ -335,7 +404,10 @@ namespace CBHK.Probe
             for (var run = 0; run < runs; run++)
             {
                 var element = build();
-                if (element is null) return -1;
+                if (element is null)
+                {
+                    return -1;
+                }
                 var watch = Stopwatch.StartNew();
                 element.Measure(new Size(1080, 700));
                 element.Arrange(new Rect(0, 0, 1080, 700));
@@ -580,8 +652,14 @@ namespace CBHK.Probe
             {
                 foreach (var button in Descendants(item).OfType<CBHK.CustomControl.VectorButton.VectorFlatIconButton>())
                 {
-                    if (VisualTreeHelper.GetChildrenCount(button) > 0) templated++;
-                    else bare++;
+                    if (VisualTreeHelper.GetChildrenCount(button) > 0)
+                    {
+                        templated++;
+                    }
+                    else
+                    {
+                        bare++;
+                    }
                 }
             }
             Console.WriteLine("[视觉] 图标按钮：已摊开模板 " + templated + " / 只有元素没有模板 " + bare);
@@ -602,6 +680,7 @@ namespace CBHK.Probe
                 }
             }
         }
+        #endregion
 
         private static readonly string[] RowBindingNames =
         [
@@ -622,6 +701,7 @@ namespace CBHK.Probe
             "MoreLabel", "ShowMoreCommand", "ShowAllCommandRow", "Tooltip", "Label",
         ];
 
+        #region 方法
         /// <summary>把行模板绑到的属性逐个取一遍，找出自身就很贵的 getter。</summary>
         private static void MeasureRowGetters(CBHK.ViewModel.Generator.McdocGeneratorViewModelBase vm)
         {
@@ -634,7 +714,10 @@ namespace CBHK.Probe
                 foreach (var row in rows)
                 {
                     var property = row?.GetType().GetProperty(name);
-                    if (property is null) continue;
+                    if (property is null)
+                    {
+                        continue;
+                    }
                     try { _ = property.GetValue(row); hit++; } catch { }
                 }
                 watch.Stop();
@@ -669,14 +752,20 @@ namespace CBHK.Probe
             foreach (var count in new[] { 200 })
             {
                 var warm = BuildRows(resource, count);
-                if (warm is null) return 1;
+                if (warm is null)
+                {
+                    return 1;
+                }
                 MeasureRealized("预热 · " + count + " 行（丢弃）", warm, viewport, outputDirectory, false);
             }
 
             foreach (var count in new[] { 1000, 5000 })
             {
                 var rows = BuildRows(resource, count);
-                if (rows is null) return 1;
+                if (rows is null)
+                {
+                    return 1;
+                }
                 MeasureRealized(count + " 行", rows, viewport, outputDirectory, true);
             }
             return 0;
@@ -691,7 +780,10 @@ namespace CBHK.Probe
             builder.Append("{\n  \"attributes\": {\n");
             for (var index = 0; index < count; index++)
             {
-                if (index > 0) builder.Append(",\n");
+                if (index > 0)
+                {
+                    builder.Append(",\n");
+                }
                 builder.Append("    \"probe:key_").Append(index).Append("\": {}");
             }
             builder.Append("\n  }\n}");
@@ -708,7 +800,7 @@ namespace CBHK.Probe
                 return null;
             }
             var expand = Stopwatch.StartNew();
-            ExpandAll(new[] { list });
+            ExpandAll([list]);
             var projector = ProjectorOf(vm);
             projector?.Reset(document.ProjectionRoots);
             expand.Stop();
@@ -807,7 +899,10 @@ namespace CBHK.Probe
         {
             foreach (var node in nodes ?? [])
             {
-                if (node is null) continue;
+                if (node is null)
+                {
+                    continue;
+                }
                 node.EnsureChildren();
                 node.IsExpanded = true;
                 ExpandAll(McdocPresenterRegistry.Default.Children(node));
@@ -838,5 +933,6 @@ namespace CBHK.Probe
         }
 
         private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        #endregion
     }
 }

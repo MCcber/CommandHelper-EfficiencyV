@@ -6,6 +6,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// <summary>行模板选择器：只按"行的形状"分派，控件种类交给值编辑器选择器，两者正交。</summary>
     public sealed class McdocRowTemplateSelector : DataTemplateSelector
     {
+        #region Property
         public DataTemplate PlainRow { get; set; }
         public DataTemplate UnionRow { get; set; }
         public DataTemplate KeyedRow { get; set; }
@@ -15,6 +16,7 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>保留区容器行（"当前版本不存在（N）"）：没有编辑器、没有动作按钮，只有展开箭头。</summary>
         public DataTemplate PreservedRow { get; set; }
+        #endregion
 
         public override DataTemplate SelectTemplate(object item, DependencyObject container)
             => item is McdocRow row
@@ -35,6 +37,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// <summary>值编辑器选择器：只认 Head.EditorKind，不看类型（misode 各 *Head 的编辑控件分派）。</summary>
     public sealed class McdocValueEditorTemplateSelector : DataTemplateSelector
     {
+        #region Property
         public DataTemplate EmptyEditor { get; set; }
         public DataTemplate TextEditor { get; set; }
         public DataTemplate NumberEditor { get; set; }
@@ -46,6 +49,7 @@ namespace CBHK.Utility.Data.Mcdoc
         public DataTemplate ColorEditor { get; set; }
         public DataTemplate ColorPickerEditor { get; set; }
         public DataTemplate IconSelectEditor { get; set; }
+        #endregion
 
         public override DataTemplate SelectTemplate(object item, DependencyObject container)
             => item is McdocRow

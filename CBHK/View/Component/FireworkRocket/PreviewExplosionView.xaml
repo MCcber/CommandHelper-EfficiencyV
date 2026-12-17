@@ -5,31 +5,129 @@
     xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
     xmlns:behavior="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:hx="http://helix-toolkit.org/wpf"
+    xmlns:Input="clr-namespace:CBHK.CustomControl.Input"
     xmlns:local="clr-namespace:CBHK.View.Component.FireworkRocket"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:VectorButton="clr-namespace:CBHK.CustomControl.VectorButton"
     Title="预览烟花爆炸效果"
     Width="800"
     Height="450"
+    WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
-    <Grid>
-        <Viewport3D
+    <Grid x:Name="PreviewRoot" Background="#0B1020">
+        <Grid.Resources>
+            <!--  拖拽提示手掌：用原生 WPF 矢量形状拼出张开的手掌，外观等同 SVG 手掌图标  -->
+            <ControlTemplate x:Key="OrbitHandTemplate" TargetType="{x:Type Control}">
+                <Viewbox Width="54" Height="64">
+                    <Canvas Width="80" Height="96">
+                        <Border
+                            Canvas.Left="6"
+                            Canvas.Top="50"
+                            Width="12"
+                            Height="38"
+                            Background="#F4F6F9"
+                            CornerRadius="6"
+                            RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <RotateTransform Angle="-35" />
+                            </Border.RenderTransform>
+                        </Border>
+                        <Border
+                            Canvas.Left="19"
+                            Canvas.Top="14"
+                            Width="12"
+                            Height="52"
+                            Background="#F4F6F9"
+                            CornerRadius="6" />
+                        <Border
+                            Canvas.Left="33"
+                            Canvas.Top="4"
+                            Width="12"
+                            Height="62"
+                            Background="#F4F6F9"
+                            CornerRadius="6" />
+                        <Border
+                            Canvas.Left="47"
+                            Canvas.Top="10"
+                            Width="12"
+                            Height="56"
+                            Background="#F4F6F9"
+                            CornerRadius="6" />
+                        <Border
+                            Canvas.Left="61"
+                            Canvas.Top="22"
+                            Width="11"
+                            Height="44"
+                            Background="#F4F6F9"
+                            CornerRadius="5.5" />
+                        <Border
+                            Canvas.Left="18"
+                            Canvas.Top="40"
+                            Width="52"
+                            Height="52"
+                            Background="#F4F6F9"
+                            CornerRadius="24" />
+                    </Canvas>
+                </Viewbox>
+            </ControlTemplate>
+            <!--  右键旋转提示：鼠标轮廓 + 高亮右键 + 点击放射线，矢量形状与手掌提示保持一致  -->
+            <ControlTemplate x:Key="OrbitRightClickMouseTemplate" TargetType="{x:Type Control}">
+                <Viewbox Width="38" Height="52">
+                    <Canvas Width="72" Height="80">
+                        <Path
+                            Data="M 54,17 L 60,12 M 56,29 L 63,29"
+                            Stroke="#F4F6F9"
+                            StrokeEndLineCap="Round"
+                            StrokeStartLineCap="Round"
+                            StrokeThickness="3.5" />
+                        <Border
+                            Canvas.Left="14"
+                            Canvas.Top="8"
+                            Width="36"
+                            Height="60"
+                            BorderBrush="#F4F6F9"
+                            BorderThickness="4"
+                            CornerRadius="18" />
+                        <Path Data="M 32,12 A 14,14 0 0 1 46,26 L 46,30 L 32,30 Z" Fill="#F4F6F9" />
+                        <Path
+                            Data="M 18,30 L 46,30 M 32,12 L 32,30"
+                            Stroke="#F4F6F9"
+                            StrokeThickness="2" />
+                    </Canvas>
+                </Viewbox>
+            </ControlTemplate>
+        </Grid.Resources>
+        <hx:HelixViewport3D
+            x:Name="PreviewViewport"
             Grid.Row="0"
             Grid.RowSpan="2"
             Grid.Column="1"
             Panel.ZIndex="0"
+            Background="Transparent"
+            CameraMode="Inspect"
+            CameraRotationMode="Turntable"
+            CoordinateSystemHorizontalPosition="Right"
+            FixedRotationPoint="{Binding RocketFocusPoint}"
+            FixedRotationPointEnabled="True"
+            CoordinateSystemVerticalPosition="Top"
+            IsHeadLightEnabled="False"
+            IsPanEnabled="False"
+            ModelUpDirection="0,1,0"
             RenderOptions.BitmapScalingMode="Linear"
-            RenderOptions.EdgeMode="Aliased">
-            <Viewport3D.Camera>
-                <PerspectiveCamera
-                    FieldOfView="45"
-                    LookDirection="-1, -1, -1"
-                    Transform="{Binding PreviewCamera}"
-                    UpDirection="0, 1, 0" />
-            </Viewport3D.Camera>
+            RenderOptions.EdgeMode="Aliased"
+            RotateAroundMouseDownPoint="False"
+            ShowCameraTarget="False"
+            ShowCoordinateSystem="True"
+            ShowViewCube="False"
+            ZoomAroundMouseDownPoint="False"
+            ZoomExtentsWhenLoaded="False">
             <ModelVisual3D>
                 <ModelVisual3D.Content>
-                    <!-- 环境光压到 0.35，配合下方方向光后草地顶面亮度约 0.93，
-                         不会像纯白环境光那样把 16x16 的草地纹理晒成一片白 -->
+                    <!--
+                        环境光压到 0.35，配合下方方向光后草地顶面亮度约 0.93，
+                        不会像纯白环境光那样把 16x16 的草地纹理晒成一片白
+                    -->
                     <AmbientLight Color="#595959" />
                 </ModelVisual3D.Content>
             </ModelVisual3D>
@@ -38,703 +136,104 @@
                     <DirectionalLight Direction="-1,-1,-1" Color="White" />
                 </ModelVisual3D.Content>
             </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="0"
-                                OffsetY="0"
-                                OffsetZ="0" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="1"
-                                OffsetY="0"
-                                OffsetZ="0" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="2"
-                                OffsetY="0"
-                                OffsetZ="0" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="3"
-                                OffsetY="0"
-                                OffsetZ="0" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="0"
-                                OffsetY="0"
-                                OffsetZ="1" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="0"
-                                OffsetY="0"
-                                OffsetZ="2" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="0"
-                                OffsetY="0"
-                                OffsetZ="3" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="1"
-                                OffsetY="0"
-                                OffsetZ="1" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="1"
-                                OffsetY="0"
-                                OffsetZ="2" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="1"
-                                OffsetY="0"
-                                OffsetZ="3" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="2"
-                                OffsetY="0"
-                                OffsetZ="1" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="2"
-                                OffsetY="0"
-                                OffsetZ="2" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="2"
-                                OffsetY="0"
-                                OffsetZ="3" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="3"
-                                OffsetY="0"
-                                OffsetZ="1" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="3"
-                                OffsetY="0"
-                                OffsetZ="2" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,0 1,0,0 1,1,0 0,1,0                                                0,0,1 1,0,1 1,1,1 0,1,1                                                0,0,0 0,1,0 0,1,1 0,0,1                                     1,0,0 1,1,0 1,1,1 1,0,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0                                      0,1 1,1 1,0 0,0                                      1,1 1,0 0,0 0,1                                     1,1 1,0 0,0 0,1"
-                                    TriangleIndices="0 1 2 0 2 3                                      4 5 6 4 6 7                                      8 9 10 8 10 11                                     12 13 14 12 14 15" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockSide}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,1,1 1,1,1 1,1,0 0,1,0"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush ImageSource="{Binding GrassBlockTop}" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                        <Model3DGroup.Transform>
-                            <TranslateTransform3D
-                                OffsetX="3"
-                                OffsetY="0"
-                                OffsetZ="3" />
-                        </Model3DGroup.Transform>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D>
-                <ModelVisual3D.Content>
-                    <Model3DGroup Transform="{Binding FireworkModel}">
-                        <GeometryModel3D>
-                            <GeometryModel3D.Geometry>
-                                <MeshGeometry3D
-                                    Positions="0,0,1 1,0,0 1,1,0 0,1,1"
-                                    TextureCoordinates="0,1 1,1 1,0 0,0"
-                                    TriangleIndices="0 1 2 0 2 3" />
-                            </GeometryModel3D.Geometry>
-                            <GeometryModel3D.Material>
-                                <DiffuseMaterial>
-                                    <DiffuseMaterial.Brush>
-                                        <ImageBrush
-                                            ImageSource="{Binding FireworkImage}"
-                                            RenderOptions.BitmapScalingMode="NearestNeighbor"
-                                            RenderOptions.EdgeMode="Aliased" />
-                                    </DiffuseMaterial.Brush>
-                                </DiffuseMaterial>
-                            </GeometryModel3D.Material>
-                        </GeometryModel3D>
-                    </Model3DGroup>
-                </ModelVisual3D.Content>
-            </ModelVisual3D>
-            <ModelVisual3D Content="{Binding ParticleContainer}" />
-        </Viewport3D>
+            <ModelVisual3D Content="{Binding GrassBlocksContent}" />
+            <ModelVisual3D Content="{Binding FireworkContent}" />
+            <ModelVisual3D Content="{Binding RocketFocusAnchor}" />
+            <ModelVisual3D Content="{Binding ParticleContent}" />
+            <ModelVisual3D Content="{Binding FlashContent}" />
+        </hx:HelixViewport3D>
+        <!--  拖拽提示：视口左右两侧的半透明手掌与右键鼠标图标，实际旋转视角时隐藏  -->
+        <StackPanel
+            x:Name="LeftOrbitHint"
+            Margin="20,0,0,0"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Center"
+            Focusable="False"
+            IsHitTestVisible="False"
+            Opacity="0.36"
+            Orientation="Horizontal"
+            Panel.ZIndex="1">
+            <ContentControl
+                Focusable="False"
+                Template="{StaticResource OrbitHandTemplate}" />
+            <ContentControl
+                Margin="6,0,0,0"
+                VerticalAlignment="Center"
+                Focusable="False"
+                Template="{StaticResource OrbitRightClickMouseTemplate}" />
+        </StackPanel>
+        <StackPanel
+            x:Name="RightOrbitHint"
+            Margin="0,0,20,0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            Focusable="False"
+            IsHitTestVisible="False"
+            Opacity="0.36"
+            Orientation="Horizontal"
+            Panel.ZIndex="1">
+            <ContentControl
+                VerticalAlignment="Center"
+                Focusable="False"
+                Template="{StaticResource OrbitRightClickMouseTemplate}" />
+            <ContentControl
+                Margin="6,0,0,0"
+                Focusable="False"
+                RenderTransformOrigin="0.5,0.5"
+                Template="{StaticResource OrbitHandTemplate}">
+                <ContentControl.RenderTransform>
+                    <ScaleTransform ScaleX="-1" />
+                </ContentControl.RenderTransform>
+            </ContentControl>
+        </StackPanel>
+        <!--  右下角时间轴：0 到淡出完毕（无淡出颜色时到展开完毕），火箭升空时长随 Flight Duration 变化，拖动时粒子实时收束/展开、颜色边淡出边转色，相机垂直跟随  -->
+        <StackPanel
+            Margin="0,0,16,14"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            Panel.ZIndex="1"
+            Orientation="Horizontal">
+            <VectorButton:VectorFlatIconButton
+                x:Name="PlayButton"
+                Width="42"
+                Height="42"
+                Margin="0,0,8,0"
+                VerticalAlignment="Center"
+                Background="#3A4A6E"
+                Click="PlayButton_Click"
+                Icon="M 0,0 L 12,6 L 0,12 Z"
+                IconBrush="#F4F6F9"
+                IconHeight="14"
+                IconWidth="14"
+                Style="{DynamicResource VectorFlatIconButtonStyle}"
+                ToolTip="点击播放" />
+            <Input:VectorSlider
+                Width="140"
+                Height="42"
+                VerticalAlignment="Center"
+                Background="#3A4A6E"
+                BorderThickness="0"
+                IsMoveToPointEnabled="True"
+                Maximum="{Binding ScrubMaxSeconds}"
+                Minimum="0"
+                Style="{DynamicResource VectorSliderStyle}"
+                ThumbBackground="#F4F6F9"
+                Value="{Binding TimelineSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <Input:VectorNumbericUpDown
+                x:Name="TimelineBox"
+                Width="92"
+                Height="42"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                GotKeyboardFocus="TimelineBox_GotKeyboardFocus"
+                KeyDown="TimelineBox_KeyDown"
+                Style="{DynamicResource VectorNumbericUpDownStyle}"
+                Text="{Binding TimelineText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                ThemeBackground="#3A4A6E">
+                <Input:VectorNumbericUpDown.Resources>
+                    <SolidColorBrush x:Key="CommonForeground" Color="#F4F6F9" />
+                </Input:VectorNumbericUpDown.Resources>
+            </Input:VectorNumbericUpDown>
+        </StackPanel>
     </Grid>
 </Container:VectorWindow>

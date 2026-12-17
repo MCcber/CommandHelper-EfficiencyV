@@ -117,7 +117,9 @@ namespace CBHK.ViewModel.Generator
                                 {
                                     string commandContent = blockNBT["Command"].ToString();
                                     if (commandContent.Trim().Length > 0)
+                                    {
                                         result.Append(commandContent + "\r\n");
+                                    }
                                 }
                             }
                         }
@@ -250,7 +252,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "Ooc生成成功！数据已进入剪切板",
                     SubMessage = "OOC生成器",
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "command_block_minecart.png", UriKind.RelativeOrAbsolute))
+                    Icon = Resource.GetGeneratorIcon("ooc")
                 });
             }
         }

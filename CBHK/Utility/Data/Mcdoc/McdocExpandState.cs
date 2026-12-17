@@ -9,11 +9,14 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public static class McdocExpandState
     {
+        #region Field
         private static readonly Dictionary<string, bool> States = new(StringComparer.Ordinal);
         private static bool? all;
         private static string session;
         private static object owner;
+        #endregion
 
+        #region 方法
         public static void Reset()
         {
             States.Clear();
@@ -31,7 +34,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var key = entryId ?? string.Empty;
             // 换入口、或换了页面实例（关窗体再开）都必须清空：静态表跨窗口串状态，
             // 会让"文档里根本没有的字段"在新会话里带着旧的展开态被撑开（子级凭空出现、看着像摊到同层）
-            if (string.Equals(session, key, StringComparison.Ordinal) && ReferenceEquals(owner, sessionOwner)) return;
+            if (string.Equals(session, key, StringComparison.Ordinal) && ReferenceEquals(owner, sessionOwner))
+            {
+                return;
+            }
             session = key;
             owner = sessionOwner;
             States.Clear();
@@ -50,8 +56,12 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public static void Set(string path, bool expanded)
         {
-            if (string.IsNullOrEmpty(path)) return;
+            if (string.IsNullOrEmpty(path))
+            {
+                return;
+            }
             States[path] = expanded;
         }
+        #endregion
     }
 }

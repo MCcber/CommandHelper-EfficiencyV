@@ -256,9 +256,13 @@ namespace CBHK.ViewModel.Generator
                 RichRun startRun = WrittenBookEditor.Selection.Start.Parent as RichRun;
                 RichRun endRun = WrittenBookEditor.Selection.End.Parent as RichRun;
                 if (startRun is Run)
+                {
                     startRun ??= new RichRun() { Text = startRun.Text };
+                }
                 if (endRun is Run)
+                {
                     endRun ??= new RichRun() { Text = endRun.Text };
+                }
                 if (endRun is null)
                 {
                     Paragraph paragraph = WrittenBookEditor.Selection.Start.Paragraph;
@@ -489,7 +493,9 @@ namespace CBHK.ViewModel.Generator
                 int StartRunIndex = StartRuns.IndexOf(startRun);
                 //移除不包括在内的对象
                 if (StartRunIndex > 0)
+                {
                     StartRuns.RemoveRange(0, StartRunIndex);
+                }
                 if (!Equals(StartParagraph, EndParagraph))
                 {
                     FlowDocument page = StartParagraph.Parent as FlowDocument;
@@ -533,7 +539,9 @@ namespace CBHK.ViewModel.Generator
                     item.IsObfuscated = false;
                     item.ObfuscateTimer.IsEnabled = false;
                     if (item.UID.Trim() != "")
+                    {
                         item.Text = item.UID;
+                    }
                 }
             }
         }
@@ -544,8 +552,14 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ObfuscateText()
         {
-            if (WrittenBookEditor.Selection is null) return;
-            if (WrittenBookEditor.Selection.Text.Length == 0) return;
+            if (WrittenBookEditor.Selection is null)
+            {
+                return;
+            }
+            if (WrittenBookEditor.Selection.Text.Length == 0)
+            {
+                return;
+            }
 
             //获取选区头部所在的文本块以及它所在段落中的索引
             if (WrittenBookEditor.Selection.Start.Paragraph is not RichParagraph || WrittenBookEditor.Selection.End.Paragraph is not RichParagraph)
@@ -563,10 +577,14 @@ namespace CBHK.ViewModel.Generator
         private void StrikethroughText()
         {
             if (WrittenBookEditor.Selection is null)
+            {
                 return;
+            }
             if (WrittenBookEditor.Selection.Text.Length == 0)
+            {
                 return;
-            TextRange textRange = new TextRange(WrittenBookEditor.Selection.Start, WrittenBookEditor.Selection.End);
+            }
+            TextRange textRange = new(WrittenBookEditor.Selection.Start, WrittenBookEditor.Selection.End);
             TextDecorationCollection current_decorations = textRange.GetPropertyValue(TextBlock.TextDecorationsProperty) as TextDecorationCollection;
 
             if(current_decorations is not null)
@@ -580,13 +598,19 @@ namespace CBHK.ViewModel.Generator
                 else
                 {
                     if (underline_index != -1)
+                    {
                         textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Baseline);
+                    }
                     else
+                    {
                         textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, new TextDecorationCollection());
+                    }
                 }
             }
             else
+            {
                 textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Strikethrough);
+            }
         }
 
         [RelayCommand]
@@ -596,9 +620,13 @@ namespace CBHK.ViewModel.Generator
         private void UnderlinedText()
         {
             if (WrittenBookEditor.Selection is null)
+            {
                 return;
+            }
             if (WrittenBookEditor.Selection.Text.Length == 0)
+            {
                 return;
+            }
             TextRange textRange = new(WrittenBookEditor.Selection.Start, WrittenBookEditor.Selection.End);
 
             if (textRange.GetPropertyValue(TextBlock.TextDecorationsProperty) is TextDecorationCollection current_decorations)
@@ -616,13 +644,19 @@ namespace CBHK.ViewModel.Generator
                 else
                 {
                     if (strikethrough_index != -1)
+                    {
                         textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Strikethrough);
+                    }
                     else
+                    {
                         textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, new TextDecorationCollection());
+                    }
                 }
             }
             else
+            {
                 textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Baseline);
+            }
         }
 
         [RelayCommand]
@@ -632,14 +666,22 @@ namespace CBHK.ViewModel.Generator
         private void ItalicText()
         {
             if (WrittenBookEditor.Selection is null)
+            {
                 return;
+            }
             if (WrittenBookEditor.Selection.Text.Length == 0)
+            {
                 return;
+            }
             TextRange textRange = new(WrittenBookEditor.Selection.Start, WrittenBookEditor.Selection.End);
             if (Equals(textRange.GetPropertyValue(TextBlock.FontStyleProperty), FontStyles.Normal))
+            {
                 textRange.ApplyPropertyValue(TextBlock.FontStyleProperty, FontStyles.Italic);
+            }
             else
+            {
                 textRange.ApplyPropertyValue(TextBlock.FontStyleProperty, FontStyles.Normal);
+            }
         }
 
         [RelayCommand]
@@ -649,12 +691,18 @@ namespace CBHK.ViewModel.Generator
         private void BoldText()
         {
             if (WrittenBookEditor.Selection is null || WrittenBookEditor.Selection.Text.Length == 0)
+            {
                 return;
+            }
             TextRange textRange = new(WrittenBookEditor.Selection.Start, WrittenBookEditor.Selection.End);
             if (Equals(textRange.GetPropertyValue(TextBlock.FontWeightProperty), FontWeights.Normal))
+            {
                 textRange.ApplyPropertyValue(TextBlock.FontWeightProperty, FontWeights.Bold);
+            }
             else
+            {
                 textRange.ApplyPropertyValue(TextBlock.FontWeightProperty, FontWeights.Normal);
+            }
         }
 
         [RelayCommand]
@@ -962,7 +1010,9 @@ namespace CBHK.ViewModel.Generator
 
                 //初始化文档链表
                 if (HistroyFlowDocumentList.Count == 0)
+                {
                     WrittenBookPages.Add(WrittenBookEditor.Document as EnabledFlowDocument);
+                }
                 else
                 {
                     HistroyFlowDocumentList.All(item => { item.FontFamily = new FontFamily("Bitstream Vera Sans Mono"); return true; });
@@ -971,7 +1021,9 @@ namespace CBHK.ViewModel.Generator
                 }
             }
             else//刚返回编辑页
+            {
                 WrittenBookEditor.Document = WrittenBookPages[CurrentPageIndex];
+            }
 
             #region 初始化事件菜单
             //popup.Child = EventComponent;

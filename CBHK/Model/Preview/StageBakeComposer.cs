@@ -10,19 +10,37 @@ namespace CBHK.Model.Preview
     /// </summary>
     public static class StageBakeComposer
 {
+        #region Field
         private const int EncodeLevels = 65536;
         private static readonly float[] SrgbToLinear = CreateDecodeTable();
         private static readonly byte[] LinearToSrgb = CreateEncodeTable();
+        #endregion
 
+        #region 方法
         /// <summary>按加权和在 Bgr32 像素上合成；五个输入长度必须相同且为 4 的倍数，返回新的 Bgr32 像素。</summary>
         public static byte[] Compose(byte[] basePixels, byte[] torchPixels, byte[] lanternPixels, byte[] candlePixels, byte[] fireplacePixels,
             double torchGain, double lanternGain, double candleGain, double fireplaceGain)
         {
-            if (basePixels is null) throw new ArgumentNullException(nameof(basePixels));
-            if (torchPixels is null) throw new ArgumentNullException(nameof(torchPixels));
-            if (lanternPixels is null) throw new ArgumentNullException(nameof(lanternPixels));
-            if (candlePixels is null) throw new ArgumentNullException(nameof(candlePixels));
-            if (fireplacePixels is null) throw new ArgumentNullException(nameof(fireplacePixels));
+            if (basePixels is null)
+            {
+                throw new ArgumentNullException(nameof(basePixels));
+            }
+            if (torchPixels is null)
+            {
+                throw new ArgumentNullException(nameof(torchPixels));
+            }
+            if (lanternPixels is null)
+            {
+                throw new ArgumentNullException(nameof(lanternPixels));
+            }
+            if (candlePixels is null)
+            {
+                throw new ArgumentNullException(nameof(candlePixels));
+            }
+            if (fireplacePixels is null)
+            {
+                throw new ArgumentNullException(nameof(fireplacePixels));
+            }
             int length = basePixels.Length;
             if (length % 4 != 0 || torchPixels.Length != length || lanternPixels.Length != length || candlePixels.Length != length
                 || fireplacePixels.Length != length)
@@ -60,12 +78,30 @@ namespace CBHK.Model.Preview
             double dayTorchGain, double dayLanternGain, double dayCandleGain, double dayFireplaceGain,
             double nightTorchGain, double nightLanternGain, double nightCandleGain, double nightFireplaceGain)
         {
-            if (dayBasePixels is null) throw new ArgumentNullException(nameof(dayBasePixels));
-            if (nightBasePixels is null) throw new ArgumentNullException(nameof(nightBasePixels));
-            if (torchPixels is null) throw new ArgumentNullException(nameof(torchPixels));
-            if (lanternPixels is null) throw new ArgumentNullException(nameof(lanternPixels));
-            if (candlePixels is null) throw new ArgumentNullException(nameof(candlePixels));
-            if (fireplacePixels is null) throw new ArgumentNullException(nameof(fireplacePixels));
+            if (dayBasePixels is null)
+            {
+                throw new ArgumentNullException(nameof(dayBasePixels));
+            }
+            if (nightBasePixels is null)
+            {
+                throw new ArgumentNullException(nameof(nightBasePixels));
+            }
+            if (torchPixels is null)
+            {
+                throw new ArgumentNullException(nameof(torchPixels));
+            }
+            if (lanternPixels is null)
+            {
+                throw new ArgumentNullException(nameof(lanternPixels));
+            }
+            if (candlePixels is null)
+            {
+                throw new ArgumentNullException(nameof(candlePixels));
+            }
+            if (fireplacePixels is null)
+            {
+                throw new ArgumentNullException(nameof(fireplacePixels));
+            }
             int length = dayBasePixels.Length;
             if (length % 4 != 0 || nightBasePixels.Length != length || torchPixels.Length != length || lanternPixels.Length != length
                 || candlePixels.Length != length || fireplacePixels.Length != length)
@@ -132,5 +168,6 @@ namespace CBHK.Model.Preview
             }
             return table;
         }
+        #endregion
     }
 }

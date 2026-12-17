@@ -6,7 +6,7 @@ using System.Windows.Media.Media3D;
 using CBHK.Model.Geo;
 using HelixToolkit.Wpf;
 
-namespace CBHK.Model.Preview
+namespace CBHK.Utility.Data
 {
     /// <summary>
     /// 把解析出来的 geo.json 折成 Helix 的三维网格。
@@ -20,16 +20,17 @@ namespace CBHK.Model.Preview
     /// Bedrock 的 geo.json 的 X 与 Blockbench／游戏画面互为镜像：Blockbench 导入时把立方体的 X 区间取反、
     /// 轴心 X 与绕 X／Y 的旋转取反、mirror 对调盒式 UV 的东西两条，这里照同一套约定折进模型空间，
     /// 出图才与游戏一致（leftarm 落在模型自身左侧、左右肩甲对称）。折出来的网格里，贴图正面（人物护甲的脸面）
-    /// 落在北面（-Z）；视口要求模型正面水平正对 +X，由 <see cref="ModelOrientation"/> 在场景根节点统一绕 Y 转 -90°。
+    /// 落在北面（-Z）；视口要求模型正面水平正对 +X，由 <see cref="CBHK.Model.Preview.ModelOrientation"/> 在场景根节点统一绕 Y 转 -90°。
     /// 除这道左右换算外，上层不再翻任何轴——一旦为了"让正面朝前"去翻某一个轴，左右手会连同贴图一起被镜像，摆姿方向也跟着错。
     /// </para>
     /// <para>
     /// 立方体按骨链把静态旋转折到模型空间（geo.json 的 cubes 本来就写在绑定姿态里）；
-    /// 摆姿是运行期变换，不在这里做，见 <see cref="ArmorStandPoseTransform"/>。
+    /// 摆姿是运行期变换，不在这里做，见 <see cref="CBHK.Model.Preview.ArmorStandPoseTransform"/>。
     /// </para>
     /// </summary>
     public static class GeoMeshBuilder
     {
+        #region Field
         /// <summary>一像素等于多少方块。Minecraft 的实体模型一律以 16 像素为一格。</summary>
         public const double PixelsPerBlock = 16;
 
@@ -38,17 +39,25 @@ namespace CBHK.Model.Preview
 
         /// <summary>六个面的固定顺序，同时决定四边形在网格里的排列顺序（门禁按它定位）。</summary>
         private static readonly string[] FaceOrder = ["north", "south", "east", "west", "up", "down"];
+        #endregion
 
+        #region 方法
         /// <param name="extraInflate">
         /// 再往外撑多少像素。纹饰层用它贴在盔甲外侧（同一份几何、多 0.25），
         /// 这样纹饰不会与盔甲同一平面打架（同一深度会出现拉链）。
         /// </param>
-        public static GeoMeshSet Build(GeoModel model, double extraInflate = 0)
+        public static GeoMeshSet Build(GeoModel model, double extraInflate = 0, bool mirrorX = true)
         {
-            if (model is null) throw new ArgumentNullException(nameof(model));
+            if (model is null)
+            {
+                throw new ArgumentNullException(nameof(model));
+            }
 
             List<string> diagnostics = [];
-            if (!model.HasTextureSize) diagnostics.Add("模型没有声明图集尺寸，UV 按 " + FallbackTextureSize + "×" + FallbackTextureSize + " 估算");
+            if (!model.HasTextureSize)
+            {
+                diagnostics.Add("模型没有声明图集尺寸，UV 按 " + FallbackTextureSize + "×" + FallbackTextureSize + " 估算");
+            }
 
             int textureWidth = model.HasTextureSize ? model.TextureWidth : FallbackTextureSize;
             int textureHeight = model.HasTextureSize ? model.TextureHeight : FallbackTextureSize;
@@ -62,8 +71,14 @@ namespace CBHK.Model.Preview
             Dictionary<string, GeoBone> lookup = new(StringComparer.Ordinal);
             foreach (GeoBone bone in model.Bones)
             {
-                if (bone.Name.Length == 0) continue;
-                if (!lookup.TryAdd(bone.Name, bone)) diagnostics.Add("骨骼名「" + bone.Name + "」重复，后一个不参与父链解析");
+                if (bone.Name.Length == 0)
+                {
+                    continue;
+                }
+                if (!lookup.TryAdd(bone.Name, bone))
+                {
+                    diagnostics.Add("骨骼名「" + bone.Name + "」重复，后一个不参与父链解析");
+                }
             }
 
             Dictionary<string, Matrix3D> worldMatrices = new(StringComparer.Ordinal);
@@ -72,14 +87,17 @@ namespace CBHK.Model.Preview
             foreach (GeoBone bone in model.Bones)
             {
                 // 盔甲层用它把不属于本件的部位藏掉（`reset`）；藏掉的骨骼不产生任何网格。
-                if (bone.Hidden) continue;
+                if (bone.Hidden)
+                {
+                    continue;
+                }
 
-                Matrix3D world = WorldMatrix(bone, lookup, worldMatrices, diagnostics, []);
+                Matrix3D world = WorldMatrix(bone, lookup, worldMatrices, diagnostics, [], mirrorX);
                 string label = bone.Name.Length > 0 ? "bone " + bone.Name : "无名骨骼";
-                MeshGeometry3D geometry = BuildMesh(bone, world, textureWidth, textureHeight, extraInflate, label, diagnostics);
+                MeshGeometry3D geometry = BuildMesh(bone, world, textureWidth, textureHeight, extraInflate, label, diagnostics, mirrorX);
                 bones.Add(new GeoBoneMesh(
                     bone.Name,
-                    new Point3D(-bone.Pivot.X / PixelsPerBlock, bone.Pivot.Y / PixelsPerBlock, bone.Pivot.Z / PixelsPerBlock),
+                    new Point3D((mirrorX ? -bone.Pivot.X : bone.Pivot.X) / PixelsPerBlock, bone.Pivot.Y / PixelsPerBlock, bone.Pivot.Z / PixelsPerBlock),
                     geometry));
             }
 
@@ -91,9 +109,12 @@ namespace CBHK.Model.Preview
         /// 父骨骼不存在或链条成环时按根骨骼处理并记一条说明——宁可显示成直线，也不要死循环。
         /// </summary>
         private static Matrix3D WorldMatrix(GeoBone bone, IReadOnlyDictionary<string, GeoBone> lookup,
-            Dictionary<string, Matrix3D> cache, List<string> diagnostics, List<string> path)
+            Dictionary<string, Matrix3D> cache, List<string> diagnostics, List<string> path, bool mirrorX)
         {
-            if (bone.Name.Length > 0 && cache.TryGetValue(bone.Name, out Matrix3D cached)) return cached;
+            if (bone.Name.Length > 0 && cache.TryGetValue(bone.Name, out Matrix3D cached))
+            {
+                return cached;
+            }
 
             if (bone.Name.Length > 0 && path.Contains(bone.Name))
             {
@@ -107,7 +128,7 @@ namespace CBHK.Model.Preview
                 if (lookup.TryGetValue(bone.Parent, out GeoBone parentBone))
                 {
                     path.Add(bone.Name);
-                    parent = WorldMatrix(parentBone, lookup, cache, diagnostics, path);
+                    parent = WorldMatrix(parentBone, lookup, cache, diagnostics, path, mirrorX);
                     path.RemoveAt(path.Count - 1);
                 }
                 else
@@ -116,8 +137,13 @@ namespace CBHK.Model.Preview
                 }
             }
 
-            Matrix3D result = Matrix3D.Multiply(Rotation(ToModelRotation(bone.Rotation), ToModelAxis(bone.Pivot)), parent);
-            if (bone.Name.Length > 0) cache[bone.Name] = result;
+            GeoVector rotation = mirrorX ? ToModelRotation(bone.Rotation) : new GeoVector(bone.Rotation.X, bone.Rotation.Y, bone.Rotation.Z);
+            GeoVector pivot = mirrorX ? ToModelAxis(bone.Pivot) : bone.Pivot;
+            Matrix3D result = Matrix3D.Multiply(Rotation(rotation, pivot), parent);
+            if (bone.Name.Length > 0)
+            {
+                cache[bone.Name] = result;
+            }
             return result;
         }
 
@@ -129,7 +155,10 @@ namespace CBHK.Model.Preview
         /// <summary>轴序固定 X→Y→Z，右手定则；中心是骨骼轴心。</summary>
         private static Matrix3D Rotation(GeoVector rotation, GeoVector pivot)
         {
-            if (rotation.IsZero) return Matrix3D.Identity;
+            if (rotation.IsZero)
+            {
+                return Matrix3D.Identity;
+            }
 
             Point3D center = new(pivot.X, pivot.Y, pivot.Z);
             Matrix3D result = RotationMatrix(rotation.X, new Vector3D(1, 0, 0), center);
@@ -142,7 +171,7 @@ namespace CBHK.Model.Preview
             => new RotateTransform3D(new AxisAngleRotation3D(axis, degrees), center).Value;
 
         private static MeshGeometry3D BuildMesh(GeoBone bone, Matrix3D world, int textureWidth, int textureHeight,
-            double extraInflate, string label, List<string> diagnostics)
+            double extraInflate, string label, List<string> diagnostics, bool mirrorX)
         {
             MeshBuilder builder = new();
 
@@ -156,7 +185,7 @@ namespace CBHK.Model.Preview
                         diagnostics.Add(label + ".cubes[" + index + "] 三个方向都不为正，跳过");
                         continue;
                     }
-                    AddCube(builder, cube, world, textureWidth, textureHeight, bone.Inflate + extraInflate);
+                    AddCube(builder, cube, world, textureWidth, textureHeight, bone.Inflate + extraInflate, mirrorX);
                 }
             }
 
@@ -168,7 +197,7 @@ namespace CBHK.Model.Preview
         /// `boneInflate` 是骨骼级放大（盔甲层用它把盔甲撑在身体外面），与立方体自身的 inflate 相加。
         /// </summary>
         private static void AddCube(MeshBuilder builder, GeoCube cube, Matrix3D world, int textureWidth, int textureHeight,
-            double boneInflate)
+            double boneInflate, bool mirrorX)
         {
             double inflate = cube.Inflate + boneInflate;
             double x0 = cube.Origin.X - inflate;
@@ -179,12 +208,14 @@ namespace CBHK.Model.Preview
             double z1 = cube.Origin.Z + cube.Size.Z + inflate;
 
             // Bedrock 的 X 与 Blockbench／游戏互为镜像：区间取反成 [-x1, -x0]，轴心与绕 X／Y 的旋转一并换算（见 ToModelAxis）。
-            double mx0 = -x1;
-            double mx1 = -x0;
+            double mx0 = mirrorX ? -x1 : x0;
+            double mx1 = mirrorX ? -x0 : x1;
 
             // 立方体自己的 rotation 绕 cube.Pivot 转，在骨骼局部空间里叠到骨骼世界矩阵上（先自身、后骨骼）。
             // 没写 rotation 时 Rotation 返回单位矩阵，结果仍等于 world。
-            Matrix3D cubeWorld = Matrix3D.Multiply(Rotation(ToModelRotation(cube.Rotation), ToModelAxis(cube.Pivot)), world);
+            GeoVector cubeRotation = mirrorX ? ToModelRotation(cube.Rotation) : new GeoVector(cube.Rotation.X, cube.Rotation.Y, cube.Rotation.Z);
+            GeoVector cubePivot = mirrorX ? ToModelAxis(cube.Pivot) : cube.Pivot;
+            Matrix3D cubeWorld = Matrix3D.Multiply(Rotation(cubeRotation, cubePivot), world);
 
             foreach (string face in FaceOrder)
             {
@@ -195,7 +226,10 @@ namespace CBHK.Model.Preview
                 for (int index = 0; index < corners.Length; index++)
                 {
                     (double s, double t) = FaceRatio(face, corners[index], mx0, mx1, y0, y1, z0, z1);
-                    if (cube.Mirror) s = 1 - s;
+                    if (cube.Mirror)
+                    {
+                        s = 1 - s;
+                    }
 
                     double u = (rect.U + s * rect.W) / textureWidth;
                     double v = (rect.V + t * rect.H) / textureHeight;
@@ -307,5 +341,6 @@ namespace CBHK.Model.Preview
                 _ => (u + (d + w) * scaleU, v, w * scaleU, d * scaleV),
             };
         }
+        #endregion
     }
 }

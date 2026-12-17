@@ -9,10 +9,12 @@ namespace CBHK.Utility.Data.Mcdoc
     /// <summary>某个值节点在原文中的字符区间。Pair* 覆盖"键: 值"整段（无键时为 0）。</summary>
     public readonly struct McdocJsonSpan
     {
+        #region Field
         public readonly int ValueStart;
         public readonly int ValueEnd;
         public readonly int PairStart;
         public readonly int PairEnd;
+        #endregion
 
         public McdocJsonSpan(int valueStart, int valueEnd, int pairStart, int pairEnd)
         {
@@ -22,8 +24,10 @@ namespace CBHK.Utility.Data.Mcdoc
             PairEnd = pairEnd;
         }
 
+        #region Property
         public int ValueLength => ValueEnd - ValueStart;
         public int PairLength => PairEnd - PairStart;
+        #endregion
     }
 
     public sealed class McdocJsonParseResult
@@ -49,12 +53,16 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private sealed class Cursor(string text)
         {
+            #region Field
             public readonly string Text = text;
             public int Index;
+            #endregion
 
+            #region Property
             public bool End => Index >= Text.Length;
 
             public char Peek => End ? '\0' : Text[Index];
+            #endregion
 
             public void SkipTrivia()
             {
@@ -84,6 +92,7 @@ namespace CBHK.Utility.Data.Mcdoc
             }
         }
 
+        #region 方法
         private static McdocJsonValue ReadValue(Cursor cursor, Dictionary<McdocJsonValue, McdocJsonSpan> spans, int pairStart, int pairEnd)
         {
             cursor.SkipTrivia();
@@ -120,14 +129,20 @@ namespace CBHK.Utility.Data.Mcdoc
                 cursor.SkipTrivia();
                 if (cursor.End || cursor.Peek == '}')
                 {
-                    if (!cursor.End) cursor.Index++;
+                    if (!cursor.End)
+                    {
+                        cursor.Index++;
+                    }
                     return result;
                 }
 
                 var pairStart = cursor.Index;
                 var key = ReadString(cursor);
                 cursor.SkipTrivia();
-                if (cursor.Peek == ':') cursor.Index++;
+                if (cursor.Peek == ':')
+                {
+                    cursor.Index++;
+                }
                 var child = ReadValue(cursor, spans, pairStart, -1);
                 var pairEnd = cursor.Index;
                 spans[child] = new McdocJsonSpan(child.Start, child.End, pairStart, pairEnd);
@@ -139,7 +154,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     cursor.Index++;
                     continue;
                 }
-                if (cursor.Peek == '}') cursor.Index++;
+                if (cursor.Peek == '}')
+                {
+                    cursor.Index++;
+                }
                 return result;
             }
         }
@@ -153,7 +171,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 cursor.SkipTrivia();
                 if (cursor.End || cursor.Peek == ']')
                 {
-                    if (!cursor.End) cursor.Index++;
+                    if (!cursor.End)
+                    {
+                        cursor.Index++;
+                    }
                     return result;
                 }
 
@@ -167,26 +188,38 @@ namespace CBHK.Utility.Data.Mcdoc
                     cursor.Index++;
                     continue;
                 }
-                if (cursor.Peek == ']') cursor.Index++;
+                if (cursor.Peek == ']')
+                {
+                    cursor.Index++;
+                }
                 return result;
             }
         }
 
         private static string ReadString(Cursor cursor)
         {
-            if (cursor.Peek != '"') return "";
+            if (cursor.Peek != '"')
+            {
+                return "";
+            }
             cursor.Index++;
             var builder = new System.Text.StringBuilder();
             while (!cursor.End)
             {
                 var current = cursor.Text[cursor.Index++];
-                if (current == '"') break;
+                if (current == '"')
+                {
+                    break;
+                }
                 if (current != '\\')
                 {
                     builder.Append(current);
                     continue;
                 }
-                if (cursor.End) break;
+                if (cursor.End)
+                {
+                    break;
+                }
                 var escaped = cursor.Text[cursor.Index++];
                 builder.Append(escaped switch
                 {
@@ -204,7 +237,10 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static char ReadUnicode(Cursor cursor)
         {
-            if (cursor.Index + 4 > cursor.Text.Length) return '?';
+            if (cursor.Index + 4 > cursor.Text.Length)
+            {
+                return '?';
+            }
             var hex = cursor.Text.Substring(cursor.Index, 4);
             cursor.Index += 4;
             return ushort.TryParse(hex, System.Globalization.NumberStyles.HexNumber, null, out var code)
@@ -229,5 +265,6 @@ namespace CBHK.Utility.Data.Mcdoc
                 ? McdocJsonValue.Number(number, isInteger)
                 : McdocJsonValue.Number(0m, isInteger);
         }
+        #endregion
     }
 }

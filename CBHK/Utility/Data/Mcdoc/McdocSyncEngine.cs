@@ -40,13 +40,19 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public static class McdocSyncEngine
     {
+        #region Field
         private const int MaxAnchors = 20;
         private const double MaxAnchorRatio = 0.3;
+        #endregion
 
+        #region 方法
         public static bool TryApply(McdocTreeDocument document, McdocJsonValue newRoot, out McdocSyncStats stats)
         {
             stats = new McdocSyncStats();
-            if (document is null || newRoot is null) return false;
+            if (document is null || newRoot is null)
+            {
+                return false;
+            }
 
             // 模型与文本同为文本序（两边都不排序），不需要归一：纯键序差异不会再被当成重排。
 
@@ -174,7 +180,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 if (oldValue is null || newValue is null)
                 {
-                    if (!ReferenceEquals(oldValue, newValue)) anchors.Add(path);
+                    if (!ReferenceEquals(oldValue, newValue))
+                    {
+                        anchors.Add(path);
+                    }
                     return;
                 }
                 if (oldValue.Kind != newValue.Kind)
@@ -217,7 +226,10 @@ namespace CBHK.Utility.Data.Mcdoc
                             // 新增成员：旧值不存在，节点是新造好的；再走一次差分只会把它当锚点重建一遍，
                             // 而重建拿不到建树期的语义（UnknownField / 动态键身份 / 必选性 / 「缺少必填键」诊断），
                             // 表现是"未声明键的行变成 Plain 行、占位子行却还在"
-                            if (addedHere is not null && addedHere.Contains(pair.Key)) continue;
+                            if (addedHere is not null && addedHere.Contains(pair.Key))
+                            {
+                                continue;
+                            }
                             var oldChild = oldValue.Get(pair.Key);
                             Diff(path + "." + pair.Key, oldChild, pair.Value);
                         }
@@ -245,7 +257,10 @@ namespace CBHK.Utility.Data.Mcdoc
                         break;
                     }
                     default:
-                        if (!ScalarEquals(oldValue, newValue)) valuePatches.Add((path, newValue));
+                        if (!ScalarEquals(oldValue, newValue))
+                        {
+                            valuePatches.Add((path, newValue));
+                        }
                         break;
                 }
             }
@@ -269,15 +284,24 @@ namespace CBHK.Utility.Data.Mcdoc
                         pendingRemoved.Add(pair.Key);
                         continue;
                     }
-                    if (position < last) return false;   // 公共键被重排
+                    if (position < last)
+                    {
+                        return false;   // 公共键被重排
+                    }
                     last = position;
                 }
                 var oldKeys = new HashSet<string>(oldPairs.Select(pair => pair.Key), StringComparer.Ordinal);
                 foreach (var pair in newPairs)
                 {
-                    if (!oldKeys.Contains(pair.Key)) pendingAdded.Add(pair.Key);
+                    if (!oldKeys.Contains(pair.Key))
+                    {
+                        pendingAdded.Add(pair.Key);
+                    }
                 }
-                if (pendingAdded.Count + pendingRemoved.Count == 0) return false;   // 只是键序不同
+                if (pendingAdded.Count + pendingRemoved.Count == 0)
+                {
+                    return false;   // 只是键序不同
+                }
                 addedMembers.AddRange(pendingAdded);
                 removedMembers.AddRange(pendingRemoved);
                 return true;
@@ -291,13 +315,22 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 var newItems = newArray?.Items ?? [];
                 var delta = newItems.Count - oldItems.Count;
-                if (delta != 1 && delta != -1) return false;
+                if (delta != 1 && delta != -1)
+                {
+                    return false;
+                }
                 var common = Math.Min(oldItems.Count, newItems.Count);
                 for (var index = 0; index < common; index++)
                 {
-                    if (!SameJson(oldItems[index], newItems[index])) return false;
+                    if (!SameJson(oldItems[index], newItems[index]))
+                    {
+                        return false;
+                    }
                 }
-                if (itemOps.Count >= MaxAnchors) return false;
+                if (itemOps.Count >= MaxAnchors)
+                {
+                    return false;
+                }
                 itemOps.Add(new McdocItemOp
                 {
                     Path = path,
@@ -328,16 +361,28 @@ namespace CBHK.Utility.Data.Mcdoc
                         pendingRemoved.Add(pair.Key);
                         continue;
                     }
-                    if (position < last) return false;   // 公共键被重排
+                    if (position < last)
+                    {
+                        return false;   // 公共键被重排
+                    }
                     last = position;
                 }
                 var oldKeys = new HashSet<string>(oldPairs.Select(pair => pair.Key), StringComparer.Ordinal);
                 foreach (var pair in newPairs)
                 {
-                    if (!oldKeys.Contains(pair.Key)) pendingAdded.Add(pair.Key);
+                    if (!oldKeys.Contains(pair.Key))
+                    {
+                        pendingAdded.Add(pair.Key);
+                    }
                 }
-                if (pendingAdded.Count + pendingRemoved.Count == 0) return false;   // 只是键序不同
-                if (memberOps.Count + pendingAdded.Count + pendingRemoved.Count > MaxAnchors) return false;
+                if (pendingAdded.Count + pendingRemoved.Count == 0)
+                {
+                    return false;   // 只是键序不同
+                }
+                if (memberOps.Count + pendingAdded.Count + pendingRemoved.Count > MaxAnchors)
+                {
+                    return false;
+                }
                 foreach (var key in pendingAdded)
                 {
                     memberOps.Add(new McdocMemberOp { Path = path, Key = key, Container = newContainer, Insert = true });
@@ -355,11 +400,20 @@ namespace CBHK.Utility.Data.Mcdoc
         private static bool SameKeySequence(List<KeyValuePair<string, McdocJsonValue>> left,
             List<KeyValuePair<string, McdocJsonValue>> right)
         {
-            if (ReferenceEquals(left, right)) return true;
-            if (left is null || right is null || left.Count != right.Count) return false;
+            if (ReferenceEquals(left, right))
+            {
+                return true;
+            }
+            if (left is null || right is null || left.Count != right.Count)
+            {
+                return false;
+            }
             for (var index = 0; index < left.Count; index++)
             {
-                if (!string.Equals(left[index].Key, right[index].Key, StringComparison.Ordinal)) return false;
+                if (!string.Equals(left[index].Key, right[index].Key, StringComparison.Ordinal))
+                {
+                    return false;
+                }
             }
             return true;
         }
@@ -372,8 +426,14 @@ namespace CBHK.Utility.Data.Mcdoc
             List<string> added, List<string> removed, List<string> coverage, McdocSyncStats stats)
         {
             var rootType = document.RootNode?.Type;
-            if (!document.FlattenedRoot || rootType?.Kind != McdocTypeKind.Struct) return false;
-            if (added.Count + removed.Count > MaxAnchors) return false;
+            if (!document.FlattenedRoot || rootType?.Kind != McdocTypeKind.Struct)
+            {
+                return false;
+            }
+            if (added.Count + removed.Count > MaxAnchors)
+            {
+                return false;
+            }
 
             var members = document.TopLevelMembers();
             var keyOrder = (newRoot.Properties ?? []).Select(pair => pair.Key).ToList();
@@ -381,14 +441,20 @@ namespace CBHK.Utility.Data.Mcdoc
             foreach (var key in removed)
             {
                 coverage.Add("$." + key);
-                if (!members.TryGetValue(key, out var node) || node is null) continue;
+                if (!members.TryGetValue(key, out var node) || node is null)
+                {
+                    continue;
+                }
                 if (StructNodePresenter.IsStaticField(rootType, key))
                 {
                     // 声明过的键：行留成一行 ⊕（与整树重建一致），子级整片作废
                     document.ClearRootMember(node);
                     continue;
                 }
-                if (!document.RemoveRootMember(node)) return false;
+                if (!document.RemoveRootMember(node))
+                {
+                    return false;
+                }
             }
 
             foreach (var key in added)
@@ -400,13 +466,19 @@ namespace CBHK.Utility.Data.Mcdoc
                     node.Json = newRoot.Get(key);
                     node.ChildrenBuilt = false;
                     var rebuilt = document.RebuildNode(node);
-                    if (rebuilt is null) return false;
+                    if (rebuilt is null)
+                    {
+                        return false;
+                    }
                     stats.RebuiltNodes++;
                     stats.RebuiltNodeList.Add(rebuilt);
                     continue;
                 }
                 var created = document.CreateRootMember(key, newRoot);
-                if (created is null || !document.InsertRootMember(created, keyOrder)) return false;
+                if (created is null || !document.InsertRootMember(created, keyOrder))
+                {
+                    return false;
+                }
             }
 
             stats.MemberOps += added.Count + removed.Count;
@@ -424,7 +496,10 @@ namespace CBHK.Utility.Data.Mcdoc
             McdocWriteTrace.LogText("RelinkToRoot 旧RootJson键", Keys(document?.RootJson));
             void Walk(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 // 只重指"自己有值"的节点：动态键占位行/合成根没有自己的 JSON，
                 // 给它们塞父对象会让占位行看着像"文档里有值"，也把值补丁快路径拖成整树重建
                 var value = node.Json is null ? null : ResolvePath(root, node.JsonPath);
@@ -441,14 +516,20 @@ namespace CBHK.Utility.Data.Mcdoc
                             node.ChildrenBuilt = false;
                             var path = node.JsonPath ?? "";
                             var covered = anchors.Any(anchor => path.StartsWith(anchor, StringComparison.Ordinal));
-                            if (!covered) uncovered++;
+                            if (!covered)
+                            {
+                                uncovered++;
+                            }
                         }
                     }
                     node.Json = value;
                     // 求值现场（ValueNode）也要指到这一代 AST：只改 node.Json 的话，之后按**同层兄弟键**
                     // 求值时读到的还是旧对象（README §2.7「AST 同源」）。ValueNode 的父子是同一批实例，
                     // 逐个就地改 OriginalNode，整条链就一起跟过来了（RuntimeKey 是键节点，值不变不动它）。
-                    if (node.ValueNode?.Node is not null) node.ValueNode.Node.OriginalNode = value;
+                    if (node.ValueNode?.Node is not null)
+                    {
+                        node.ValueNode.Node.OriginalNode = value;
+                    }
                 }
                 foreach (var child in node.Children) Walk(child);
                 foreach (var child in node.Items) Walk(child);
@@ -461,7 +542,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>对象键集合（trace 用）：直接看"哪次重载把根形状换掉了"。</summary>
         private static string Keys(McdocJsonValue value)
         {
-            if (value is not { Kind: McdocJsonKind.Object } || value.Properties is null) return "<非对象>";
+            if (value is not { Kind: McdocJsonKind.Object } || value.Properties is null)
+            {
+                return "<非对象>";
+            }
             return "{" + string.Join(",", value.Properties.Select(pair => pair.Key)) + "}";
         }
 
@@ -473,7 +557,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var count = 0;
             void Walk(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 count++;
                 foreach (var child in node.Children) Walk(child);
                 foreach (var child in node.Items) Walk(child);
@@ -486,22 +573,40 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>只比"形状"：种类一致、对象键序一致、数组长度一致。值不算。</summary>
         private static bool SameShape(McdocJsonValue left, McdocJsonValue right)
         {
-            if (ReferenceEquals(left, right)) return true;
-            if (left is null || right is null) return false;
-            if (left.Kind != right.Kind) return false;
+            if (ReferenceEquals(left, right))
+            {
+                return true;
+            }
+            if (left is null || right is null)
+            {
+                return false;
+            }
+            if (left.Kind != right.Kind)
+            {
+                return false;
+            }
             if (left.Kind == McdocJsonKind.Object)
             {
                 var mine = left.Properties ?? [];
                 var theirs = right.Properties ?? [];
-                if (mine.Count != theirs.Count) return false;
+                if (mine.Count != theirs.Count)
+                {
+                    return false;
+                }
                 for (var index = 0; index < mine.Count; index++)
                 {
-                    if (!string.Equals(mine[index].Key, theirs[index].Key, StringComparison.Ordinal)) return false;
+                    if (!string.Equals(mine[index].Key, theirs[index].Key, StringComparison.Ordinal))
+                    {
+                        return false;
+                    }
                 }
             }
             else if (left.Kind == McdocJsonKind.Array)
             {
-                if ((left.Items?.Count ?? 0) != (right.Items?.Count ?? 0)) return false;
+                if ((left.Items?.Count ?? 0) != (right.Items?.Count ?? 0))
+                {
+                    return false;
+                }
             }
             return true;
         }
@@ -509,18 +614,36 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>深度全等（尾部条目计划的挪位判据：形状相同不算，值也必须逐项相同）。</summary>
         private static bool SameJson(McdocJsonValue left, McdocJsonValue right)
         {
-            if (ReferenceEquals(left, right)) return true;
-            if (left is null || right is null) return false;
-            if (left.Kind != right.Kind) return false;
+            if (ReferenceEquals(left, right))
+            {
+                return true;
+            }
+            if (left is null || right is null)
+            {
+                return false;
+            }
+            if (left.Kind != right.Kind)
+            {
+                return false;
+            }
             if (left.Kind == McdocJsonKind.Object)
             {
                 var mine = left.Properties ?? [];
                 var theirs = right.Properties ?? [];
-                if (mine.Count != theirs.Count) return false;
+                if (mine.Count != theirs.Count)
+                {
+                    return false;
+                }
                 for (var index = 0; index < mine.Count; index++)
                 {
-                    if (!string.Equals(mine[index].Key, theirs[index].Key, StringComparison.Ordinal)) return false;
-                    if (!SameJson(mine[index].Value, theirs[index].Value)) return false;
+                    if (!string.Equals(mine[index].Key, theirs[index].Key, StringComparison.Ordinal))
+                    {
+                        return false;
+                    }
+                    if (!SameJson(mine[index].Value, theirs[index].Value))
+                    {
+                        return false;
+                    }
                 }
                 return true;
             }
@@ -528,10 +651,16 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 var mine = left.Items ?? [];
                 var theirs = right.Items ?? [];
-                if (mine.Count != theirs.Count) return false;
+                if (mine.Count != theirs.Count)
+                {
+                    return false;
+                }
                 for (var index = 0; index < mine.Count; index++)
                 {
-                    if (!SameJson(mine[index], theirs[index])) return false;
+                    if (!SameJson(mine[index], theirs[index]))
+                    {
+                        return false;
+                    }
                 }
                 return true;
             }
@@ -556,21 +685,33 @@ namespace CBHK.Utility.Data.Mcdoc
             void Degrade(string path, string reason)
             {
                 stats.FallbackReason = "细粒度退化 " + reason + " path=" + path;
-                if (!anchorTargets.Contains(path)) anchorTargets.Add(path);
-                if (!coverage.Contains(path)) coverage.Add(path);
+                if (!anchorTargets.Contains(path))
+                {
+                    anchorTargets.Add(path);
+                }
+                if (!coverage.Contains(path))
+                {
+                    coverage.Add(path);
+                }
                 McdocWriteTrace.Log("细粒度退化", null, reason + " path=" + path);
             }
 
             void Repoint(McdocTreeNode node, McdocJsonValue value)
             {
                 node.Json = value;
-                if (node.ValueNode?.Node is not null) node.ValueNode.Node.OriginalNode = value;
+                if (node.ValueNode?.Node is not null)
+                {
+                    node.ValueNode.Node.OriginalNode = value;
+                }
             }
 
             // 容器没重建、但子级集合变了：投影要按它这一段重拼（否则新条目/新成员没有行）
             void Touch(McdocTreeNode node)
             {
-                if (node is not null && !stats.RefreshedNodeList.Contains(node)) stats.RefreshedNodeList.Add(node);
+                if (node is not null && !stats.RefreshedNodeList.Contains(node))
+                {
+                    stats.RefreshedNodeList.Add(node);
+                }
             }
 
             foreach (var op in itemOps)
@@ -692,7 +833,9 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static long ElapsedMs(long started)
             => (Stopwatch.GetTimestamp() - started) * 1000 / Math.Max(1, Stopwatch.Frequency);
+        #endregion
 
+        #region 嵌套类型
         /// <summary>数组尾部单条目增删的计划（冻结口径：只做尾部）。</summary>
         private sealed class McdocItemOp
         {
@@ -710,5 +853,6 @@ namespace CBHK.Utility.Data.Mcdoc
             public McdocJsonValue Container;
             public bool Insert;
         }
+        #endregion
     }
 }

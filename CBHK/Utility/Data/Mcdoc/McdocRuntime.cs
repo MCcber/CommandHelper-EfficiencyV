@@ -8,15 +8,19 @@ namespace CBHK.Utility.Data.Mcdoc
     /// <summary>等值于 spyglass RuntimeNode&lt;T&gt;：原始节点 + 对它的类型推断。</summary>
     public sealed class McdocRuntimeNode
     {
+        #region Field
         public object OriginalNode;
         public McdocType InferredType = new();
+        #endregion
 
+        #region 构造函数
         public McdocRuntimeNode() { }
         public McdocRuntimeNode(object originalNode, McdocType inferredType)
         {
             OriginalNode = originalNode;
             InferredType = inferredType;
         }
+        #endregion
 
         public static McdocRuntimeNode Unknown() => new(null, McdocType.Any());
     }
@@ -50,6 +54,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// <summary>一次求值所需的全部外部依赖（等价 spyglass 的 McdocCheckerContext 的可移植子集）。</summary>
     public sealed class McdocRuntime
     {
+        #region Field
         public string DocumentUri = "";
         /// <summary>当前解析上下文所在的 mcdoc 模块（相对名 / use 别名都以它为基准）。</summary>
         public string ModulePath = "";
@@ -80,7 +85,9 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 之后用户切分支/改值才被版本过滤掉的键不在集合里，照常挂牌。
         /// </summary>
         public System.Collections.Generic.ISet<string> QuietUnknownPaths;
+        #endregion
 
+        #region 方法
         public void Report(string message) => Warn?.Invoke(message);
 
         /// <summary>复制一份运行时并切换模块上下文（用于"进入某个类型自己的命名空间"）。</summary>
@@ -90,14 +97,17 @@ namespace CBHK.Utility.Data.Mcdoc
             clone.ModulePath = modulePath ?? "";
             return clone;
         }
+        #endregion
     }
 
     /// <summary>正在求值的节点：自身 + 父级 + 父级的 key。动态键/%parent 全靠这三个字段。</summary>
     public sealed class McdocValueNode
     {
+        #region Field
         public McdocValueNode Parent;
         public McdocRuntimeNode RuntimeKey;
         public McdocRuntimeNode Node = McdocRuntimeNode.Unknown();
+        #endregion
 
         public static McdocValueNode Of(McdocRuntimeNode node, McdocValueNode parent = null, McdocRuntimeNode runtimeKey = null)
             => new() { Node = node, Parent = parent, RuntimeKey = runtimeKey };
@@ -106,12 +116,15 @@ namespace CBHK.Utility.Data.Mcdoc
     /// <summary>等价 spyglass SimplifyContext&lt;T&gt;。</summary>
     public sealed class McdocSimplifyContext
     {
+        #region Field
         public McdocRuntime Runtime;
         public McdocValueNode Node;
         public bool IsMember;
         public IReadOnlyList<McdocType> TypeArgs;
         public IReadOnlyDictionary<string, McdocType> TypeMapping;
+        #endregion
 
+        #region Property
         /// <summary>
         /// 正在解析中的引用路径（用于打断 A→B→A 的引用环）。
         /// Clone() 是浅拷贝，所以派生上下文共享同一个集合。
@@ -123,6 +136,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 工厂求值完统一取走挂到行上——"any 兜底"必须可见，不能只写日志。
         /// </summary>
         public List<string> Diagnostics { get; } = new();
+        #endregion
 
         /// <summary>追踪用标签（节点路径），只在开了 IndexTrace 时有意义。</summary>
         public string Tag;

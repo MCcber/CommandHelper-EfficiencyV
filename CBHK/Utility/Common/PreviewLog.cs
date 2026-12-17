@@ -18,6 +18,7 @@ namespace CBHK.Utility
         public static string FilePath { get; } =
             Path.Combine(AppContext.BaseDirectory, "logs", "armorstand-preview.log");
 
+        #region 方法
         public static void Write(string message)
         {
             string line = DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + message;
@@ -43,5 +44,6 @@ namespace CBHK.Utility
         }
 
         public static string Number(double value) => value.ToString("F3", CultureInfo.InvariantCulture);
+        #endregion
     }
 }

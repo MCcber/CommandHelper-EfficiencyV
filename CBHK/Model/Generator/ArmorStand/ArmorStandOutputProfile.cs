@@ -15,11 +15,13 @@ namespace CBHK.Model.Generator.ArmorStand
     /// <param name="TrimSyntax">物品数据里的纹饰写法。</param>
     /// <param name="UsesComponents">物品用 <c>count</c>/<c>components</c>（1.20.5+）还是 <c>Count</c>/<c>tag</c>。</param>
     /// <param name="WritesEquipmentSection">装备写成单个 <c>equipment</c> 复合标签（1.21.5+）。</param>
+    /// <param name="UsesInlineTextComponent">CustomName 写成 SNBT 内联文本组件（1.21.5+）。</param>
     public sealed record ArmorStandOutputProfile(
         ArmorStandOutputFormat Format,
         TrimSyntax TrimSyntax,
         bool UsesComponents,
-        bool WritesEquipmentSection)
+        bool WritesEquipmentSection,
+        bool UsesInlineTextComponent)
     {
         /// <summary>版本号 → 档案。认不出的版本号直接抛，不退回旧形态。</summary>
         public static ArmorStandOutputProfile ForVersion(string gameVersion)
@@ -34,28 +36,34 @@ namespace CBHK.Model.Generator.ArmorStand
             }
             if (VersionRangeChecker.IsInRange("1.21.5+", gameVersion))
             {
-                return new ArmorStandOutputProfile(ArmorStandOutputFormat.SummonEquipment, TrimSyntax.Component, true, true);
+                return new ArmorStandOutputProfile(ArmorStandOutputFormat.SummonEquipment, TrimSyntax.Component, true, true, true);
             }
             if (VersionRangeChecker.IsInRange("1.20.5+", gameVersion))
             {
-                return new ArmorStandOutputProfile(ArmorStandOutputFormat.SummonComponents, TrimSyntax.Component, true, false);
+                return new ArmorStandOutputProfile(ArmorStandOutputFormat.SummonComponents, TrimSyntax.Component, true, false, false);
             }
             if (VersionRangeChecker.IsInRange("1.20+", gameVersion))
             {
-                return new ArmorStandOutputProfile(ArmorStandOutputFormat.SummonLegacyItems, TrimSyntax.Tag, false, false);
+                return new ArmorStandOutputProfile(ArmorStandOutputFormat.SummonLegacyItems, TrimSyntax.Tag, false, false, false);
             }
             if (VersionRangeChecker.IsInRange("1.13+", gameVersion))
             {
-                return new ArmorStandOutputProfile(ArmorStandOutputFormat.SummonLegacyItems, TrimSyntax.None, false, false);
+                return new ArmorStandOutputProfile(ArmorStandOutputFormat.SummonLegacyItems, TrimSyntax.None, false, false, false);
             }
-            return new ArmorStandOutputProfile(ArmorStandOutputFormat.LegacySignCommandBlock, TrimSyntax.None, false, false);
+            return new ArmorStandOutputProfile(ArmorStandOutputFormat.LegacySignCommandBlock, TrimSyntax.None, false, false, false);
         }
 
         /// <summary>版本号 → 纹饰写法，界面与探针共用。空/认不出按最保守的一侧（不写）处理。</summary>
         public static TrimSyntax TrimSyntaxFor(string gameVersion)
         {
-            if (string.IsNullOrWhiteSpace(gameVersion)) return TrimSyntax.None;
-            if (!VersionRangeChecker.IsInRange("", gameVersion)) return TrimSyntax.None;
+            if (string.IsNullOrWhiteSpace(gameVersion))
+            {
+                return TrimSyntax.None;
+            }
+            if (!VersionRangeChecker.IsInRange("", gameVersion))
+            {
+                return TrimSyntax.None;
+            }
             return ForVersion(gameVersion).TrimSyntax;
         }
     }

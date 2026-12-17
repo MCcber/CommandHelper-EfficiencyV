@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -33,7 +34,10 @@ namespace CBHK.Probe
                 try
                 {
                     bool ok = GeoModelParser.TryParse(json, out _, out error);
-                    if (ok) error = "";
+                    if (ok)
+                    {
+                        error = "";
+                    }
                     return ok;
                 }
                 catch (Exception exception)
@@ -263,7 +267,7 @@ namespace CBHK.Probe
                 checks.That(itemTextSource.Contains("itemId = idValue ?? oldIdValue ?? itemId;") && itemTextSource.Contains("MinecraftId.WithNamespace(key)"), "ItemStackTextParser：id 优先于 oldID，补前缀走 MinecraftId");
 
                 string cutoutSource = Source("CBHK", "Model", "Preview", "ArmorCutout.cs");
-                checks.That(cutoutSource.Contains("HashSet<(int X, int Y)> emitted") && cutoutSource.Contains("if (!emitted.Add((tx, ty))) continue;"), "ArmorCutout：同一纹素只发一个四边形（去重集合）");
+                checks.That(cutoutSource.Contains("HashSet<(int X, int Y)> emitted") && Regex.IsMatch(cutoutSource, @"if\s*\(!emitted\.Add\(\(tx, ty\)\)\)\s*\{\s*continue;\s*\}"), "ArmorCutout：同一纹素只发一个四边形（去重集合）");
 
                 string flagsSource = Source("CBHK", "Model", "Generator", "ArmorStand", "EntityFlags.cs");
                 checks.That(flagsSource.Contains("readonly record struct EntityFlags(ArmorStandFlag Mask)") && flagsSource.Contains("enum ArmorStandFlag : uint") && flagsSource.Contains("private static readonly (string Name, ArmorStandFlag Flag)[] Entries") && !flagsSource.Contains("bool NoAI"), "EntityFlags：位掩码 record struct + 唯一名字表（不再十一个参数/十一个分支）");
@@ -277,11 +281,11 @@ namespace CBHK.Probe
                 string iconSource = Source("CBHK", "Utility", "Data", "TrimIconComposer.cs");
                 checks.That(trimCodecSource.Contains("MinecraftId.WithNamespace(trim.Material)") && trimCodecSource.Contains("MinecraftId.StripNamespace(SnbtEditor.Unquote(pattern))") && !trimCodecSource.Contains("Project(") && iconSource.Contains("return MinecraftId.StripNamespace(id);"), "纹饰与图标：补/剥前缀都走 MinecraftId，ArmorTrimCodec.Project 已删");
 
-                string rendererSource = Source("CBHK", "Utility", "Data", "ArmorEquipmentRenderer.cs");
+                string rendererSource = Source("CBHK", "Utility", "Data", "ArmorRenderer.cs");
                 string writerSource = Source("CBHK", "Utility", "Data", "ArmorStandCommandWriter.cs");
                 string loaderSource = Source("CBHK", "Utility", "Data", "ArmorTextureLoader.cs");
                 checks.That(rendererSource.Contains("MinecraftId.StripNamespace(itemId)") && writerSource.Contains("MinecraftId.NormalizeItemId(written.ItemId)") && loaderSource.Contains("ArmorTextureLibrary.Shared.TryLoad(pathWithoutExtension)") && !loaderSource.Contains("new Dictionary<string, BitmapSource>"), "渲染器/写出/贴图读取：前缀与缓存都走统一实现，ArmorTextureLoader 不再自带静态字典");
-                checks.That(rendererSource.Contains("CutMeshLimit = 256") && rendererSource.Contains("cutMeshes.Clear();"), "ArmorEquipmentRenderer：裁切缓存有上限 256，超限清空");
+                checks.That(rendererSource.Contains("CutMeshLimit = 256") && rendererSource.Contains("cutMeshes.Clear();"), "ArmorRenderer：裁切缓存有上限 256，超限清空");
 
                 string viewModelSource = Source("CBHK", "ViewModel", "Generator", "ArmorStandViewModel.cs");
                 checks.That(viewModelSource.Contains("public ArmorStandPoseEditor PoseEditor { get; } = new();") && viewModelSource.Contains("PoseEditor.Apply(state.Pose);") && !viewModelSource.Contains("private float headX"), "ArmorStandViewModel：姿态走 PoseEditor，旧十八轴字段已删");

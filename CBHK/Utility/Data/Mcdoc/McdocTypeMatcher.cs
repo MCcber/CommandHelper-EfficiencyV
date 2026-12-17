@@ -9,6 +9,7 @@ namespace CBHK.Utility.Data.Mcdoc
     {
         public const int MaxDepth = 8;
 
+        #region 方法
         /// <summary>
         /// 渲染层的成员收窄（等价 spyglass checker 的判定）：
         /// 唯一命中才落成该成员，多命中保留 union 交给渲染层做分支选择。
@@ -24,9 +25,15 @@ namespace CBHK.Utility.Data.Mcdoc
         public static McdocType SelectMember(McdocType type, McdocJsonValue json, McdocSimplifyContext context,
             bool preferShapeOverAny = false)
         {
-            if (type is null || type.Kind != McdocTypeKind.Union || json is null) return null;
+            if (type is null || type.Kind != McdocTypeKind.Union || json is null)
+            {
+                return null;
+            }
             var members = type.Members;
-            if (members is null || members.Count <= 1) return null;
+            if (members is null || members.Count <= 1)
+            {
+                return null;
+            }
             // 同一个值常常能匹配多个成员（"black" 既是 string 也落在 TextColor 里）：按"具体程度"取最高的那个。
             // 只看"命中了几个"会在这种联合上放弃选择，渲染层只能退回声明序第一支 —— 表现是
             // "选了 Enum 支，任何一次重建后又回到 String 支"。
@@ -35,7 +42,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var bestCount = 0;
             foreach (var member in members)
             {
-                if (!Matches(member, json, context)) continue;
+                if (!Matches(member, json, context))
+                {
+                    continue;
+                }
                 var specificity = Specificity(member);
                 if (specificity > bestSpecificity)
                 {
@@ -64,9 +74,15 @@ namespace CBHK.Utility.Data.Mcdoc
                 // 这里只放宽"选哪一支显示"，取值的合法性仍由校验器按缺必填键报。
                 foreach (var member in members)
                 {
-                    if (!MatchesKind(member, json)) continue;
+                    if (!MatchesKind(member, json))
+                    {
+                        continue;
+                    }
                     var specificity = Specificity(member);
-                    if (specificity <= 0) continue;   // Any/Unsafe 不参与形状兜底
+                    if (specificity <= 0)
+                    {
+                        continue;   // Any/Unsafe 不参与形状兜底
+                    }
                     if (specificity > bestSpecificity)
                     {
                         bestSpecificity = specificity;
@@ -102,8 +118,14 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>结构上是否可能匹配。无法判定时返回 true（保守保留，宁可让用户选分支）。</summary>
         public static bool Matches(McdocType type, McdocJsonValue json, McdocSimplifyContext context, int depth = 0)
         {
-            if (type == null || json == null) return false;
-            if (depth > MaxDepth) return true;
+            if (type == null || json == null)
+            {
+                return false;
+            }
+            if (depth > MaxDepth)
+            {
+                return true;
+            }
             try
             {
                 switch (type.Kind)
@@ -145,7 +167,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     case McdocTypeKind.Union:
                         foreach (var member in type.Members ?? [])
                         {
-                            if (Matches(member, json, context, depth + 1)) return true;
+                            if (Matches(member, json, context, depth + 1))
+                            {
+                                return true;
+                            }
                         }
                         return false;
 
@@ -173,10 +198,16 @@ namespace CBHK.Utility.Data.Mcdoc
             var text = value ?? "";
             if (spec?.Prefix is { Length: > 0 } prefix)
             {
-                if (!text.StartsWith(prefix, StringComparison.Ordinal)) return null;
+                if (!text.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    return null;
+                }
                 return prefix + McdocIdSpec.LengthenResourceLocation(text.Substring(prefix.Length));
             }
-            if (text.StartsWith("!", StringComparison.Ordinal)) return null;
+            if (text.StartsWith("!", StringComparison.Ordinal))
+            {
+                return null;
+            }
             return McdocIdSpec.LengthenResourceLocation(text);
         }
 
@@ -186,9 +217,18 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static bool MatchesValueDomain(McdocType type, McdocJsonValue json)
         {
-            if (type is null || json is null) return true;
-            if (type.Kind == McdocTypeKind.Enum) return MatchesEnum(type, json);
-            if (type.Kind == McdocTypeKind.Literal) return MatchesLiteral(type, json);
+            if (type is null || json is null)
+            {
+                return true;
+            }
+            if (type.Kind == McdocTypeKind.Enum)
+            {
+                return MatchesEnum(type, json);
+            }
+            if (type.Kind == McdocTypeKind.Literal)
+            {
+                return MatchesLiteral(type, json);
+            }
             if (type.Kind == McdocTypeKind.Tuple)
             {
                 return json.Kind != McdocJsonKind.Array || (json.Items?.Count ?? 0) <= (type.Items?.Count ?? 0);
@@ -208,7 +248,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     // spyglass 的 #[id] checkInferred（builtin.js:94-123）：比较前按 #[id] 的 prefix/`!` 规则归一两侧
                     // （prefix 不符 / 无 prefix 却带 '!' 都算不匹配，其余 lengthen）。"写 block / 写 minecraft:block /
                     // 写 !foo" 都能落到正确分支，且不改写任何值。
-                    if (json.Kind != McdocJsonKind.String) return false;
+                    if (json.Kind != McdocJsonKind.String)
+                    {
+                        return false;
+                    }
                     var literalSpec = McdocSelectOptions.Resolve(type);
                     var actualText = NormalizeIdValue(json.StringValue, literalSpec);
                     var expectedText = NormalizeIdValue(type.LiteralText(), literalSpec);
@@ -225,27 +268,48 @@ namespace CBHK.Utility.Data.Mcdoc
         private static bool MatchesEnum(McdocType type, McdocJsonValue json)
         {
             var values = type.EnumValues;
-            if (values == null || values.Count == 0) return true;
+            if (values == null || values.Count == 0)
+            {
+                return true;
+            }
             if (type.EnumKind == McdocTypeKind.String)
             {
-                if (json.Kind != McdocJsonKind.String) return false;
+                if (json.Kind != McdocJsonKind.String)
+                {
+                    return false;
+                }
                 // spyglass 比的是成员的**字面量值**（`${v.value}`，builtin.js:129-135 的 id.mapType 还会先 lengthen），
                 // 不是 identifier。与 MatchesLiteral 同一口径：两侧都 lengthen，所以 "block" 与 "minecraft:block" 等价；
                 // 值同样只在比较时补齐，不改写任何数据（写回仍然取字面量值）。
                 var enumSpec = McdocSelectOptions.Resolve(type);
                 var text = NormalizeIdValue(json.StringValue, enumSpec);
-                if (text is null) return false;
+                if (text is null)
+                {
+                    return false;
+                }
                 foreach (var value in values)
                 {
-                    if (value?.Value is null) continue;
-                    if (NormalizeIdValue(Convert.ToString(value.Value), enumSpec) == text) return true;
+                    if (value?.Value is null)
+                    {
+                        continue;
+                    }
+                    if (NormalizeIdValue(Convert.ToString(value.Value), enumSpec) == text)
+                    {
+                        return true;
+                    }
                 }
                 return false;
             }
-            if (json.Kind != McdocJsonKind.Number) return false;
+            if (json.Kind != McdocJsonKind.Number)
+            {
+                return false;
+            }
             foreach (var value in values)
             {
-                if (value != null && McdocHelpers.ToDecimal(value.Value) == json.NumberValue) return true;
+                if (value != null && McdocHelpers.ToDecimal(value.Value) == json.NumberValue)
+                {
+                    return true;
+                }
             }
             return false;
         }
@@ -258,12 +322,24 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static bool AnyMemberFitsShape(McdocType type, McdocJsonValue json, McdocSimplifyContext context)
         {
-            if (type is null || json is null) return true;
+            if (type is null || json is null)
+            {
+                return true;
+            }
             foreach (var member in type.Members ?? [])
             {
-                if (member is null) continue;
-                if (MatchesKind(member, json)) return true;
-                if (Matches(member, json, context)) return true;
+                if (member is null)
+                {
+                    continue;
+                }
+                if (MatchesKind(member, json))
+                {
+                    return true;
+                }
+                if (Matches(member, json, context))
+                {
+                    return true;
+                }
             }
             return false;
         }
@@ -271,7 +347,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>只看 JSON 形状对不对得上声明（不看必填键齐不齐），用于"精确匹配一个都没有"时的兜底选支。</summary>
         private static bool MatchesKind(McdocType type, McdocJsonValue json)
         {
-            if (type is null || json is null) return false;
+            if (type is null || json is null)
+            {
+                return false;
+            }
             switch (type.Kind)
             {
                 case McdocTypeKind.Any:
@@ -302,7 +381,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 case McdocTypeKind.Union:
                     foreach (var member in type.Members ?? [])
                     {
-                        if (MatchesKind(member, json)) return true;
+                        if (MatchesKind(member, json))
+                        {
+                            return true;
+                        }
                     }
                     return false;
                 default:
@@ -312,19 +394,32 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static bool MatchesStruct(McdocType type, McdocJsonValue json, McdocSimplifyContext context, int depth)
         {
-            if (json.Kind != McdocJsonKind.Object) return false;
+            if (json.Kind != McdocJsonKind.Object)
+            {
+                return false;
+            }
             foreach (var field in type.Fields ?? [])
             {
-                if (field == null || field.Name == null) continue;   // 动态键不参与判定
+                if (field == null || field.Name == null)
+                {
+                    continue;   // 动态键不参与判定
+                }
                 var child = json.Get(field.Name);
                 if (child == null)
                 {
-                    if (!field.Optional) return false;                // 必需字段缺失 → 不匹配
+                    if (!field.Optional)
+                    {
+                        return false;                // 必需字段缺失 → 不匹配
+                    }
                     continue;
                 }
-                if (!Matches(field.Type, child, context, depth + 1)) return false;
+                if (!Matches(field.Type, child, context, depth + 1))
+                {
+                    return false;
+                }
             }
             return true;
         }
+        #endregion
     }
 }

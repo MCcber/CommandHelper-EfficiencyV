@@ -24,25 +24,40 @@ namespace CBHK.Model.Preview
         public static bool TryProject(Point3D world, PerspectiveCamera camera, double width, double height, out Point screen)
         {
             screen = default;
-            if (camera is null || width <= 0 || height <= 0) return false;
+            if (camera is null || width <= 0 || height <= 0)
+            {
+                return false;
+            }
 
             Vector3D forward = camera.LookDirection;
-            if (forward.LengthSquared < 1e-18) return false;
+            if (forward.LengthSquared < 1e-18)
+            {
+                return false;
+            }
             forward.Normalize();
 
             // 屏幕右方向 = 前 × 上；再把右方向与视线叉乘得到相机真正朝上的方向。
             Vector3D right = Vector3D.CrossProduct(forward, camera.UpDirection);
-            if (right.LengthSquared < 1e-18) return false;
+            if (right.LengthSquared < 1e-18)
+            {
+                return false;
+            }
             right.Normalize();
             Vector3D up = Vector3D.CrossProduct(right, forward);
 
             Vector3D offset = world - camera.Position;
             double depth = Vector3D.DotProduct(offset, forward);
-            if (depth <= camera.NearPlaneDistance) return false;
+            if (depth <= camera.NearPlaneDistance)
+            {
+                return false;
+            }
 
             // WPF 的 PerspectiveCamera.FieldOfView 是水平视角；垂直半角正切按宽高比换算。
             double tanX = Math.Tan(camera.FieldOfView * Math.PI / 360.0);
-            if (double.IsNaN(tanX) || tanX <= 1e-12) return false;
+            if (double.IsNaN(tanX) || tanX <= 1e-12)
+            {
+                return false;
+            }
             double tanY = tanX * height / width;
 
             screen = new Point(
@@ -59,19 +74,31 @@ namespace CBHK.Model.Preview
             {
                 foreach (Point point in points)
                 {
-                    if (double.IsNaN(point.X) || double.IsNaN(point.Y) || double.IsInfinity(point.X) || double.IsInfinity(point.Y)) continue;
+                    if (double.IsNaN(point.X) || double.IsNaN(point.Y) || double.IsInfinity(point.X) || double.IsInfinity(point.Y))
+                    {
+                        continue;
+                    }
                     sorted.Add(point);
                 }
             }
-            if (sorted.Count < 3) return [.. sorted];
+            if (sorted.Count < 3)
+            {
+                return [.. sorted];
+            }
 
             sorted.Sort((left, right) => left.X != right.X ? left.X.CompareTo(right.X) : left.Y.CompareTo(right.Y));
             List<Point> unique = [];
             foreach (Point point in sorted)
             {
-                if (unique.Count == 0 || !Same(unique[^1], point)) unique.Add(point);
+                if (unique.Count == 0 || !Same(unique[^1], point))
+                {
+                    unique.Add(point);
+                }
             }
-            if (unique.Count < 3) return [.. unique];
+            if (unique.Count < 3)
+            {
+                return [.. unique];
+            }
 
             // Andrew 单调链：下凸壳从左往右扫，上凸壳从右往左扫，叉积不大于 0 的中间点弹掉。
             List<Point> hull = new(unique.Count * 2);
@@ -94,7 +121,10 @@ namespace CBHK.Model.Preview
         /// <summary>把一圈轮廓点封成可填充的冻结几何；少于 3 个点返回 null。</summary>
         public static Geometry CreatePolygon(IReadOnlyList<Point> hull)
         {
-            if (hull is null || hull.Count < 3) return null;
+            if (hull is null || hull.Count < 3)
+            {
+                return null;
+            }
 
             Point[] rest = new Point[hull.Count - 1];
             for (int index = 1; index < hull.Count; index++) rest[index - 1] = hull[index];
@@ -117,11 +147,17 @@ namespace CBHK.Model.Preview
             {
                 foreach (Geometry piece in pieces)
                 {
-                    if (piece is null) continue;
+                    if (piece is null)
+                    {
+                        continue;
+                    }
                     combined = combined is null ? piece : Geometry.Combine(combined, piece, GeometryCombineMode.Union, null);
                 }
             }
-            if (combined is null) return null;
+            if (combined is null)
+            {
+                return null;
+            }
 
             PathGeometry flattened = PathGeometry.CreateFromGeometry(combined);
             flattened.Freeze();

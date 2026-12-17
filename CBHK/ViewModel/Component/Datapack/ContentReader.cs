@@ -124,7 +124,9 @@ namespace CBHK.ViewModel.Component.Datapack
                 {
                     JObject data = JObject.Parse(fileContent);
                     if (data.SelectToken("Datapacks") is JArray)
+                    {
                         result = ContentType.Solution;
+                    }
                 }
                 catch { }
             }
@@ -137,7 +139,9 @@ namespace CBHK.ViewModel.Component.Datapack
                     #region 判断是否为.json或.mcfunction等文件
                     string extension = Path.GetExtension(path);
                     if (ReadableFileExtensionList.Contains(extension))
+                    {
                         result = ContentType.File;
+                    }
                     #endregion
                 }
                 if (Directory.Exists(path))
@@ -145,14 +149,20 @@ namespace CBHK.ViewModel.Component.Datapack
                     result = ContentType.Folder;
                     #region 判断是否为数据包
                     if (!path.EndsWith("\\"))
+                    {
                         path += "\\";
+                    }
                     if (File.Exists(path + "pack.mcmeta") && Directory.Exists(path + "data"))
+                    {
                         result = ContentType.Datapack;
+                    }
                     #endregion
                 }
                 //同一目录下有同名子文件和子文件夹
                 if (Path.GetExtension(path).Length == 0 && File.Exists(path) && Directory.Exists(path))
+                {
                     result = ContentType.Folder;
+                }
             }
             return result;
         }
@@ -191,12 +201,18 @@ namespace CBHK.ViewModel.Component.Datapack
                                     };
                                     //添加一个空节点当作展开的引子
                                     if (Directory.Exists(datapackPath) && Directory.GetFileSystemEntries(datapackPath).Length > 0)
+                                    {
                                         datapackItem.Items.Add(new VectorTreeViewItem());
+                                    }
                                     datapackItem.Expanded += DatapackTreeItems_Expanded;
                                     if (Directory.Exists(datapackPath))
+                                    {
                                         folderResult.Add(datapackItem);
+                                    }
                                     else
+                                    {
                                         fileResult.Add(datapackItem);
+                                    }
                                 }
                             }
                         }
@@ -215,12 +231,18 @@ namespace CBHK.ViewModel.Component.Datapack
                         };
                         //添加一个空节点当作展开的引子
                         if (Directory.Exists(targetPath) && Directory.GetFileSystemEntries(targetPath).Length > 0)
+                        {
                             datapackItem.Items.Add(new VectorTreeViewItem());
+                        }
                         datapackItem.Expanded += DatapackTreeItems_Expanded;
                         if (Directory.Exists(targetPath))
+                        {
                             folderResult.Add(datapackItem);
+                        }
                         else
+                        {
                             fileResult.Add(datapackItem);
+                        }
                     }
                     break;
                 case ContentType.Folder:
@@ -230,13 +252,19 @@ namespace CBHK.ViewModel.Component.Datapack
                         {
                             DatapackTreeItem headerItems = new();
                             if (File.Exists(item))
+                            {
                                 headerItems.HeadText.Text = Path.GetFileName(item);
+                            }
                             else
+                            {
                                 headerItems.HeadText.Text = item[(item.LastIndexOf('\\') + 1)..];
+                            }
                             headerItems.DatapackMarker.Visibility = Visibility.Collapsed;
                             headerItems.Icon.Visibility = Visibility.Visible;
                             if (Directory.Exists(item))
+                            {
                                 headerItems.Icon.Source = Application.Current.Resources["FolderClosed"] as ImageSource;
+                            }
                             VectorTreeViewItem richTreeViewItems = new()
                             {
                                 Margin = new Thickness(0, 2, 0, 2),
@@ -250,13 +278,17 @@ namespace CBHK.ViewModel.Component.Datapack
                                 richTreeViewItems.Expanded += DatapackTreeItems_Expanded;
                             }
                             if (Directory.Exists(item))
+                            {
                                 folderResult.Add(richTreeViewItems);
+                            }
                             else
                             {
                                 headerItems.HeadText.Text = Path.GetFileName(item);
                                 fileResult.Add(richTreeViewItems);
                                 if (editContext is not null)
+                                {
                                     richTreeViewItems.MouseDoubleClick += editContext.DoubleClickAnalysisAndOpenAsync;
+                                }
                             }
                             richTreeViewItems.Header = headerItems;
                         }
@@ -272,10 +304,14 @@ namespace CBHK.ViewModel.Component.Datapack
                         {
                             string extension = Path.GetExtension(targetPath);
                             if (extension != ".mcfunction")
+                            {
                                 headerItems.Icon.Source = Application.Current.Resources["UnknownFile"] as ImageSource;
+                            }
                             int extersionIndex = ReadableFileExtensionList.IndexOf(extension);
                             if (extersionIndex != -1)
+                            {
                                 headerItems.Icon.Source = Application.Current.Resources[ReadableFileExtensionList[extersionIndex]] as ImageSource;
+                            }
                         }
                         VectorTreeViewItem richTreeViewItems = new()
                         {
@@ -314,7 +350,9 @@ namespace CBHK.ViewModel.Component.Datapack
                 return;
             }
             else
+            {
                 currentItem.Items.Clear();
+            }
 
             #region 处理子数据
             string targetPath = currentItem.Uid;
@@ -334,7 +372,9 @@ namespace CBHK.ViewModel.Component.Datapack
                                 headerItems.Icon.Visibility = Visibility.Visible;
                                 headerItems.HeadText.Text = item[(item.LastIndexOf('\\') + 1)..];
                                 if (Directory.Exists(item))
+                                {
                                     headerItems.Icon.Source = Application.Current.Resources["FolderClosed"] as ImageSource;
+                                }
                                 TreeViewItem richTreeViewItems = new()
                                 {
                                     Margin = new Thickness(0, 2, 0, 2),
@@ -343,12 +383,18 @@ namespace CBHK.ViewModel.Component.Datapack
                                     Uid = item
                                 };
                                 if (Directory.Exists(item))
+                                {
                                     folderResult.Add(richTreeViewItems);
+                                }
                                 else
+                                {
                                     fileResult.Add(richTreeViewItems);
+                                }
                                 //添加一个空节点当作展开的引子
                                 if (Directory.Exists(item) && Directory.GetFileSystemEntries(item).Length > 0)
+                                {
                                     richTreeViewItems.Items.Add(new TreeViewItem());
+                                }
                                 richTreeViewItems.Expanded += DatapackTreeItems_Expanded;
                             }
                         }
@@ -360,9 +406,13 @@ namespace CBHK.ViewModel.Component.Datapack
                             {
                                 DatapackTreeItem headerItems = new();
                                 if (File.Exists(item))
+                                {
                                     headerItems.HeadText.Text = Path.GetFileName(item);
+                                }
                                 else
+                                {
                                     headerItems.HeadText.Text = item[(item.LastIndexOf('\\') + 1)..];
+                                }
                                 headerItems.DatapackMarker.Visibility = Visibility.Collapsed;
                                 headerItems.Icon.Visibility = Visibility.Visible;
                                 TreeViewItem richTreeViewItems = new()
@@ -376,7 +426,9 @@ namespace CBHK.ViewModel.Component.Datapack
                                 {
                                     string extension = Path.GetExtension(item);
                                     if (extension != ".mcfunction")
+                                    {
                                         headerItems.Icon.Source = Application.Current.Resources["UnknownFile"] as ImageSource;
+                                    }
                                     int extersionIndex = ReadableFileExtensionList.IndexOf(extension);
                                     if (extersionIndex != -1)
                                     {
@@ -387,7 +439,9 @@ namespace CBHK.ViewModel.Component.Datapack
                                     }
                                 }
                                 else
+                                {
                                     headerItems.Icon.Source = Application.Current.Resources["FolderClosed"] as ImageSource;
+                                }
                                 //添加一个空节点当作展开的引子
                                 if (Directory.Exists(item) && Directory.GetFileSystemEntries(item).Length > 0)
                                 {
@@ -395,9 +449,13 @@ namespace CBHK.ViewModel.Component.Datapack
                                     richTreeViewItems.Expanded += DatapackTreeItems_Expanded;
                                 }
                                 if (Directory.Exists(item))
+                                {
                                     folderResult.Add(richTreeViewItems);
+                                }
                                 else
+                                {
                                     fileResult.Add(richTreeViewItems);
+                                }
                             }
                         }
                         break;
@@ -411,10 +469,14 @@ namespace CBHK.ViewModel.Component.Datapack
                             {
                                 string extension = Path.GetExtension(targetPath);
                                 if (extension != ".mcfunction")
+                                {
                                     headerItems.Icon.Source = Application.Current.Resources["UnknownFile"] as ImageSource;
+                                }
                                 int extersionIndex = ReadableFileExtensionList.IndexOf(extension);
                                 if (extersionIndex != -1)
+                                {
                                     headerItems.Icon.Source = Application.Current.Resources[ReadableFileExtensionList[extersionIndex]] as ImageSource;
+                                }
                             }
                             TreeViewItem richTreeViewItems = new()
                             {

@@ -21,6 +21,7 @@ namespace CBHK.ViewModel.Component.Recipe
             ResultSlot = new RecipeSlotViewModel(this, "result", RecipeSlotRole.Result, "结果");
         }
 
+        #region Property
         public RecipeSlotViewModel MaterialSlot { get; }
 
         public override bool SupportsExperience => true;
@@ -30,6 +31,7 @@ namespace CBHK.ViewModel.Component.Recipe
         /// minecraft 配方类型串，如 minecraft:smelting
         /// </summary>
         protected abstract string JsonType { get; }
+        #endregion
 
         public override string BuildResult()
         {
@@ -47,7 +49,9 @@ namespace CBHK.ViewModel.Component.Recipe
                     keyData.Append(Format.Ingredient(itemID, tags.Count > 0 && i < tags.Count ? tags[i] : "") + ",");
                 }
                 if (keyData.ToString().EndsWith(","))
+                {
                     keyData.Remove(keyData.ToString().Length - 1, 1);
+                }
                 keyData.Append("],");
             }
             else

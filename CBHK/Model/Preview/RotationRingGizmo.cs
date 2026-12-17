@@ -25,6 +25,7 @@ namespace CBHK.Model.Preview
     /// </summary>
     public static class RotationRingGizmo
     {
+        #region Field
         /// <summary>三根轴固定按红、绿、蓝的顺序摆出来。</summary>
         public static readonly RotationRingAxis[] Axes = [RotationRingAxis.X, RotationRingAxis.Y, RotationRingAxis.Z];
 
@@ -45,22 +46,30 @@ namespace CBHK.Model.Preview
 
         /// <summary>管截面的边数。</summary>
         public const int Sides = 8;
+        #endregion
 
         /// <summary>空包围盒时的中心与半径，免得除零或画出看不见的环。</summary>
         public static Point3D EmptyCenter => new(0, 1, 0);
 
         public const double EmptyRadius = 1.2;
 
+        #region 方法
         public static Point3D Center(Rect3D bounds)
         {
-            if (bounds.IsEmpty || double.IsNaN(bounds.SizeX) || bounds.SizeX < 0) return EmptyCenter;
+            if (bounds.IsEmpty || double.IsNaN(bounds.SizeX) || bounds.SizeX < 0)
+            {
+                return EmptyCenter;
+            }
             return new Point3D(bounds.X + bounds.SizeX / 2, bounds.Y + bounds.SizeY / 2, bounds.Z + bounds.SizeZ / 2);
         }
 
         /// <summary>环半径：包围盒半对角线加余量，整个模型（含盔甲）都圈在环里。</summary>
         public static double Radius(Rect3D bounds)
         {
-            if (bounds.IsEmpty || double.IsNaN(bounds.SizeX) || bounds.SizeX < 0) return EmptyRadius;
+            if (bounds.IsEmpty || double.IsNaN(bounds.SizeX) || bounds.SizeX < 0)
+            {
+                return EmptyRadius;
+            }
             double halfDiagonal = 0.5 * Math.Sqrt(
                 bounds.SizeX * bounds.SizeX + bounds.SizeY * bounds.SizeY + bounds.SizeZ * bounds.SizeZ);
             return halfDiagonal + RadiusMargin;
@@ -113,7 +122,10 @@ namespace CBHK.Model.Preview
         public static Color ColorFor(RotationRingAxis axis, bool active)
         {
             Color color = ColorOf(axis);
-            if (active) return color;
+            if (active)
+            {
+                return color;
+            }
             return Color.FromRgb(
                 (byte)Math.Round((color.R + 255) / 2.0, MidpointRounding.AwayFromZero),
                 (byte)Math.Round((color.G + 255) / 2.0, MidpointRounding.AwayFromZero),
@@ -131,8 +143,14 @@ namespace CBHK.Model.Preview
         public static double WrapDegrees(double degrees)
         {
             double wrapped = degrees % 360;
-            if (wrapped > 180) wrapped -= 360;
-            else if (wrapped <= -180) wrapped += 360;
+            if (wrapped > 180)
+            {
+                wrapped -= 360;
+            }
+            else if (wrapped <= -180)
+            {
+                wrapped += 360;
+            }
             return wrapped;
         }
 
@@ -142,10 +160,16 @@ namespace CBHK.Model.Preview
         {
             hit = default;
             double denominator = Vector3D.DotProduct(direction, planeNormal);
-            if (Math.Abs(denominator) < 1e-6) return false;
+            if (Math.Abs(denominator) < 1e-6)
+            {
+                return false;
+            }
 
             double along = Vector3D.DotProduct(planePoint - origin, planeNormal) / denominator;
-            if (along < 0) return false;
+            if (along < 0)
+            {
+                return false;
+            }
 
             hit = origin + along * direction;
             return true;
@@ -155,8 +179,14 @@ namespace CBHK.Model.Preview
         public static double FrameDeltaRadians(double previousRadians, double currentRadians)
         {
             double delta = (currentRadians - previousRadians) % (2 * Math.PI);
-            if (delta > Math.PI) delta -= 2 * Math.PI;
-            if (delta <= -Math.PI) delta += 2 * Math.PI;
+            if (delta > Math.PI)
+            {
+                delta -= 2 * Math.PI;
+            }
+            if (delta <= -Math.PI)
+            {
+                delta += 2 * Math.PI;
+            }
             return delta;
         }
 
@@ -202,5 +232,6 @@ namespace CBHK.Model.Preview
             builder.AddTube(spine, 2 * tubeRadius, Sides, isTubeClosed: true, frontCap: false, backCap: false);
             return builder.ToMesh(true);
         }
+        #endregion
     }
 }

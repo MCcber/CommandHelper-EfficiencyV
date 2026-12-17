@@ -2,13 +2,12 @@ using CBHK.CustomControl.Input;
 using CBHK.CustomControl.VectorButton;
 using CBHK.CustomControl.VectorComboBox;
 using CBHK.Interface.Visual;
+using CBHK.Model.Constant;
 using CBHK.Model.Data;
 using CBHK.Model.Generator.FireworkRokect;
 using CBHK.Utility.Visual.MessageTip;
 using CBHK.View;
-using CBHK.View.Component.FireworkRocket;
 using CBHK.ViewModel.Component.FireworkRocket.Event;
-using CBHK.ViewModel.Generator;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Newtonsoft.Json.Linq;
@@ -18,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,9 +26,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
-using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.FireworkRocket
 {
@@ -43,28 +41,18 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// <summary>
         /// 本生成器的图标路径
         /// </summary>
-        string iconPath = "pack://application:,,,/CBHK;component/Resource/Data/Image/SpawnerIcon/IconFireworks.png";
-        /// <summary>
-        /// 原版颜色库路径
-        /// </summary>
-        string colorStoragePath = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\FireworkRocket\Image";
-        /// <summary>
-        /// 颜色映射表路径
-        /// </summary>
-        string colorTablePath = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\FireworkRocket\Data\structureColorDictionary.ini";
+        string iconPath = "pack://application:,,,/CBHK;component/Resource/Common/Image/SpawnerIcon/IconFirework.png";
         /// <summary>
         /// 淡入和淡出的粒子数量
         /// </summary>
         public int ParticleCount = 220;
         UniformGrid StructureColorGrid = null;
-        /// <summary>
-        /// 原版颜色映射库
-        /// </summary>
-        private Dictionary<string, string> OriginColorDictionary = [];
         private IContainerProvider container = container;
         private IEventAggregator eventAggregator = eventAggregator;
         private VectorColorPicker colorPicker = null;
         private LinearGradientBrush diagonalBrush = new();
+        private bool importApplied = false;
+        private bool diagonalBrushReady = false;
 
         #region 淡入淡出滚动视图引用
         ScrollViewer mainScrollViewer = null;
@@ -78,19 +66,23 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// 已选版本
         /// </summary>
         [ObservableProperty]
-        private VectorTextComboBoxItem selectedVersion;
+        private ObservableCollection<VectorTextComboBoxItem> versionSource = [
+            new VectorTextComboBoxItem() { Text = "1.20.5" },
+            new VectorTextComboBoxItem() { Text = "1.20.2" },
+            new VectorTextComboBoxItem() { Text = "1.12.0" }
+            ];
 
         /// <summary>
         /// 版本数据源
         /// </summary>
         [ObservableProperty]
-        private ObservableCollection<VectorTextComboBoxItem> versionSource = [];
+        private VectorTextComboBoxItem selectedVersion = new() { Text = "1.20.5" };
 
         /// <summary>
         /// 形状数据源
         /// </summary>
         [ObservableProperty]
-        private ObservableCollection<VectorTextComboBoxItem> shapeList = [];
+        private ObservableCollection<VectorTextComboBoxItem> shapeList = [.. FireworkConfig.ShapeLabels.Select(label => new VectorTextComboBoxItem() { Text = label })];
 
         /// <summary>
         /// 给予烟花
@@ -125,110 +117,37 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// </summary>
         public bool ImportMode { get; set; } = false;
         /// <summary>
+        /// 导入的命令所属的游戏版本（与 VersionSource 的项对应），空串表示不切换版本
+        /// </summary>
+        public string ImportVersion { get; set; } = "";
+        /// <summary>
         /// 外部文件路径
         /// </summary>
         public string ExternFilePath { get; set; } = "";
         /// <summary>
         /// 闪烁
         /// </summary>
-        public bool Flicker { get; set; } = false;
+        [ObservableProperty]
+        private bool flicker = false;
         /// <summary>
         /// 拖尾
         /// </summary>
-        public bool Trail { get; set; } = false;
+        [ObservableProperty]
+        private bool trail = false;
         /// <summary>
         /// 时长
         /// </summary>
         [ObservableProperty]
         private double duration = 1;
 
-        #region 时长字符串
-        private string FireworkDurationString
-        {
-            get
-            {
-                string result;
-                result = "Flight:" + Duration;
-                return result;
-            }
-        }
-        #endregion
-
-        #region 轨迹
-        private string FireworkTrajectoryString
-        {
-            get
-            {
-                string result = (Flicker ? "Flicker:1b," : "") + (Trail ? "Trail:1b," : "");
-                return result;
-            }
-        }
-        #endregion
-
         #region 已飞行刻数
         [ObservableProperty]
         private double life = 0;
-        private string LifeString
-        {
-            get
-            {
-                string result = Life > 0 ? "Life:" + Life + "," : "";
-                return result;
-            }
-        }
         #endregion
 
         #region 发射时长
         [ObservableProperty]
         private double lifeTime = 20;
-        private string LifeTimeString
-        {
-            get
-            {
-                string result = LifeTime > 0 ? "LifeTime:" + LifeTime + "," : "";
-                return result;
-            }
-        }
-        #endregion
-
-        #region 主颜色
-        private string MainColorsString
-        {
-            get
-            {
-                string result = "Colors:[I;";
-                if (MainColorList.Count > 0)
-                {
-                    result += string.Join(',', MainColorList.Select(item => Convert.ToUInt64(item.Background.ToString()[2..], 16)));
-                    result += "],";
-                }
-                else
-                {
-                    result = "";
-                }
-                return result;
-            }
-        }
-        #endregion
-
-        #region 备选颜色
-        private string FadeColorsString
-        {
-            get
-            {
-                string result = "FadeColorList:[I;";
-                if (FadeColorList.Count > 0)
-                {
-                    result += string.Join(',', FadeColorList.Select(item => Convert.ToUInt64(item.Background.ToString()[2..], 16)));
-                    result += "],";
-                }
-                else
-                {
-                    result = "";
-                }
-                return result;
-            }
-        }
         #endregion
 
         #region 按角度飞出
@@ -237,15 +156,6 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// </summary>
         [ObservableProperty]
         public bool flyAngle = false;
-        private string FlyAngleString
-        {
-            get
-            {
-                string result;
-                result = FlyAngle ? "ShotAtAngle:true," : "";
-                return result;
-            }
-        }
         #endregion
 
         #region 点/连续(模式切换)
@@ -312,14 +222,6 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// </summary>
         [ObservableProperty]
         private int selectedShape = 0;
-        private string FireworkShapeString
-        {
-            get
-            {
-                string result = "Type:" + SelectedShape + ",";
-                return result;
-            }
-        }
         #endregion
 
         #region 主颜色库与备选颜色库
@@ -327,6 +229,8 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         private ObservableCollection<Border> mainColorList = [];
         [ObservableProperty]
         private ObservableCollection<Border> fadeColorList = [];
+
+        private static Color GetBorderColor(Border item) => (item.Background as SolidColorBrush)?.Color ?? Colors.Black;
         #endregion
 
         #region 加入淡入或淡出
@@ -345,9 +249,13 @@ namespace CBHK.ViewModel.Component.FireworkRocket
             {
                 viewScale = value;
                 if (viewScale < 0.1)
+                {
                     viewScale = 0.1;
+                }
                 if (viewScale > 2)
+                {
                     viewScale = 2;
+                }
             }
         }
         #endregion
@@ -366,6 +274,11 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         #region Method
         private void AddColorMember(SolidColorBrush brush,string AddTarget)
         {
+            ObservableCollection<Border> targetList = AddTarget == "Main" ? MainColorList : FadeColorList;
+            if (brush is null || targetList.Count >= ParticleCount || targetList.Any(item => GetBorderColor(item) == brush.Color))
+            {
+                return;
+            }
             Border border = new()
             {
                 Background = brush,
@@ -392,14 +305,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
             ToolTipService.SetBetweenShowDelay(border, 0);
             border.ToolTip = "右击删除";
 
-            if (AddTarget == "Main")
-            {
-                MainColorList.Add(border);
-            }
-            else
-            {
-                FadeColorList.Add(border);
-            }
+            targetList.Add(border);
         }
         #endregion
 
@@ -409,109 +315,194 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        public async void FireworkRocket_Loaded(object sender,RoutedEventArgs e)
+        public void FireworkRocket_Loaded(object sender,RoutedEventArgs e)
         {
-            #region 载入形状数据
-            FireworkRocketPageView fireworkRocketPage = sender as FireworkRocketPageView;
-            FireworkRocketViewModel fireworkRocketDataContext = Window.GetWindow(fireworkRocketPage).DataContext as FireworkRocketViewModel;
-            ShapeList = fireworkRocketDataContext.ShapeList;
-            #endregion
-
-            #region 载入版本数据
-            VersionSource = fireworkRocketDataContext.VersionSource;
-            #endregion
-
-            #region 是否需要导入数据
-            if (ImportMode)
-                await Task.Run(() =>
+            if (sender is Control control && MessagePopup is null)
             {
-                Give = ExternallyReadEntityData["itemView"] is null;
-                JObject Explosion = ExternallyReadEntityData.SelectToken("itemView.tag.Explosion") as JObject;
-                JArray Explosions = ExternallyReadEntityData.SelectToken("itemView.tag.Fireworks.Explosions") as JArray;
-                GeneratorFireStar = Explosion is not null;
-
-                if (Give)
+                Window window = Window.GetWindow(control);
+                if (window is not null)
                 {
-                    Explosion = ExternallyReadEntityData.SelectToken("Explosion") as JObject;
-                    Explosions = ExternallyReadEntityData.SelectToken("Fireworks.Explosions") as JArray;
+                    MessagePopup = new(window);
+                }
+            }
+            if (!diagonalBrushReady)
+            {
+                diagonalBrush.StartPoint = new Point(0, 0);
+                diagonalBrush.EndPoint = new Point(1, 1);
+                diagonalBrush.GradientStops.Add(new GradientStop(Colors.Red, 0.0));
+                diagonalBrush.GradientStops.Add(new GradientStop(Colors.Orange, 0.16));
+                diagonalBrush.GradientStops.Add(new GradientStop(Colors.Yellow, 0.33));
+                diagonalBrush.GradientStops.Add(new GradientStop(Colors.Green, 0.5));
+                diagonalBrush.GradientStops.Add(new GradientStop(Colors.Cyan, 0.66));
+                diagonalBrush.GradientStops.Add(new GradientStop(Colors.Blue, 0.83));
+                diagonalBrush.GradientStops.Add(new GradientStop(Colors.Purple, 1.0));
+                diagonalBrushReady = true;
+            }
+        }
+
+        /// <summary>解析外部导入数据，只执行一次</summary>
+        public void ApplyImport()
+        {
+            if (!ImportMode || importApplied)
+            {
+                return;
+            }
+            importApplied = true;
+            ImportMode = false;
+                JObject root = ExternallyReadEntityData;
+                if (root is null)
+                {
+                    return;
                 }
 
-                JArray colors = null;
-                JArray fadeColors = null;
+                JToken SelectToken(params string[] paths)
+                {
+                    foreach (string path in paths)
+                    {
+                        JToken token = root.SelectToken(path);
+                        if (token is not null && token.Type != JTokenType.Null)
+                        {
+                            return token;
+                        }
+                    }
+                    return null;
+                }
+
+                // 1.20.5+ 的组件在物品 NBT 的 components 里（召唤），或者就是解析出来的根本身（give 方括号里的组件值）
+                JToken GetComponent(string componentId)
+                {
+                    string shortId = componentId.StartsWith("minecraft:") ? componentId["minecraft:".Length..] : componentId;
+                    foreach (string prefix in new[] { "", "Item.", "FireworksItem.", "itemView." })
+                    {
+                        JToken components = prefix.Length == 0 ? root["components"] : root.SelectToken(prefix + "components");
+                        if (components is JObject bag)
+                        {
+                            JToken value = bag[componentId] ?? bag[shortId];
+                            if (value is not null && value.Type != JTokenType.Null)
+                            {
+                                return value;
+                            }
+                        }
+                    }
+                    return null;
+                }
+
+                // 1.13–1.20.4 的旧 NBT 写法
+                JObject starData = SelectToken("Explosion", "Item.tag.Explosion", "itemView.tag.Explosion") as JObject;
+                JObject rocketData = SelectToken("Fireworks", "Item.tag.Fireworks", "FireworksItem.tag.Fireworks", "itemView.tag.Fireworks", "itemView.Fireworks") as JObject;
+
+                // 1.20.5+ 的组件写法
+                starData ??= GetComponent("minecraft:firework_explosion") as JObject;
+                rocketData ??= GetComponent("minecraft:fireworks") as JObject;
+
+                if (starData is null && rocketData is null)
+                {
+                    if (root["explosions"] is not null || root["Explosions"] is not null || root["flight_duration"] is not null || root["Flight"] is not null)
+                    {
+                        rocketData = root;
+                    }
+                    else if (root["shape"] is not null || root["Type"] is not null)
+                    {
+                        starData = root;
+                    }
+                }
+
+                GeneratorFireStar = starData is not null && rocketData is null;
+
+                JObject explosion = null;
                 JToken flight = null;
-                JToken flicker = null;
-                JToken trail = null;
-                JToken type = null;
-                JToken life = null;
-                JToken lifeTime = null;
-                JToken shotAtAngle = null;
+                if (!GeneratorFireStar)
+                {
+                    JArray explosions = (rocketData?["explosions"] ?? rocketData?["Explosions"]) as JArray;
+                    if (explosions is { Count: > 0 })
+                    {
+                        explosion = explosions[0] as JObject;
+                    }
+                    flight = rocketData?["flight_duration"] ?? rocketData?["Flight"] ?? SelectToken("Flight", "itemView.Flight");
+                }
+                else
+                {
+                    explosion = starData;
+                }
 
-                if (Explosions is { Count: > 0 })
-                    Explosion = Explosions[0] as JObject;
-
-                colors = Explosion?.SelectToken("Colors") as JArray;
-                fadeColors = Explosion?.SelectToken("FadeColorList") as JArray;
-                flight = ExternallyReadEntityData.SelectToken("itemView.Flight");
-                flicker = Explosion?.SelectToken("Flicker");
-                trail = Explosion?.SelectToken("Trail");
-                type = Explosion?.SelectToken("Type");
-                life = ExternallyReadEntityData.SelectToken("itemView.Life");
-                lifeTime = ExternallyReadEntityData.SelectToken("itemView.LifeTime");
-                shotAtAngle = ExternallyReadEntityData.SelectToken("itemView.ShotAtAngle");
+                JArray colors = (explosion?["colors"] ?? explosion?["Colors"]) as JArray;
+                JArray fadeColors = (explosion?["fade_colors"] ?? explosion?["FadeColors"] ?? explosion?["FadeColorList"]) as JArray;
+                JToken flicker = explosion?["has_twinkle"] ?? explosion?["Flicker"];
+                JToken trail = explosion?["has_trail"] ?? explosion?["Trail"];
+                JToken type = explosion?["shape"] ?? explosion?["Type"];
+                JToken life = SelectToken("Life", "itemView.Life");
+                JToken lifeTime = SelectToken("LifeTime", "itemView.LifeTime");
+                JToken shotAtAngle = SelectToken("ShotAtAngle", "itemView.ShotAtAngle");
 
                 #region 添加主淡入颜色和淡出颜色集合
-                FireworkRocketPageView page = sender as FireworkRocketPageView;
-                page.Dispatcher.InvokeAsync(() =>
+                if (colors is not null)
                 {
-                    if (colors is not null)
-                        foreach (JValue item in colors.Cast<JValue>())
-                        {
-                            string colorString = item.Value<long>().ToString("X");
-                            AddColorMember(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F" + colorString)),"Main");
-                        }
-                    if (fadeColors is not null)
-                        foreach (JValue item in fadeColors.Cast<JValue>())
-                        {
-                            string colorString = item.Value<long>().ToString("X");
-                            AddColorMember(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F" + colorString)),"Fade");
-                        }
-                });
+                    foreach (JValue item in colors.Cast<JValue>())
+                    {
+                        int rgb = (int)(item.Value<long>() & 0xFFFFFF);
+                        AddColorMember(new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)), "Main");
+                    }
+                }
+                if (fadeColors is not null)
+                {
+                    foreach (JValue item in fadeColors.Cast<JValue>())
+                    {
+                        int rgb = (int)(item.Value<long>() & 0xFFFFFF);
+                        AddColorMember(new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)), "Fade");
+                    }
+                }
                 #endregion
 
                 #region 设置剩余数据
-                if (flight is not null)
-                    Duration = double.Parse(flight.ToString());
+                if (flight is not null && TryParseNumber(flight, out double flightValue))
+                {
+                    Duration = FireworkConfig.NormalizeDuration(flightValue);
+                }
                 if (flicker is not null)
-                    Flicker = flicker.ToString() == "1" || flicker.ToString().Equals("true", StringComparison.CurrentCultureIgnoreCase);
+                {
+                    Flicker = IsTrue(flicker);
+                }
                 if (trail is not null)
-                    Trail = trail.ToString() == "1" || trail.ToString().Equals("true", StringComparison.CurrentCultureIgnoreCase);
+                {
+                    Trail = IsTrue(trail);
+                }
                 if (type is not null)
-                    SelectedShape = int.Parse(type.ToString());
+                {
+                    string typeText = type.ToString();
+                    int shapeIndex = FireworkCommandBuilder.FindShapeIndex(typeText);
+                    if (shapeIndex < 0 && !int.TryParse(typeText, NumberStyles.Integer, CultureInfo.InvariantCulture, out shapeIndex))
+                    {
+                        shapeIndex = 0;
+                    }
+                    SelectedShape = FireworkConfig.NormalizeShape(shapeIndex);
+                }
 
                 if (!Give)
                 {
-                    if (life is not null)
-                        Life = double.Parse(life.ToString());
-                    if (lifeTime is not null)
-                        LifeTime = double.Parse(lifeTime.ToString());
+                    if (life is not null && TryParseNumber(life, out double lifeValue))
+                    {
+                        Life = FireworkConfig.NormalizeCount(lifeValue);
+                    }
+                    if (lifeTime is not null && TryParseNumber(lifeTime, out double lifeTimeValue))
+                    {
+                        LifeTime = FireworkConfig.NormalizeCount(lifeTimeValue);
+                    }
                     if (shotAtAngle is not null)
-                        FlyAngle = shotAtAngle.ToString() == "1" || shotAtAngle.ToString().Equals("true", StringComparison.CurrentCultureIgnoreCase);
+                    {
+                        FlyAngle = IsTrue(shotAtAngle);
+                    }
                 }
                 #endregion
-            });
-            #endregion
+        }
 
-            #region 初始化彩色画刷
-            diagonalBrush.StartPoint = new Point(0, 0);
-            diagonalBrush.EndPoint = new Point(1, 1);
-            diagonalBrush.GradientStops.Add(new GradientStop(Colors.Red, 0.0));
-            diagonalBrush.GradientStops.Add(new GradientStop(Colors.Orange, 0.16));
-            diagonalBrush.GradientStops.Add(new GradientStop(Colors.Yellow, 0.33));
-            diagonalBrush.GradientStops.Add(new GradientStop(Colors.Green, 0.5));
-            diagonalBrush.GradientStops.Add(new GradientStop(Colors.Cyan, 0.66));
-            diagonalBrush.GradientStops.Add(new GradientStop(Colors.Blue, 0.83));
-            diagonalBrush.GradientStops.Add(new GradientStop(Colors.Purple, 1.0));
-            #endregion
+        private static bool TryParseNumber(JToken token, out double value) =>
+            double.TryParse(token.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+            || double.TryParse(token.ToString(), NumberStyles.Float, CultureInfo.CurrentCulture, out value);
+
+        private static bool IsTrue(JToken token)
+        {
+            string text = token.ToString();
+            return text == "1" || text.Equals("true", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -525,8 +516,10 @@ namespace CBHK.ViewModel.Component.FireworkRocket
                 Shape = (FireworkExplosionShape)SelectedShape,
                 Duration = Duration,
                 ParticleCount = ParticleCount,
-                MainColorList = [.. MainColorList],
-                FadeColorList = [.. FadeColorList]
+                Flicker = Flicker,
+                Trail = Trail,
+                MainColorList = [.. MainColorList.Select(GetBorderColor)],
+                FadeColorList = [.. FadeColorList.Select(GetBorderColor)]
             };
 
             //窗口的创建、数据上下文和复用都在 View 层的 FireworkPreviewPresenter 里
@@ -545,54 +538,32 @@ namespace CBHK.ViewModel.Component.FireworkRocket
                 return;
             }
             StructureColorGrid = sender as UniformGrid;
-            string[] colorArray = Directory.GetFiles(colorStoragePath);
-            string[] colorTable = File.ReadAllLines(colorTablePath);
-            foreach (var item in colorArray)
+            if (StructureColorGrid is null)
             {
-                if (item.Contains("dye"))
-                {
-                    string colorName = Path.GetFileNameWithoutExtension(item);
-                    string[] colorNameList = colorName.Split('_');
-                    colorName = string.Join("", colorNameList.Select(item => item[0].ToString().ToUpperInvariant() + item[1..]));
-                    colorName = colorName.Replace("Dye","");
-                    BitmapImage bitmapImage = new(new Uri(item, UriKind.Absolute));
-
-                    SolidColorBrush backgroundBrush = Brushes.Black;
-                    if(new BrushConverter().ConvertFromString(colorName) is Brush existBrush)
-                    {
-                        backgroundBrush = existBrush as SolidColorBrush;
-                    }
-
-                    VectorTextButton button = new()
-                    {
-                        IsManualBackground = true,
-                        Background = backgroundBrush,
-                        SnapsToDevicePixels = true,
-                        Height = 40,
-                        OriginBottomHeight = 4,
-                        UseLayoutRounding = true,
-                        Tag = colorName,
-                        Text = colorName,
-                        Style = Application.Current.Resources["VectorTextButtonStyle"] as Style
-                    };
-                    button.Click += StructureColor_Clicked;
-                    RenderOptions.SetBitmapScalingMode(button, BitmapScalingMode.NearestNeighbor);
-                    RenderOptions.SetClearTypeHint(button, ClearTypeHint.Enabled);
-                    ToolTipService.SetShowDuration(button, 1000);
-                    ToolTipService.SetInitialShowDelay(button, 0);
-                    StructureColorGrid.Children.Add(button);
-                }
+                return;
             }
-
-            string colorID = "";
-            string colorString = "";
-            foreach (var item in colorTable)
+            foreach (KeyValuePair<string, string> item in FireworkConfig.Colors)
             {
-                colorID = item.Split(':')[0];
-                string[] colorNameList = item.Split(':')[1].Split('_');
-                colorString = string.Join("", colorNameList.Select(item => item[0].ToString().ToUpperInvariant() + item[1..]));
-                colorString = colorString.Replace("Dye", "");
-                OriginColorDictionary.TryAdd(colorID, colorString);
+                string colorName = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(item.Value.Replace('_', ' ')).Replace(" ", "");
+                SolidColorBrush backgroundBrush = new((Color)ColorConverter.ConvertFromString(item.Key));
+                VectorTextButton button = new()
+                {
+                    IsManualBackground = true,
+                    Background = backgroundBrush,
+                    SnapsToDevicePixels = true,
+                    Height = 40,
+                    OriginBottomHeight = 4,
+                    UseLayoutRounding = true,
+                    Tag = item.Key,
+                    Text = colorName,
+                    Style = Application.Current.Resources["VectorTextButtonStyle"] as Style
+                };
+                button.Click += StructureColor_Clicked;
+                RenderOptions.SetBitmapScalingMode(button, BitmapScalingMode.NearestNeighbor);
+                RenderOptions.SetClearTypeHint(button, ClearTypeHint.Enabled);
+                ToolTipService.SetShowDuration(button, 1000);
+                ToolTipService.SetInitialShowDelay(button, 0);
+                StructureColorGrid.Children.Add(button);
             }
         }
 
@@ -618,6 +589,10 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         public void ColorPicker_Loaded(object sender, RoutedEventArgs e)
         {
             colorPicker = sender as VectorColorPicker;
+            if (colorPicker is null)
+            {
+                return;
+            }
             colorPicker.SelectedColorChanged -= ColorPickers_PreviewMouseLeftButtonUp;
             colorPicker.SelectedColorChanged += ColorPickers_PreviewMouseLeftButtonUp;
         }
@@ -677,18 +652,23 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// <param name="e"></param>
         private void StructureColor_Clicked(object sender, RoutedEventArgs e)
         {
-            Button button = sender as Button;
-            string searchTarget = button.Tag.ToString();
-            string colorValue = OriginColorDictionary.Where(item => item.Value == searchTarget).Select(item => item.Key).First();
-            if (AddInMain && MainColorList.Count < ParticleCount)
+            if (sender is not Button button || button.Tag is not string colorValue)
             {
-                AddColorMember(new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorValue)),"Main");
+                return;
             }
-            if (AddInFade && FadeColorList.Count < ParticleCount)
+            if (ColorConverter.ConvertFromString(colorValue) is not Color color)
             {
-                AddColorMember(new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorValue)), "Fade");
+                return;
             }
-
+            SolidColorBrush brush = new(color);
+            if (AddInMain)
+            {
+                AddColorMember(brush, "Main");
+            }
+            if (AddInFade)
+            {
+                AddColorMember(brush, "Fade");
+            }
         }
 
         /// <summary>
@@ -698,21 +678,27 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// <param name="e"></param>
         public void DeleteColorMouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
-            Border border = sender as Border;
+            if (sender is not Border border)
+            {
+                return;
+            }
             if (border.Uid == "Main")
+            {
                 MainColorList.Remove(border);
+            }
             else
+            {
                 FadeColorList.Remove(border);
+            }
         }
 
         [RelayCommand]
         /// <summary>
         /// 保存烟花火箭或烟火之星
         /// </summary>
-        /// <exception cref="NotImplementedException"></exception>
-        private void Save()
+        private async Task Save()
         {
-            Run(false);
+            Result = BuildResult();
 
             Microsoft.Win32.SaveFileDialog saveFileDialog = new()
             {
@@ -724,11 +710,26 @@ namespace CBHK.ViewModel.Component.FireworkRocket
                 InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyComputer),
                 Title = "保存为命令文件"
             };
-            if (saveFileDialog.ShowDialog().Value)
+            if (saveFileDialog.ShowDialog() != true)
             {
-                if(Directory.Exists(Path.GetDirectoryName(saveFileDialog.FileName)))
-                _ = File.WriteAllTextAsync(saveFileDialog.FileName, Result);
-                _ = File.WriteAllTextAsync(AppDomain.CurrentDomain.BaseDirectory + "resources\\saves\\EntityView\\" + Path.GetFileName(saveFileDialog.FileName), Result);
+                return;
+            }
+            try
+            {
+                await File.WriteAllTextAsync(saveFileDialog.FileName, Result);
+                string backupDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "saves", "EntityView");
+                Directory.CreateDirectory(backupDirectory);
+                await File.WriteAllTextAsync(Path.Combine(backupDirectory, Path.GetFileName(saveFileDialog.FileName)), Result);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                MessagePopup?.PushMessage(new GeneratorMessage
+                {
+                    Message = "保存失败：" + ex.Message,
+                    SubMessage = "烟花火箭生成器",
+                    MessageBrush = Brushes.Red,
+                    Icon = Resource.GetGeneratorIcon("firework")
+                });
             }
         }
 
@@ -738,52 +739,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// </summary>
         private void Run()
         {
-            string ExplosionsData = FireworkShapeString + FireworkTrajectoryString + MainColorsString + FadeColorsString;
-            if (ExplosionsData.Length > 0)
-            {
-                if (!GeneratorFireStar)
-                    ExplosionsData = "Explosions:[{" + ExplosionsData.Trim(',') + "}],";
-                else
-                    ExplosionsData = "Explosion:{" + ExplosionsData.Trim(',') + "},";
-            }
-            else
-                ExplosionsData = "";
-            Result = ExplosionsData;
-            if (Give)
-            {
-                if (ExplosionsData.Length > 0)
-                    Result += FireworkDurationString;
-                Result = Result.Trim(',');
-                if (!GeneratorFireStar)
-                {
-                    if (SelectedVersion.Text == "1.13+")
-                        Result = "give @p " + "firework_rocket{Fireworks:{" + Result + "}}";
-                    else
-                        Result = "give @p " + "firework_rocket" + " 1 0 {Fireworks:{" + Result + "}}";
-                }
-                else
-                {
-                    if (SelectedVersion.Text == "1.13+")
-                        Result = "give @p " + "firework_star{" + Result + "}";
-                    else
-                        Result = "give @p " + "firework_star" + " 1 0 {" + Result + "}";
-                }
-            }
-            else
-            if (!Give)
-            {
-                Result = Result.Trim(',');
-                if (!GeneratorFireStar)
-                {
-                    Result = "oldID:\"minecraft:firework_rocket\",Count:1b,tag:{Fireworks:{" + Result + "}},";
-                    Result = "summon item ~ ~ ~ {itemView:{" + (LifeTimeString + LifeString + FlyAngleString + Result + FireworkDurationString).Trim(',') + "}}";
-                }
-                else
-                {
-                    Result = "oldID:\"minecraft:firework_star\",Count:1b,tag:{" + Result + "},";
-                    Result = "summon item ~ ~ ~ {itemView:{" + Result + "}}";
-                }
-            }
+            Result = BuildResult();
 
             if (ShowGeneratorResult)
             {
@@ -797,75 +753,36 @@ namespace CBHK.ViewModel.Component.FireworkRocket
             else
             {
                 Clipboard.SetText(Result);
-                MessagePopup.PushMessage(new GeneratorMessage()
+                MessagePopup?.PushMessage(new GeneratorMessage()
                 {
                     Message = "烟花生成成功！数据已进入剪切板",
                     SubMessage = "烟花火箭生成器",
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.RelativeOrAbsolute))
+                    Icon = Resource.GetGeneratorIcon("firework")
                 });
             }
         }
 
-        public string Run(bool showResult)
+        /// <summary>
+        /// 按当前生成模式与所选游戏版本拼装命令
+        /// </summary>
+        public string BuildResult()
         {
-            string ExplosionsData = FireworkShapeString + FireworkTrajectoryString + MainColorsString + FadeColorsString;
-            if (ExplosionsData.Length > 0)
+            FireworkGenerationRequest request = new()
             {
-                if (!GeneratorFireStar)
-                    ExplosionsData = "Explosions:[{" + ExplosionsData.Trim(',') + "}],";
-                else
-                    ExplosionsData = "Explosion:{" + ExplosionsData.Trim(',') + "},";
-            }
-            else
-                ExplosionsData = "";
-            Result = ExplosionsData;
-            if (Give)
-            {
-                if (ExplosionsData.Length > 0)
-                    Result += FireworkDurationString;
-                Result = Result.Trim(',');
-                if (!GeneratorFireStar)
-                {
-                    if (SelectedVersion.Text == "1.13+")
-                        Result = "give @p " + "firework_rocket{Fireworks:{" + Result + "}}";
-                    else
-                        Result = "give @p " + "firework_rocket" + " 1 0 {Fireworks:{" + Result + "}}";
-                }
-                else
-                {
-                    if (SelectedVersion.Text == "1.13+")
-                        Result = "give @p " + "firework_star{" + Result + "}";
-                    else
-                        Result = "give @p " + "firework_star" + " 1 0 {" + Result + "}";
-                }
-            }
-            else
-            if (!Give)
-            {
-                Result = Result.Trim(',');
-                if (!GeneratorFireStar)
-                {
-                    Result = "oldID:\"minecraft:firework_rocket\",Count:1b,tag:{Fireworks:{" + Result + "}},";
-                    Result = "summon item ~ ~ ~ {itemView:{" + (LifeTimeString + LifeString + FlyAngleString + Result + FireworkDurationString).Trim(',') + "}}";
-                }
-                else
-                {
-                    Result = "oldID:\"minecraft:firework_star\",Count:1b,tag:{" + Result + "},";
-                    Result = "summon item ~ ~ ~ {itemView:{" + Result + "}}";
-                }
-            }
-
-            if (showResult)
-            {
-                DisplayerView displayer = container.Resolve<DisplayerView>();
-                if (displayer is not null && displayer.DataContext is DisplayerViewModel displayerViewModel)
-                {
-                    displayerViewModel.GeneratorResult(Result, "烟花火箭", iconPath);
-                }
-            }
-            else
-                Clipboard.SetText(Result);
-            return Result;
+                Version = SelectedVersion?.Text ?? "",
+                Give = Give,
+                GenerateFireworkStar = GeneratorFireStar,
+                Duration = Duration,
+                Life = Life,
+                LifeTime = LifeTime,
+                FlyAngle = FlyAngle,
+                Flicker = Flicker,
+                Trail = Trail,
+                ShapeIndex = SelectedShape,
+                MainColors = [.. MainColorList.Select(GetBorderColor)],
+                FadeColors = [.. FadeColorList.Select(GetBorderColor)]
+            };
+            return FireworkCommandBuilder.Build(request);
         }
 
         /// <summary>
@@ -875,20 +792,23 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// <param name="e"></param>
         public void Canvas_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
-            if (Keyboard.IsKeyDown(Key.LeftCtrl))
+            if (!Keyboard.IsKeyDown(Key.LeftCtrl))
             {
-                if (e.Delta < 0)
-                    ViewScale -= 0.1;
-                else
-                    ViewScale += 0.1;
-                ScaleTransform scaleTransform = new()
-                {
-                    ScaleX = ViewScale
-                };
-                Canvas canvas = sender as Canvas;
-                ScrollViewer scrollViewer = canvas.Children[0] as ScrollViewer;
-                scrollViewer.RenderTransform = scaleTransform;
+                return;
             }
+            if (sender is not Canvas canvas || canvas.Children.OfType<ScrollViewer>().FirstOrDefault() is not ScrollViewer scrollViewer)
+            {
+                return;
+            }
+            if (e.Delta < 0)
+            {
+                ViewScale -= 0.1;
+            }
+            else
+            {
+                ViewScale += 0.1;
+            }
+            scrollViewer.RenderTransform = new ScaleTransform { ScaleX = ViewScale };
         }
 
         /// <summary>
@@ -898,16 +818,18 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// <param name="e"></param>
         public void ColorPickers_PreviewMouseLeftButtonUp()
         {
-            if (colorPicker.IsShowColorPopup && PointMode)
+            if (colorPicker is null || !colorPicker.IsShowColorPopup || !PointMode)
             {
-                if (AddInMain)
-                {
-                    AddColorMember(new SolidColorBrush(colorPicker.SelectedColor),"Main");
-                }
-                if (AddInFade)
-                {
-                    AddColorMember(new SolidColorBrush(colorPicker.SelectedColor),"Fade");
-                }
+                return;
+            }
+            SolidColorBrush brush = new(colorPicker.SelectedColor);
+            if (AddInMain)
+            {
+                AddColorMember(brush, "Main");
+            }
+            if (AddInFade)
+            {
+                AddColorMember(brush, "Fade");
             }
         }
 
@@ -935,10 +857,16 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// </summary>
         private void SelectedAllStructureColor(FrameworkElement obj)
         {
-            if (StructureColorGrid is null) return;
+            if (StructureColorGrid is null)
+            {
+                return;
+            }
             foreach (var item in StructureColorGrid.Children)
             {
-                if (item is not Button button) continue;
+                if (item is not Button button)
+                {
+                    continue;
+                }
                 StructureColor_Clicked(button, null);
             }
         }
@@ -948,14 +876,14 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        public void MainColorItemsControl_SizeChanged(object sender, SizeChangedEventArgs e) => mainScrollViewer.ScrollToHorizontalOffset(mainScrollViewer.ExtentWidth);
+        public void MainColorItemsControl_SizeChanged(object sender, SizeChangedEventArgs e) => mainScrollViewer?.ScrollToHorizontalOffset(mainScrollViewer.ExtentWidth);
 
         /// <summary>
         /// 淡出颜色视图滚动到最右侧
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        public void FadeColorItemsControl_SizeChanged(object sender, SizeChangedEventArgs e) => fadeScrollViewer.ScrollToHorizontalOffset(fadeScrollViewer.ExtentWidth);
+        public void FadeColorItemsControl_SizeChanged(object sender, SizeChangedEventArgs e) => fadeScrollViewer?.ScrollToHorizontalOffset(fadeScrollViewer.ExtentWidth);
         #endregion
     }
 }

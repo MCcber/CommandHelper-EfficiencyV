@@ -18,6 +18,7 @@ namespace CBHK.Domain.DataContext
     {
         private static readonly JsonSerializerOptions DeserializeOptions = new() { PropertyNameCaseInsensitive = true };
 
+        #region Property
         public static bool Enabled { get; } =
             !string.Equals(Environment.GetEnvironmentVariable("CBHK_MCDOC_INDEX_CACHE"), "0", StringComparison.Ordinal);
 
@@ -34,16 +35,24 @@ namespace CBHK.Domain.DataContext
                 return root;
             }
         }
+        #endregion
 
+        #region 方法
         private static string PathFor(string sourcePath, out string stamp)
         {
             stamp = null;
             var directory = Directory;
-            if (directory is null || string.IsNullOrEmpty(sourcePath)) return null;
+            if (directory is null || string.IsNullOrEmpty(sourcePath))
+            {
+                return null;
+            }
             try
             {
                 var info = new FileInfo(sourcePath);
-                if (!info.Exists) return null;
+                if (!info.Exists)
+                {
+                    return null;
+                }
                 stamp = info.LastWriteTimeUtc.Ticks + "|" + info.Length;
             }
             catch (Exception)
@@ -57,13 +66,22 @@ namespace CBHK.Domain.DataContext
         /// <summary>命中返回文档；任何异常/戳不符都当未命中（绝不让缓存拖坏索引）。</summary>
         public static MCDocumentFile TryRead(string sourcePath)
         {
-            if (!Enabled) return null;
+            if (!Enabled)
+            {
+                return null;
+            }
             try
             {
                 var path = PathFor(sourcePath, out var stamp);
-                if (path is null || !File.Exists(path)) return null;
+                if (path is null || !File.Exists(path))
+                {
+                    return null;
+                }
                 using var reader = new StreamReader(path, Encoding.UTF8);
-                if (!string.Equals(reader.ReadLine(), stamp, StringComparison.Ordinal)) return null;
+                if (!string.Equals(reader.ReadLine(), stamp, StringComparison.Ordinal))
+                {
+                    return null;
+                }
                 var json = reader.ReadToEnd();
                 return string.IsNullOrWhiteSpace(json)
                     ? null
@@ -78,11 +96,17 @@ namespace CBHK.Domain.DataContext
         /// <summary>写缓存：先写 .tmp 再换名，半截文件不会被下次当成命中。</summary>
         public static void Write(string sourcePath, string json)
         {
-            if (!Enabled || string.IsNullOrWhiteSpace(json)) return;
+            if (!Enabled || string.IsNullOrWhiteSpace(json))
+            {
+                return;
+            }
             try
             {
                 var path = PathFor(sourcePath, out var stamp);
-                if (path is null) return;
+                if (path is null)
+                {
+                    return;
+                }
                 var temp = path + ".tmp";
                 using (var writer = new StreamWriter(temp, false, Encoding.UTF8))
                 {
@@ -96,5 +120,6 @@ namespace CBHK.Domain.DataContext
                 // 缓存失败不影响正确性
             }
         }
+        #endregion
     }
 }

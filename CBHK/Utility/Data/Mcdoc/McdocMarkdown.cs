@@ -20,22 +20,31 @@ namespace CBHK.Utility.Data.Mcdoc
         public static readonly DependencyProperty SourceProperty = DependencyProperty.RegisterAttached(
             "Source", typeof(string), typeof(McdocMarkdown), new PropertyMetadata(null, OnSourceChanged));
 
+        #region 方法
         public static void SetSource(DependencyObject element, string value) => element?.SetValue(SourceProperty, value);
 
         public static string GetSource(DependencyObject element) => element?.GetValue(SourceProperty) as string;
+        #endregion
 
         private static readonly FontFamily MonoFont = new("Consolas, Courier New, Monospace");
 
+        #region 方法
         private static void OnSourceChanged(DependencyObject element, DependencyPropertyChangedEventArgs args)
         {
-            if (element is not TextBlock block) return;
+            if (element is not TextBlock block)
+            {
+                return;
+            }
             Apply(block, args.NewValue as string);
         }
 
         /// <summary>把 markdown 渲染进 TextBlock.Inlines；失败就退化成一段纯文本。</summary>
         public static void Apply(TextBlock block, string markdown)
         {
-            if (block is null) return;
+            if (block is null)
+            {
+                return;
+            }
             IReadOnlyList<Inline> inlines;
             try
             {
@@ -43,14 +52,17 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             catch
             {
-                inlines = new[] { new Run(markdown ?? "") };
+                inlines = [new Run(markdown ?? "")];
             }
             try
             {
                 block.Inlines.Clear();
                 foreach (var inline in inlines)
                 {
-                    if (inline is not null) block.Inlines.Add(inline);
+                    if (inline is not null)
+                    {
+                        block.Inlines.Add(inline);
+                    }
                 }
             }
             catch
@@ -72,7 +84,10 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             var result = new List<Inline>();
             var text = (markdown ?? "").Replace("\r\n", "\n").Replace('\r', '\n');
-            if (text.Length == 0) return result;
+            if (text.Length == 0)
+            {
+                return result;
+            }
             var lines = text.Split('\n');
             var blocks = 0;
 
@@ -103,11 +118,17 @@ namespace CBHK.Utility.Data.Mcdoc
                     var code = new StringBuilder();
                     while (index < lines.Length && !Normalize(lines[index]).StartsWith("\u0060\u0060\u0060", StringComparison.Ordinal))
                     {
-                        if (code.Length > 0) code.Append('\n');
+                        if (code.Length > 0)
+                        {
+                            code.Append('\n');
+                        }
                         code.Append(Normalize(lines[index]));
                         index++;
                     }
-                    if (index < lines.Length) index++;
+                    if (index < lines.Length)
+                    {
+                        index++;
+                    }
                     BeginBlock();
                     result.Add(new Run(code.ToString()) { FontFamily = MonoFont });
                     continue;
@@ -148,7 +169,10 @@ namespace CBHK.Utility.Data.Mcdoc
                     {
                         break;
                     }
-                    if (paragraph.Length > 0) paragraph.Append(' ');
+                    if (paragraph.Length > 0)
+                    {
+                        paragraph.Append(' ');
+                    }
                     paragraph.Append(current);
                     index++;
                 }
@@ -189,7 +213,10 @@ namespace CBHK.Utility.Data.Mcdoc
         private static bool IsListItem(string line, out string body)
         {
             body = "";
-            if (line.Length < 2) return false;
+            if (line.Length < 2)
+            {
+                return false;
+            }
             var mark = line[0];
             if ((mark == '-' || mark == '*' || mark == '+') && line[1] == ' ')
             {
@@ -218,12 +245,18 @@ namespace CBHK.Utility.Data.Mcdoc
         private static List<Inline> ParseInline(string text)
         {
             var result = new List<Inline>();
-            if (string.IsNullOrEmpty(text)) return result;
+            if (string.IsNullOrEmpty(text))
+            {
+                return result;
+            }
             var buffer = new StringBuilder();
 
             void Flush()
             {
-                if (buffer.Length == 0) return;
+                if (buffer.Length == 0)
+                {
+                    return;
+                }
                 result.Add(new Run(buffer.ToString()));
                 buffer.Clear();
             }
@@ -301,7 +334,10 @@ namespace CBHK.Utility.Data.Mcdoc
                             var link = new Hyperlink(new Run(label)) { ToolTip = url };
                             try
                             {
-                                if (Uri.TryCreate(url, UriKind.Absolute, out var uri)) link.NavigateUri = uri;
+                                if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                                {
+                                    link.NavigateUri = uri;
+                                }
                             }
                             catch
                             {
@@ -323,5 +359,6 @@ namespace CBHK.Utility.Data.Mcdoc
             Flush();
             return result;
         }
+        #endregion
     }
 }

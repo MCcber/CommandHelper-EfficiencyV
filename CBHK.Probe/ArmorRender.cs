@@ -36,7 +36,10 @@ namespace CBHK.Probe
                 : outputDirectory;
             Directory.CreateDirectory(output);
 
-            if (string.IsNullOrEmpty(variant)) variant = "full";
+            if (string.IsNullOrEmpty(variant))
+            {
+                variant = "full";
+            }
             bool glow = variant.StartsWith("glow", StringComparison.OrdinalIgnoreCase) || variant.Contains("glow", StringComparison.OrdinalIgnoreCase);
             bool stage = variant.StartsWith("stage", StringComparison.OrdinalIgnoreCase);
             bool stageSmall = stage && variant.Contains("small", StringComparison.OrdinalIgnoreCase);
@@ -46,7 +49,10 @@ namespace CBHK.Probe
             bool withArmor = !glow && !string.Equals(variant, "bare", StringComparison.OrdinalIgnoreCase);
             bool withTrim = withArmor && !string.Equals(variant, "armor", StringComparison.OrdinalIgnoreCase);
             bool headOnly = string.Equals(variant, "helmet", StringComparison.OrdinalIgnoreCase);
-            if (headOnly) withTrim = false;
+            if (headOnly)
+            {
+                withTrim = false;
+            }
             TrimSyntax syntax = withTrim ? TrimSyntax.Component : TrimSyntax.None;
 
             string root = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
@@ -67,7 +73,7 @@ namespace CBHK.Probe
                 return 1;
             }
 
-            if (!ArmorEquipmentRenderer.TryCreate(root, trims, out ArmorEquipmentRenderer renderer, out error))
+            if (!ArmorRenderer.TryCreate(root, trims, out ArmorRenderer renderer, out error))
             {
                 Console.WriteLine("[错误] 盔甲渲染器建不起来：" + error);
                 return 1;
@@ -80,7 +86,7 @@ namespace CBHK.Probe
             Console.WriteLine("[信息] 架体贴图=" + (atlas is null ? "缺 " + standTexture : atlas.PixelWidth + "x" + atlas.PixelHeight));
             Material baseMaterial = atlas is null
                 ? new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(0xC8, 0xC8, 0xC8)))
-                : ArmorEquipmentRenderer.TexturedMaterial(atlas);
+                : TextureMaterialFactory.Create(atlas);
             ModelScene scene = new(meshes, binding, baseMaterial, glow ? stand : null);
             PoseState pose = PoseState.Default;
             if (glow)
@@ -210,7 +216,7 @@ namespace CBHK.Probe
                 Pump();
             }
             Geometry outline = viewport.OutlineGeometry;
-            Console.WriteLine("[信息] 轮廓=" + (outline is null ? "无" : string.Format("x={0:F1}..{1:F1} y={2:F1}..{3:F1}", outline.Bounds.Left, outline.Bounds.Right, outline.Bounds.Top, outline.Bounds.Bottom)));
+            Console.WriteLine("[信息] 轮廓=" + (outline is null ? "无" : $"x={outline.Bounds.Left:F1}..{outline.Bounds.Right:F1} y={outline.Bounds.Top:F1}..{outline.Bounds.Bottom:F1}"));
 
             PerspectiveCamera measure = new();
             ModelCameraPresets.ApplyLens(measure, window.ActualWidth, window.ActualHeight);
@@ -249,14 +255,20 @@ namespace CBHK.Probe
         {
             foreach (ArmorPiece piece in pieces)
             {
-                if (!string.Equals(piece.BoneName, boneName, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(piece.BoneName, boneName, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
 
                 MeshGeometry3D mesh = piece.Geometry;
                 string[] faces = ["north", "south", "east", "west", "up", "down"];
                 for (int quad = 0; quad < faces.Length; quad++)
                 {
                     int first = quad * 4;
-                    if (first + 3 >= mesh.TextureCoordinates.Count) break;
+                    if (first + 3 >= mesh.TextureCoordinates.Count)
+                    {
+                        break;
+                    }
 
                     Console.WriteLine("[信息] UV " + piece.BoneName + "." + faces[quad]
                         + " u=" + mesh.TextureCoordinates[first].X.ToString("F4")
@@ -304,14 +316,20 @@ namespace CBHK.Probe
 
             foreach (Visual3D child in visual.Children)
             {
-                if (child is ModelVisual3D nested) Walk(nested, matrix, label, pieces, camera, width, height);
+                if (child is ModelVisual3D nested)
+                {
+                    Walk(nested, matrix, label, pieces, camera, width, height);
+                }
             }
         }
 
         private static string ScreenRect(Rect3D bounds, Matrix3D matrix, PerspectiveCamera camera,
             double width, double height)
         {
-            if (bounds.IsEmpty) return "空";
+            if (bounds.IsEmpty)
+            {
+                return "空";
+            }
 
             double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue, maxY = double.MinValue;
             for (int corner = 0; corner < 8; corner++)
@@ -322,15 +340,17 @@ namespace CBHK.Probe
                     bounds.Z + ((corner & 4) == 0 ? 0 : bounds.SizeZ));
 
                 Point screen = Project(camera, width, height, matrix.Transform(point));
-                if (double.IsNaN(screen.X)) return "在相机后面";
+                if (double.IsNaN(screen.X))
+                {
+                    return "在相机后面";
+                }
                 minX = Math.Min(minX, screen.X);
                 maxX = Math.Max(maxX, screen.X);
                 minY = Math.Min(minY, screen.Y);
                 maxY = Math.Max(maxY, screen.Y);
             }
 
-            return string.Format("x={0:F0}..{1:F0} w={2:F0} y={3:F0}..{4:F0} h={5:F0}",
-                minX, maxX, maxX - minX, minY, maxY, maxY - minY);
+            return $"x={minX:F0}..{maxX:F0} w={maxX - minX:F0} y={minY:F0}..{maxY:F0} h={maxY - minY:F0}";
         }
 
         private static Point Project(PerspectiveCamera camera, double width, double height, Point3D point)
@@ -344,7 +364,10 @@ namespace CBHK.Probe
 
             Vector3D offset = point - camera.Position;
             double depth = Vector3D.DotProduct(offset, forward);
-            if (depth <= 1e-6) return new Point(double.NaN, double.NaN);
+            if (depth <= 1e-6)
+            {
+                return new Point(double.NaN, double.NaN);
+            }
 
             // WPF 的 PerspectiveCamera.FieldOfView 是水平视场角，垂直半角正切按高宽比换算。
             double tanX = Math.Tan(camera.FieldOfView * Math.PI / 360);
@@ -356,10 +379,12 @@ namespace CBHK.Probe
 
         private static string Format(Rect3D rect)
         {
-            if (rect.IsEmpty) return "空";
+            if (rect.IsEmpty)
+            {
+                return "空";
+            }
 
-            return string.Format("X={0:F2}..{1:F2} Y={2:F2}..{3:F2} Z={4:F2}..{5:F2}",
-                rect.X, rect.X + rect.SizeX, rect.Y, rect.Y + rect.SizeY, rect.Z, rect.Z + rect.SizeZ);
+            return $"X={rect.X:F2}..{rect.X + rect.SizeX:F2} Y={rect.Y:F2}..{rect.Y + rect.SizeY:F2} Z={rect.Z:F2}..{rect.Z + rect.SizeZ:F2}";
         }
 
         private static void Pump()

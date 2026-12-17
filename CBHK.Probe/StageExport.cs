@@ -10,6 +10,7 @@ namespace CBHK.Probe
     /// <summary>把小景的几何、UV、材质描述、灯光与取景相机导出成 JSON，供离线烘焙脚本使用。</summary>
     internal static class StageExport
     {
+        #region 方法
         public static int Run(string outputPath)
         {
             WindowPerf.EnsureApplication();
@@ -57,7 +58,10 @@ namespace CBHK.Probe
                 ? Path.Combine(Environment.CurrentDirectory, ".scratch", "bake", "stage.json")
                 : outputPath;
             string directory = Path.GetDirectoryName(Path.GetFullPath(path));
-            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
             JsonSerializerOptions options = new() { WriteIndented = false };
             File.WriteAllText(path, JsonSerializer.Serialize(payload, options));
             Console.WriteLine("[信息] 小景导出=" + path + " 面=" + stage.Faces.Count + " 贴图=" + stage.Textures.Count + " 灯具=" + stage.Lights.Count + " 提示=" + note);
@@ -85,11 +89,12 @@ namespace CBHK.Probe
         };
 
 
-        private static double[] Vec(Point3D point) => new[] { point.X, point.Y, point.Z };
+        private static double[] Vec(Point3D point) => [point.X, point.Y, point.Z];
 
-        private static double[] Vec(Vector3D vector) => new[] { vector.X, vector.Y, vector.Z };
+        private static double[] Vec(Vector3D vector) => [vector.X, vector.Y, vector.Z];
 
-        private static double[] Rect(Rect3D rect) => new[] { rect.X, rect.Y, rect.Z, rect.SizeX, rect.SizeY, rect.SizeZ };
+        private static double[] Rect(Rect3D rect) => [rect.X, rect.Y, rect.Z, rect.SizeX, rect.SizeY, rect.SizeZ];
+        #endregion
 
         private sealed record CameraFrame(Point3D Position, Vector3D LookDirection, Vector3D UpDirection, double FieldOfView, double NearPlaneDistance, double FarPlaneDistance);
     }

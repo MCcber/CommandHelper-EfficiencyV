@@ -25,6 +25,7 @@ namespace CBHK.Utility.Data
     /// </summary>
     public sealed class ArmorStandEditHistory
     {
+        #region Field
         /// <summary>
         /// 同键连续改值的合并窗口，单位毫秒。
         /// 比一次拖拽短、比鼠标连点长：滑块一段一段拨动时不该被拆成几十步，两次独立点按又不该粘成一步。
@@ -51,7 +52,9 @@ namespace CBHK.Utility.Data
         private string pendingKey;
 
         private long pendingStamp;
+        #endregion
 
+        #region 构造函数
         public ArmorStandEditHistory()
             : this(new UndoStack<ArmorStandState>())
         {
@@ -70,6 +73,7 @@ namespace CBHK.Utility.Data
             this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
             this.coalesceMilliseconds = coalesceMilliseconds;
         }
+        #endregion
 
         /// <summary>当前值。界面上所有投影都从它读。</summary>
         public ArmorStandState Current => stack.Current;
@@ -81,6 +85,7 @@ namespace CBHK.Utility.Data
             remove => stack.Changed -= value;
         }
 
+        #region Property
         /// <summary>正在回填。这期间的属性变更不入栈。</summary>
         public bool IsRestoring => restoreDepth > 0;
 
@@ -103,7 +108,9 @@ namespace CBHK.Utility.Data
         public int UndoCount => stack.UndoCount + (HasPendingChange ? 1 : 0);
 
         public int RedoCount => HasPendingChange ? 0 : stack.RedoCount;
+        #endregion
 
+        #region 方法
         /// <summary>换成一份新状态并清空历史。载入模型或预设时用。</summary>
         public void Reset(ArmorStandState state)
         {
@@ -158,7 +165,10 @@ namespace CBHK.Utility.Data
         /// </summary>
         public void Flush()
         {
-            if (pending is null) return;
+            if (pending is null)
+            {
+                return;
+            }
 
             ArmorStandState state = pending;
             pending = null;
@@ -169,7 +179,10 @@ namespace CBHK.Utility.Data
         /// <summary>回退一步。先收尾合并窗口，再撤——用户按下撤销时想撤掉的正是刚才那次编辑。</summary>
         public bool Undo()
         {
-            if (dragging || batchDepth > 0) return false;
+            if (dragging || batchDepth > 0)
+            {
+                return false;
+            }
 
             Flush();
             return stack.Undo();
@@ -177,7 +190,10 @@ namespace CBHK.Utility.Data
 
         public bool Redo()
         {
-            if (dragging || batchDepth > 0) return false;
+            if (dragging || batchDepth > 0)
+            {
+                return false;
+            }
 
             Flush();
             return stack.Redo();
@@ -188,7 +204,10 @@ namespace CBHK.Utility.Data
         /// </summary>
         public void BeginDrag()
         {
-            if (restoreDepth > 0 || dragging) return;
+            if (restoreDepth > 0 || dragging)
+            {
+                return;
+            }
 
             Flush();
             dragging = true;
@@ -198,7 +217,10 @@ namespace CBHK.Utility.Data
         /// <summary>结束拖拽：起点与当前值不同才压一步。返回是否真的压了。</summary>
         public bool EndDrag()
         {
-            if (!dragging) return false;
+            if (!dragging)
+            {
+                return false;
+            }
 
             dragging = false;
             return stack.Commit();
@@ -207,7 +229,10 @@ namespace CBHK.Utility.Data
         /// <summary>取消这次拖拽：回到按下那一刻，不产生历史，重做分支保持可用。</summary>
         public void CancelDrag()
         {
-            if (!dragging) return;
+            if (!dragging)
+            {
+                return;
+            }
 
             dragging = false;
             stack.Cancel();
@@ -228,8 +253,14 @@ namespace CBHK.Utility.Data
 
         private bool RecordCore(ArmorStandState state, string key)
         {
-            if (state is null) return false;
-            if (restoreDepth > 0) return false;
+            if (state is null)
+            {
+                return false;
+            }
+            if (restoreDepth > 0)
+            {
+                return false;
+            }
 
             state = Covered(state, stack.Current);
 
@@ -239,7 +270,10 @@ namespace CBHK.Utility.Data
                 return false;
             }
 
-            if (dragging) return stack.Apply(state);
+            if (dragging)
+            {
+                return stack.Apply(state);
+            }
 
             long now = clock();
             if (pending is not null && key is not null
@@ -252,8 +286,14 @@ namespace CBHK.Utility.Data
             }
 
             Flush();
-            if (key is null) return stack.Apply(state);
-            if (state.Equals(stack.Current)) return false;
+            if (key is null)
+            {
+                return stack.Apply(state);
+            }
+            if (state.Equals(stack.Current))
+            {
+                return false;
+            }
 
             pending = state;
             pendingKey = key;
@@ -265,26 +305,41 @@ namespace CBHK.Utility.Data
         {
             if (restoring)
             {
-                if (restoreDepth > 0) restoreDepth--;
+                if (restoreDepth > 0)
+                {
+                    restoreDepth--;
+                }
                 return;
             }
 
-            if (batchDepth == 0) return;
+            if (batchDepth == 0)
+            {
+                return;
+            }
 
             batchDepth--;
-            if (batchDepth > 0) return;
+            if (batchDepth > 0)
+            {
+                return;
+            }
 
             ArmorStandState state = batchLast;
             batchLast = null;
-            if (state is not null) Record(state);
+            if (state is not null)
+            {
+                Record(state);
+            }
         }
+        #endregion
 
         /// <summary><see cref="Restoring"/> 与 <see cref="Batch"/> 共用的作用域：重复 Dispose 不再起作用。</summary>
         private sealed class Scope : IDisposable
         {
+            #region Field
             private ArmorStandEditHistory owner;
 
             private readonly bool restoring;
+            #endregion
 
             public Scope(ArmorStandEditHistory owner, bool restoring)
             {
@@ -295,7 +350,10 @@ namespace CBHK.Utility.Data
             public void Dispose()
             {
                 ArmorStandEditHistory target = owner;
-                if (target is null) return;
+                if (target is null)
+                {
+                    return;
+                }
 
                 owner = null;
                 target.Close(restoring);

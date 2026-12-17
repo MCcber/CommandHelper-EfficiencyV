@@ -624,7 +624,10 @@ namespace CBHK.ViewModel.Generator
 
         private static ImageSource LoadImageSetIcon(string path)
         {
-            if (!File.Exists(path)) return null;
+            if (!File.Exists(path))
+            {
+                return null;
+            }
             try
             {
                 BitmapImage image = new();
@@ -672,6 +675,26 @@ namespace CBHK.ViewModel.Generator
         /// <summary>当前版本该用哪种纹饰写法。界面与命令写出共用这一条判断。</summary>
         private TrimSyntax CurrentTrimSyntax => ArmorStandOutputProfile.TrimSyntaxFor(SelectedVersionText);
 
+        /// <summary>切到会写纹饰的版本时，清掉该版本注册表里没有的花纹或材质；切回旧版本不做这一步，状态留着。</summary>
+        private void DropUnsupportedTrims()
+        {
+            if (CurrentTrimSyntax == TrimSyntax.None || trimState.IsEmpty)
+            {
+                return;
+            }
+
+            RegistryDataService registryData = container.Resolve<RegistryDataService>();
+            HashSet<string> patterns = [.. registryData.GetIds("trim_pattern", SelectedVersionText)];
+            HashSet<string> materials = [.. registryData.GetIds("trim_material", SelectedVersionText)];
+            foreach (TrimEntry entry in trimState.Entries)
+            {
+                if (!patterns.Contains(entry.Trim.Pattern) || !materials.Contains(entry.Trim.Material))
+                {
+                    trimState = trimState.Without(entry.Slot);
+                }
+            }
+        }
+
         /// <summary>纹饰物品遮罩的目录（部署目录下，由 csproj 拷过去）。</summary>
         private static string TrimMaskDirectory =>
             System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resource", "Common", "Image", "Trims", "items");
@@ -680,7 +703,10 @@ namespace CBHK.ViewModel.Generator
         {
             foreach ((EquipmentSlot each, string title) in SlotTitles)
             {
-                if (each == slot) return title;
+                if (each == slot)
+                {
+                    return title;
+                }
             }
             return slot.ToString();
         }
@@ -715,7 +741,10 @@ namespace CBHK.ViewModel.Generator
         {
             foreach (EquipmentSlotRow row in EquipmentSlots)
             {
-                if (row.Slot == slot) return row;
+                if (row.Slot == slot)
+                {
+                    return row;
+                }
             }
             return null;
         }
@@ -723,7 +752,10 @@ namespace CBHK.ViewModel.Generator
         /// <summary>槽位图标：物品本体图标 + 纹饰遮罩。装备本体图标缺失时返回 null，界面显示占位。</summary>
         private ImageSource BuildSlotIcon(EquipmentSlot slot, ItemStack item, ArmorTrim trim, TrimSyntax syntax)
         {
-            if (item is null) return null;
+            if (item is null)
+            {
+                return null;
+            }
 
             string iconPath = ItemIconPathOf(item);
             string maskFile = TrimIconComposer.MaskFileNameOf(slot);
@@ -741,11 +773,17 @@ namespace CBHK.ViewModel.Generator
         /// <summary>物品本体图标的路径（ImageSet 下的 16×16 图）；没有这张图就返回 null。</summary>
         private string ItemIconPathOf(ItemStack item)
         {
-            if (item is null || string.IsNullOrEmpty(item.ItemId)) return null;
+            if (item is null || string.IsNullOrEmpty(item.ItemId))
+            {
+                return null;
+            }
 
             string id = item.ItemId;
             int colon = id.IndexOf(':');
-            if (colon >= 0) id = id[(colon + 1)..];
+            if (colon >= 0)
+            {
+                id = id[(colon + 1)..];
+            }
 
             string path = Resource.ImageSetDirectoryPath + id + ".png";
             return File.Exists(path) ? path : null;
@@ -779,16 +817,17 @@ namespace CBHK.ViewModel.Generator
             FillOptions(TrimPatterns, registryData.GetIds("trim_pattern", version));
             FillOptions(TrimMaterials, registryData.GetIds("trim_material", version));
 
-            SelectedTrimPattern = FindOption(TrimPatterns, SelectedTrimPattern?.Text)
-                ?? (TrimPatterns.Count > 0 ? TrimPatterns[0] : null);
-            SelectedTrimMaterial = FindOption(TrimMaterials, SelectedTrimMaterial?.Text)
-                ?? (TrimMaterials.Count > 0 ? TrimMaterials[0] : null);
+            SelectedTrimPattern = FindOption(TrimPatterns, SelectedTrimPattern?.Text);
+            SelectedTrimMaterial = FindOption(TrimMaterials, SelectedTrimMaterial?.Text);
         }
 
         private static void FillOptions(ObservableCollection<VectorTextComboBoxItem> options, IReadOnlyList<string> ids)
         {
             options.Clear();
-            if (ids is null) return;
+            if (ids is null)
+            {
+                return;
+            }
 
             foreach (string id in ids)
             {
@@ -798,11 +837,17 @@ namespace CBHK.ViewModel.Generator
 
         private static VectorTextComboBoxItem FindOption(ObservableCollection<VectorTextComboBoxItem> options, string text)
         {
-            if (string.IsNullOrEmpty(text)) return null;
+            if (string.IsNullOrEmpty(text))
+            {
+                return null;
+            }
 
             foreach (VectorTextComboBoxItem option in options)
             {
-                if (option.Text == text) return option;
+                if (option.Text == text)
+                {
+                    return option;
+                }
             }
             return null;
         }
@@ -890,14 +935,20 @@ namespace CBHK.ViewModel.Generator
         /// <summary>选中某个槽位，纹饰页跟着换。</summary>
         private void SelectEquipmentSlot(EquipmentSlotRow row)
         {
-            if (row is not null) SelectedEquipmentSlot = row;
+            if (row is not null)
+            {
+                SelectedEquipmentSlot = row;
+            }
         }
 
         [RelayCommand]
         /// <summary>清空某个槽位。</summary>
         private void ClearEquipmentSlot(EquipmentSlotRow row)
         {
-            if (row is null || !row.HasItem) return;
+            if (row is null || !row.HasItem)
+            {
+                return;
+            }
 
             SetSlotItem(row.Slot, null);
             EquipmentNote = TitleOf(row.Slot) + " 已清空";
@@ -908,7 +959,10 @@ namespace CBHK.ViewModel.Generator
         private void ApplyTrim()
         {
             EquipmentSlotRow row = SelectedEquipmentSlot;
-            if (row?.Item is null) return;
+            if (row?.Item is null)
+            {
+                return;
+            }
 
             ArmorTrim trim = new(SelectedTrimPattern?.Text, SelectedTrimMaterial?.Text);
             if (!trim.IsComplete)
@@ -927,7 +981,10 @@ namespace CBHK.ViewModel.Generator
         private void RemoveTrim()
         {
             EquipmentSlotRow row = SelectedEquipmentSlot;
-            if (row?.Item is null || trimState.Get(row.Slot) is null) return;
+            if (row?.Item is null || trimState.Get(row.Slot) is null)
+            {
+                return;
+            }
 
             trimState = trimState.Without(row.Slot);
             RebuildEquipmentSlots();
@@ -1026,13 +1083,25 @@ namespace CBHK.ViewModel.Generator
             NbtFields.Clear();
             foreach (NbtFieldDescriptor field in declared)
             {
-                if (!field.IsAvailableAt(version)) continue;
+                if (!field.IsAvailableAt(version))
+                {
+                    continue;
+                }
                 // 继承链上的字段（血量、速度、药水效果……）不是盔甲架自己的，本页只留盔甲架自有字段与生成器那 11 个开关。
-                if (!field.IsOwn && !EntityFlags.CanWrite(field.Name)) continue;
+                if (!field.IsOwn && !EntityFlags.CanWrite(field.Name))
+                {
+                    continue;
+                }
                 // 控制部位交互的权限位由「姿态」页的开关维护，本页不列这一条。
-                if (field.Name == "DisabledSlots") continue;
+                if (field.Name == "DisabledSlots")
+                {
+                    continue;
+                }
                 // 本页只留复选框：Pose、equipment 这类由专用界面维护的字段没有可勾的东西，也不列。
-                if (!field.CanToggle) continue;
+                if (!field.CanToggle)
+                {
+                    continue;
+                }
 
                 string hint = DescribeFor(field.Name);
 
@@ -1070,6 +1139,8 @@ namespace CBHK.ViewModel.Generator
             using (editHistory.Restoring())
             {
                 RebuildNbtFields();
+                // 目标版本写不出的纹饰不能留在状态里，否则下拉、预览和写出的命令会各说各话。
+                DropUnsupportedTrims();
                 // 装备行也依赖版本：纹饰写法（标签 / 组件）和候选清单都跟着版本走。
                 RebuildEquipmentSlots();
             }
@@ -1083,7 +1154,10 @@ namespace CBHK.ViewModel.Generator
         {
             if (isChecked)
             {
-                if (!BoolTypeNBT.Contains(name)) BoolTypeNBT.Add(name);
+                if (!BoolTypeNBT.Contains(name))
+                {
+                    BoolTypeNBT.Add(name);
+                }
             }
             else
             {
@@ -1157,7 +1231,10 @@ namespace CBHK.ViewModel.Generator
                 get
                 {
                     string text = (string.IsNullOrEmpty(Hint) ? Name : Hint) + "\n" + TypeText;
-                    if (!IsWritable) text += "\n" + DisabledReason;
+                    if (!IsWritable)
+                    {
+                        text += "\n" + DisabledReason;
+                    }
                     return text;
                 }
             }
@@ -1191,8 +1268,14 @@ namespace CBHK.ViewModel.Generator
                 get => isCheckedField;
                 set
                 {
-                    if (!SetProperty(ref isCheckedField, value)) return;
-                    if (IsWritable) onCheckedChanged?.Invoke(Name, value);
+                    if (!SetProperty(ref isCheckedField, value))
+                    {
+                        return;
+                    }
+                    if (IsWritable)
+                    {
+                        onCheckedChanged?.Invoke(Name, value);
+                    }
                 }
             }
         }
@@ -1242,7 +1325,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void UndoEdit()
         {
-            if (!editHistory.Undo()) return;
+            if (!editHistory.Undo())
+            {
+                return;
+            }
 
             ApplyHistoryState(editHistory.Current);
         }
@@ -1251,7 +1337,10 @@ namespace CBHK.ViewModel.Generator
         /// <summary>重做一步。</summary>
         private void RedoEdit()
         {
-            if (!editHistory.Redo()) return;
+            if (!editHistory.Redo())
+            {
+                return;
+            }
 
             ApplyHistoryState(editHistory.Current);
         }
@@ -1264,7 +1353,10 @@ namespace CBHK.ViewModel.Generator
         [RelayCommand(CanExecute = nameof(CanUndoEdit))]
         private void UndoShortcut()
         {
-            if (TextInputFocus.IsEditingCurrent) return;
+            if (TextInputFocus.IsEditingCurrent)
+            {
+                return;
+            }
 
             UndoEdit();
         }
@@ -1273,7 +1365,10 @@ namespace CBHK.ViewModel.Generator
         [RelayCommand(CanExecute = nameof(CanRedoEdit))]
         private void RedoShortcut()
         {
-            if (TextInputFocus.IsEditingCurrent) return;
+            if (TextInputFocus.IsEditingCurrent)
+            {
+                return;
+            }
 
             RedoEdit();
         }
@@ -1292,7 +1387,10 @@ namespace CBHK.ViewModel.Generator
         /// <summary>离散编辑：一次调用一步。</summary>
         private void RecordState()
         {
-            if (editHistory.IsRestoring) return;
+            if (editHistory.IsRestoring)
+            {
+                return;
+            }
 
             editHistory.Record(BuildState());
             RefreshHistoryState();
@@ -1301,7 +1399,10 @@ namespace CBHK.ViewModel.Generator
         /// <summary>连续编辑：同一个键在合并窗口内的连续改值算一步。键就是属性名。</summary>
         private void RecordProperty(string key)
         {
-            if (editHistory.IsRestoring) return;
+            if (editHistory.IsRestoring)
+            {
+                return;
+            }
 
             editHistory.Record(BuildState(), key);
             RefreshHistoryState();
@@ -1348,7 +1449,10 @@ namespace CBHK.ViewModel.Generator
 
             foreach (NbtFieldItem item in NbtFields)
             {
-                if (item.IsWritable) item.IsChecked = BoolTypeNBT.Contains(item.Name);
+                if (item.IsWritable)
+                {
+                    item.IsChecked = BoolTypeNBT.Contains(item.Name);
+                }
             }
 
             // 撤销/重做把开关摊回来之后，视口也要跟着回到当时的样子。
@@ -1418,7 +1522,10 @@ namespace CBHK.ViewModel.Generator
         /// <param name="e"></param>
         public void Version_SelectionChanged(object sender, RoutedEventArgs e)
         {
-            if (textStyleEditor is null) return;
+            if (textStyleEditor is null)
+            {
+                return;
+            }
 
             textStyleEditor.Version = SelectedVersionText;
         }
@@ -1434,10 +1541,16 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void SetItem(EquipmentSlotRow row)
         {
-            if (row is null) return;
+            if (row is null)
+            {
+                return;
+            }
 
             ItemView item = new() { AsInternalTool = true };
-            if (item.ShowDialog() != true) return;
+            if (item.ShowDialog() != true)
+            {
+                return;
+            }
 
             if (item.DataContext is not ItemViewModel itemContext
                 || itemContext.ItemPageList.Count == 0
@@ -1471,7 +1584,10 @@ namespace CBHK.ViewModel.Generator
             {
                 foreach (NbtFieldItem item in NbtFields)
                 {
-                    if (item.IsWritable) item.IsChecked = !item.IsChecked;
+                    if (item.IsWritable)
+                    {
+                        item.IsChecked = !item.IsChecked;
+                    }
                 }
             }
         }
@@ -1489,7 +1605,10 @@ namespace CBHK.ViewModel.Generator
             {
                 foreach (NbtFieldItem item in NbtFields)
                 {
-                    if (item.IsWritable) item.IsChecked = isSelectedAll;
+                    if (item.IsWritable)
+                    {
+                        item.IsChecked = isSelectedAll;
+                    }
                 }
             }
         }
@@ -1526,7 +1645,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "盔甲架生成成功！数据已进入剪切板",
                     SubMessage = "盔甲架生成器",
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "armor_stand.png", UriKind.RelativeOrAbsolute))
+                    Icon = Resource.GetGeneratorIcon("armorstand")
                 });
             }
             #endregion
@@ -1551,7 +1670,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ResetAllPose()
         {
-            if (!CanResetAllPose) return;
+            if (!CanResetAllPose)
+            {
+                return;
+            }
 
             // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
             using (editHistory.Batch())
@@ -1567,7 +1689,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ResetHeadPose()
         {
-            if (!CanResetHeadPose) return;
+            if (!CanResetHeadPose)
+            {
+                return;
+            }
 
             // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
             using (editHistory.Batch())
@@ -1583,7 +1708,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ResetBodyPose()
         {
-            if (!CanResetBodyPose) return;
+            if (!CanResetBodyPose)
+            {
+                return;
+            }
 
             // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
             using (editHistory.Batch())
@@ -1599,7 +1727,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ResetLeftArmPose()
         {
-            if (!CanResetLeftArmPose) return;
+            if (!CanResetLeftArmPose)
+            {
+                return;
+            }
 
             // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
             using (editHistory.Batch())
@@ -1615,7 +1746,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ResetRightArmPose()
         {
-            if (!CanResetRightArmPose) return;
+            if (!CanResetRightArmPose)
+            {
+                return;
+            }
 
             // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
             using (editHistory.Batch())
@@ -1631,7 +1765,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ResetLeftLegPose()
         {
-            if (!CanResetLeftLegPose) return;
+            if (!CanResetLeftLegPose)
+            {
+                return;
+            }
 
             // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
             using (editHistory.Batch())
@@ -1647,7 +1784,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void ResetRightLegPose()
         {
-            if (!CanResetRightLegPose) return;
+            if (!CanResetRightLegPose)
+            {
+                return;
+            }
 
             // 一条命令 = 一步：这些轴一起归零，历史里不该留下这么多条。
             using (editHistory.Batch())
@@ -1708,33 +1848,62 @@ namespace CBHK.ViewModel.Generator
 
         private static string JoinNotes(string first, string second)
         {
-            if (string.IsNullOrEmpty(first)) return second ?? "";
-            if (string.IsNullOrEmpty(second)) return first;
+            if (string.IsNullOrEmpty(first))
+            {
+                return second ?? "";
+            }
+            if (string.IsNullOrEmpty(second))
+            {
+                return first;
+            }
             return first + PreviewNotes.Separator + second;
         }
 
         /// <summary>首次载入预览时启动室内小景的后台准备；之后一直复用同一份任务与成景，不随版本、装备或姿态重建。</summary>
         private void EnsurePreviewStage()
         {
-            previewStageTask ??= CBHK.Model.Preview.PreviewStage.CreateBakedDefaultAsync();
+            if (previewStageTask is null || previewStageTask.IsFaulted || previewStageTask.IsCanceled)
+            {
+                previewStageTask = CBHK.Model.Preview.PreviewStage.CreateBakedDefaultAsync();
+            }
         }
 
         /// <summary>等后台图集/混光/材质准备完成，回到 UI 线程挂上小景并记下缺图提示。</summary>
         private async Task ApplyPreviewStageAsync()
         {
-            if (previewStage is not null) return;
+            if (previewStage is not null)
+            {
+                return;
+            }
 
             EnsurePreviewStage();
-            (PreviewStage stage, string note) = await previewStageTask;
-            if (previewStage is not null) return;
+            try
+            {
+                (PreviewStage stage, string note) = await previewStageTask;
+                if (previewStage is not null)
+                {
+                    return;
+                }
 
-            PreviewStage = stage;
-            stageNote = note;
-            if (string.IsNullOrEmpty(stageNote)) return;
+                PreviewStage = stage;
+                stageNote = note;
+                if (string.IsNullOrEmpty(stageNote))
+                {
+                    return;
+                }
 
-            previewNotes.SetScene(JoinNotes(previewNotes.Scene, stageNote));
-            RefreshNoteVisibility();
-            PreviewLog.Write("[场景] 小景 提示=" + stageNote);
+                previewNotes.SetScene(JoinNotes(previewNotes.Scene, stageNote));
+                RefreshNoteVisibility();
+                PreviewLog.Write("[场景] 小景 提示=" + stageNote);
+            }
+            catch (Exception exception)
+            {
+                // 失败的任务不能留在缓存里，否则之后每次载入都会 await 同一个异常。
+                previewStageTask = null;
+                previewNotes.SetScene(JoinNotes(previewNotes.Scene, "小景准备失败：" + exception.Message));
+                RefreshNoteVisibility();
+                PreviewLog.Write("[场景] 小景准备失败：" + exception.Message);
+            }
         }
 
         /// <summary>
@@ -1764,7 +1933,10 @@ namespace CBHK.ViewModel.Generator
         /// <summary>换版本时把架体格子的材质换成该版本对应的图集（木纹 1.14 起、底盘石纹 1.18 起）。</summary>
         private void RefreshStandTexture()
         {
-            if (PreviewScene is null) return;
+            if (PreviewScene is null)
+            {
+                return;
+            }
 
             string version = SelectedVersionText;
             Material material = ArmorStandPreviewAssets.LoadStandMaterial(version, out string textureNote);
@@ -1836,7 +2008,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void RefreshArmorPreview()
         {
-            if (PreviewScene is null) return;
+            if (PreviewScene is null)
+            {
+                return;
+            }
 
             if (previewAssets.Renderer is null)
             {
@@ -1862,7 +2037,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private void RefreshPreviewFlags()
         {
-            if (PreviewScene is null) return;
+            if (PreviewScene is null)
+            {
+                return;
+            }
 
             EntityFlags flags = BuildFlags();
             StandAppearance appearance = StandAppearance.From(flags);
@@ -1885,7 +2063,10 @@ namespace CBHK.ViewModel.Generator
         /// <summary>界面滑块改了姿态轴：按部位合并记一步。同步回填（视口拖拽写 PreviewPose、撤销回填）不算用户编辑。</summary>
         private void OnPoseEditorPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName is null || PoseEditor.IsSyncing) return;
+            if (e.PropertyName is null || PoseEditor.IsSyncing)
+            {
+                return;
+            }
             if (ArmorStandPoseEditor.PoseAxisNames.Contains(e.PropertyName))
             {
                 RecordProperty(ArmorStandPoseEditor.PartKeyOf(e.PropertyName));
@@ -1895,9 +2076,15 @@ namespace CBHK.ViewModel.Generator
         protected override void OnPropertyChanged(PropertyChangedEventArgs e)
         {
             base.OnPropertyChanged(e);
-            if (e.PropertyName is null) return;
+            if (e.PropertyName is null)
+            {
+                return;
+            }
 
-            if (DisabledSlotNames.Contains(e.PropertyName)) RecordState();
+            if (DisabledSlotNames.Contains(e.PropertyName))
+            {
+                RecordState();
+            }
         }
 
         /// <summary>
@@ -1931,7 +2118,10 @@ namespace CBHK.ViewModel.Generator
         private static ImmutableArray<string> ParseTags(string fragment)
         {
             const string Head = "Tags:[";
-            if (string.IsNullOrWhiteSpace(fragment)) return ImmutableArray<string>.Empty;
+            if (string.IsNullOrWhiteSpace(fragment))
+            {
+                return ImmutableArray<string>.Empty;
+            }
 
             string text = fragment.Trim().TrimEnd(',');
             if (!text.StartsWith(Head, StringComparison.Ordinal) || !text.EndsWith(']'))
@@ -1940,13 +2130,19 @@ namespace CBHK.ViewModel.Generator
             }
 
             string inner = text[Head.Length..^1];
-            if (inner.Length == 0) return ImmutableArray<string>.Empty;
+            if (inner.Length == 0)
+            {
+                return ImmutableArray<string>.Empty;
+            }
 
             ImmutableArray<string>.Builder builder = ImmutableArray.CreateBuilder<string>();
             foreach (string part in inner.Split("\",\""))
             {
                 string tag = part.Trim('"');
-                if (tag.Length > 0) builder.Add(tag);
+                if (tag.Length > 0)
+                {
+                    builder.Add(tag);
+                }
             }
             return builder.ToImmutable();
         }

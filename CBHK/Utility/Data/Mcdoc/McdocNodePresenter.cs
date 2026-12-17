@@ -12,6 +12,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public abstract class McdocNodePresenter
     {
+        #region Field
         /// <summary>union 下拉里的"未设置"项（misode 的 unset）。</summary>
         public const string UnsetLabel = "（未设置）";
 
@@ -24,7 +25,9 @@ namespace CBHK.Utility.Data.Mcdoc
             Name = UnsetLabel,
             Value = new MetaValue { LiteralValue = -1 },
         };
+        #endregion
 
+        #region 方法
         public abstract bool CanPresent(McdocType type);
 
         public abstract McdocNodeHead Describe(McdocTreeNode node);
@@ -41,6 +44,7 @@ namespace CBHK.Utility.Data.Mcdoc
         public virtual void PopulateChildren(McdocTreeNode node, McdocType type, McdocJsonValue json, McdocBuildContext context)
         {
         }
+        #endregion
 
         /// <summary>子行用下标做标签（列表 / 元组），投影层不再自己判断类型。</summary>
         public virtual bool IsListLike => false;
@@ -54,6 +58,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>根节点是否摊平子级（misode McdocRoot 的 struct 分支）。</summary>
         public virtual bool FlattensRoot => false;
 
+        #region 方法
         /// <summary>union 切分支时把编辑状态镜像到行上（misode 的 UnionHead + 标量分支合并）。</summary>
         public virtual void ApplyBranch(McdocTreeNode node, McdocTreeNode branchNode)
         {
@@ -78,9 +83,15 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>任意 JSON 的推断类型短名（string/int/object/list...）。</summary>
         protected static string TypeHintFor(McdocTreeNode node)
         {
-            if (node?.Type?.Kind != McdocTypeKind.Any) return "";
+            if (node?.Type?.Kind != McdocTypeKind.Any)
+            {
+                return "";
+            }
             var inferred = node.Json?.InferType();
-            if (inferred is null) return "";
+            if (inferred is null)
+            {
+                return "";
+            }
             return inferred.Kind switch
             {
                 McdocTypeKind.Struct => "object",
@@ -97,7 +108,10 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 var attribute = type?.Attributes?.FirstOrDefault(item => item?.Name == "color");
                 var kind = attribute?.Value?.AsString();
-                if (!string.IsNullOrEmpty(kind)) return kind;
+                if (!string.IsNullOrEmpty(kind))
+                {
+                    return kind;
+                }
             }
             return "";
         }
@@ -126,15 +140,30 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static bool HasSelfClearGesture(McdocTreeNode node)
         {
-            if (node is null) return false;
+            if (node is null)
+            {
+                return false;
+            }
             // union：unset 在分支下拉里（（未设置）哨兵），与标量镜像无关
-            if (node.Type?.Kind == McdocTypeKind.Union) return true;
+            if (node.Type?.Kind == McdocTypeKind.Union)
+            {
+                return true;
+            }
             // hex 颜色走取色器：没有"清空"这个手势
-            if (ColorKindFor(node) == "hex_rgb") return false;
+            if (ColorKindFor(node) == "hex_rgb")
+            {
+                return false;
+            }
             // 图标位 + 候选下拉（item/block 的 #[id]）：只能选候选，清空要靠（未设置）
-            if (IsIconSelectFor(node)) return HasUnsetOption(node);
+            if (IsIconSelectFor(node))
+            {
+                return HasUnsetOption(node);
+            }
             var editor = MirroredEditorKind(node);
-            if (editor == McdocEditorKind.None) editor = EditorKindFor(node.Type, node.UseSelect);
+            if (editor == McdocEditorKind.None)
+            {
+                editor = EditorKindFor(node.Type, node.UseSelect);
+            }
             return editor switch
             {
                 // 文本框变体清空即删键；但 UseSelect / AllowCustomValue 走的是"只有下拉"，得靠（未设置）反选
@@ -152,38 +181,73 @@ namespace CBHK.Utility.Data.Mcdoc
         protected static IReadOnlyList<string> DiagnosticsFor(McdocTreeNode node)
         {
             var list = new List<string>();
-            if (!string.IsNullOrEmpty(node.Error)) list.Add(node.Error);
-            if (node.Diagnostics is { Count: > 0 }) list.AddRange(node.Diagnostics);
-            if (list.Count == 0) return null;
+            if (!string.IsNullOrEmpty(node.Error))
+            {
+                list.Add(node.Error);
+            }
+            if (node.Diagnostics is { Count: > 0 })
+            {
+                list.AddRange(node.Diagnostics);
+            }
+            if (list.Count == 0)
+            {
+                return null;
+            }
             // 构建期挂上的「缺少必填键：x」是**当时的**判定：键后来补上了，它就该自己消失。
             // 按现在的文档重新判定一次（不是按消息特判业务，而是同一条规则的重算即覆盖）。
             list.RemoveAll(text => IsStaleMissingKeyMessage(node, text));
             return list.Count == 0 ? null : list;
         }
+        #endregion
 
         private const string MissingKeyPrefix = "缺少必填键";
 
+        #region 方法
         private static bool IsStaleMissingKeyMessage(McdocTreeNode node, string text)
         {
-            if (string.IsNullOrEmpty(text) || !text.StartsWith(MissingKeyPrefix, StringComparison.Ordinal)) return false;
+            if (string.IsNullOrEmpty(text) || !text.StartsWith(MissingKeyPrefix, StringComparison.Ordinal))
+            {
+                return false;
+            }
             var separator = text.IndexOf('：');
-            if (separator < 0 || separator + 1 >= text.Length) return false;
+            if (separator < 0 || separator + 1 >= text.Length)
+            {
+                return false;
+            }
             var field = text.Substring(separator + 1).Trim();
             var json = node?.Json;
-            if (json is null) return false;                       // 还是空壳：提醒有效
-            if (json.Kind != McdocJsonKind.Object) return true;   // 已经不是对象了，这条提醒不再成立
+            if (json is null)
+            {
+                return false;                       // 还是空壳：提醒有效
+            }
+            if (json.Kind != McdocJsonKind.Object)
+            {
+                return true;   // 已经不是对象了，这条提醒不再成立
+            }
             return (json.Properties ?? []).Any(item => string.Equals(item.Key, field, StringComparison.Ordinal));
         }
 
         /// <summary>空值占位（旧管线拿字段名当水印，这里给类型提示，对应 misode 的 placeholder）。</summary>
         protected static string PlaceholderFor(McdocTreeNode node)
         {
-            if (!string.IsNullOrEmpty(node?.Watermark)) return node.Watermark;
+            if (!string.IsNullOrEmpty(node?.Watermark))
+            {
+                return node.Watermark;
+            }
             var type = node?.Type ?? node?.DeclaredType;
-            if (type is null || type.Kind is McdocTypeKind.Enum or McdocTypeKind.Union) return "";
-            if (ColorKindFor(node) == "hex_rgb") return "#rrggbb";
+            if (type is null || type.Kind is McdocTypeKind.Enum or McdocTypeKind.Union)
+            {
+                return "";
+            }
+            if (ColorKindFor(node) == "hex_rgb")
+            {
+                return "#rrggbb";
+            }
             var registry = McdocSelectOptions.Resolve(type)?.Registry;
-            if (!string.IsNullOrEmpty(registry)) return registry;
+            if (!string.IsNullOrEmpty(registry))
+            {
+                return registry;
+            }
             return type.Kind switch
             {
                 McdocTypeKind.String => "string",
@@ -200,11 +264,17 @@ namespace CBHK.Utility.Data.Mcdoc
             // misode 的 StringHead 拿的是 simplify 之后的类型：只要最终是 string（Reference 本该被解析成 string），
             // 且 #[id] 指向看得见的 id 空间，就给图标位（McdocRenderer.tsx:209）。未解析的 Reference 也算——
             // 候选值已经由 McdocSelectOptions 填过，图标位与候选同源。
-            if (node?.Type?.Kind is not (McdocTypeKind.String or McdocTypeKind.Enum or McdocTypeKind.Reference)) return false;
+            if (node?.Type?.Kind is not (McdocTypeKind.String or McdocTypeKind.Enum or McdocTypeKind.Reference))
+            {
+                return false;
+            }
             // 声明类型常被指令包装（Mapped / Union / Reference，例如 advancement 的 display.icon = until/since 联合），
             // #[id] 实际落在**求值出来的**那一层上：只查 DeclaredType 会漏掉 `display.icon.id` 这种（真机实测 registry 在 Type 上）。
             var registry = McdocSelectOptions.Resolve(node.DeclaredType)?.Registry;
-            if (string.IsNullOrEmpty(registry)) registry = McdocSelectOptions.Resolve(node.Type)?.Registry;
+            if (string.IsNullOrEmpty(registry))
+            {
+                registry = McdocSelectOptions.Resolve(node.Type)?.Registry;
+            }
             // 贴图在 ImageSet（按 id 平铺），缺图的项自动只显示文字，所以这里只管"这个 id 空间有没有图"。
             return registry is "item" or "block" or "entity" or "entity_type";
         }
@@ -239,5 +309,6 @@ namespace CBHK.Utility.Data.Mcdoc
                     "Enum" => McdocEditorKind.Enum,
                     _ => McdocEditorKind.None,
                 };
+        #endregion
     }
 }

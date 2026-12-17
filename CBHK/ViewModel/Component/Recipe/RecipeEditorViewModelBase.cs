@@ -135,7 +135,9 @@ namespace CBHK.ViewModel.Component.Recipe
         protected void AddBuildWarning(string message)
         {
             if (!string.IsNullOrWhiteSpace(message))
+            {
                 buildWarnings.Add(message);
+            }
         }
 
         /// <summary>
@@ -144,7 +146,9 @@ namespace CBHK.ViewModel.Component.Recipe
         protected void PushBuildWarnings(string prefix = "")
         {
             if (buildWarnings.Count == 0 || MessagePopup is null)
+            {
                 return;
+            }
 
             MessagePopup.PushMessage(new GeneratorMessage()
             {
@@ -183,13 +187,17 @@ namespace CBHK.ViewModel.Component.Recipe
         public void PruneItemsToVersion(HashSet<string> validItemIds)
         {
             if (validItemIds is null || validItemIds.Count == 0)
+            {
                 return;
+            }
 
             foreach (RecipeSlotViewModel slot in Slots)
                 PruneSlot(slot, validItemIds);
 
             if (ResultSlot is not null)
+            {
                 PruneSlot(ResultSlot, validItemIds);
+            }
         }
 
         private static void PruneSlot(RecipeSlotViewModel slot, HashSet<string> validItemIds)
@@ -197,11 +205,15 @@ namespace CBHK.ViewModel.Component.Recipe
             for (int i = slot.Items.Count - 1; i >= 0; i--)
             {
                 if (validItemIds.Contains(RecipeSlotViewModel.GetItemId(slot.Items[i])))
+                {
                     continue;
+                }
 
                 slot.Items.RemoveAt(i);
                 if (i < slot.Tags.Count)
+                {
                     slot.Tags.RemoveAt(i);
+                }
             }
 
             slot.EnsureTagSlots();
@@ -247,7 +259,9 @@ namespace CBHK.ViewModel.Component.Recipe
                 Title = "选择配方文件存储路径"
             };
             if (!saveFileDialog.ShowDialog().Value)
+            {
                 return;
+            }
 
             try
             {

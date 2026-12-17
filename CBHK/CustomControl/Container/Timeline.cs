@@ -401,7 +401,7 @@ namespace CBHK.CustomControl.Container
         {
             if(CurrentSplitTimelineClip is not null)
             {
-                #region 字段
+                #region Field
                 ContinuousKeyframeItem splitKeyFrameItem = null;
                 TimeSpan localStartTime = CurrentSplitTimelineClip.StartTime;
                 TimeSpan localSplitTime = animationTimelineTool.ConvertPixelToTime(CurrentSplitTimelineClip.SplitPreviewLineOffsetX, Ruler);
@@ -869,7 +869,7 @@ namespace CBHK.CustomControl.Container
 
             #region 搜索选中队列里最左侧和最右侧的关键帧并删除它们以及之间的所有关键帧
 
-            #region 字段
+            #region Field
             double currentTimeValue = 0.0;
             List<double> timePointList = [];
             List<ObservableCollection<IKeyFrameData>> keyFrameDataCollectionList = [];
@@ -1213,7 +1213,10 @@ namespace CBHK.CustomControl.Container
             }
 
             double currentLeft = Canvas.GetLeft(playHeadGrid);
-            if (double.IsNaN(currentLeft)) currentLeft = 0;
+            if (double.IsNaN(currentLeft))
+            {
+                currentLeft = 0;
+            }
 
             // 1. 计算鼠标位移后的临时位置
             double newX = currentLeft + e.HorizontalChange;

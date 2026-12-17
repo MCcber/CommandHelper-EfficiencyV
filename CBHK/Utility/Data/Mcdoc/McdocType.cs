@@ -17,16 +17,20 @@ namespace CBHK.Utility.Data.Mcdoc
     /// <summary>数值区间。Exclusive 标记对应 spyglass 的 RangeKind 位标记。</summary>
     public sealed class McdocRange
     {
+        #region Field
         public bool MinExclusive;
         public bool MaxExclusive;
         public decimal? Min;
         public decimal? Max;
+        #endregion
 
+        #region 方法
         public static McdocRange Exact(decimal value) => new() { Min = value, Max = value };
 
         public bool Contains(decimal value)
             => (Min == null || (MinExclusive ? value > Min.Value : value >= Min.Value))
             && (Max == null || (MaxExclusive ? value < Max.Value : value <= Max.Value));
+        #endregion
     }
 
     /// <summary>#[name] / #[name=value] / #[name{...}]</summary>
@@ -39,12 +43,16 @@ namespace CBHK.Utility.Data.Mcdoc
     /// <summary>属性值：字面量、树、或一个类型表达式（三者互斥）。</summary>
     public sealed class McdocAttrValue
     {
+        #region Field
         public object Literal;
         public System.Collections.Generic.Dictionary<string, McdocAttrValue> Tree;
         public McdocType Type;
+        #endregion
 
+        #region 方法
         public static McdocAttrValue Of(object literal) => new() { Literal = literal };
         public string AsString() => Literal == null ? null : System.Convert.ToString(Literal);
+        #endregion
     }
 
     public enum McdocIndexKind { Static, Dynamic }
@@ -52,18 +60,23 @@ namespace CBHK.Utility.Data.Mcdoc
     /// <summary>Dispatcher/Indexed 的平行索引项。Dynamic 时 Accessor 存名字或 %parent/%key/%none。</summary>
     public sealed class McdocIndex
     {
+        #region Field
         public McdocIndexKind Kind;
         public string Value;
         public System.Collections.Generic.List<string> Accessor;
+        #endregion
 
+        #region 方法
         public static McdocIndex Static(string value) => new() { Kind = McdocIndexKind.Static, Value = value };
         public static McdocIndex Dynamic(System.Collections.Generic.List<string> accessor)
             => new() { Kind = McdocIndexKind.Dynamic, Accessor = accessor };
+        #endregion
     }
 
     /// <summary>struct 字段。Name 非空表示字面量 key；否则 Key 是动态 key 的类型。</summary>
     public sealed class McdocStructField
     {
+        #region Field
         public string Name;
         public McdocType Key;
         public McdocType Type = new();
@@ -72,6 +85,7 @@ namespace CBHK.Utility.Data.Mcdoc
         public bool IsSpread;
         public string Desc;
         public System.Collections.Generic.List<McdocAttribute> Attributes;
+        #endregion
 
         public McdocStructField Clone() => (McdocStructField)MemberwiseClone();
     }
@@ -90,6 +104,7 @@ namespace CBHK.Utility.Data.Mcdoc
     /// </summary>
     public sealed class McdocType
     {
+        #region Field
         public McdocTypeKind Kind;
         public System.Collections.Generic.List<McdocAttribute> Attributes;
 
@@ -133,6 +148,7 @@ namespace CBHK.Utility.Data.Mcdoc
         public McdocTypeKind? EnumKind;
         /// <summary>Enum 成员。</summary>
         public System.Collections.Generic.List<McdocEnumValue> EnumValues;
+        #endregion
 
         /// <summary>
         /// 求值指令：必须在求值期消掉，不许出现在节点上（渲染层只认归一形态）。
@@ -142,20 +158,26 @@ namespace CBHK.Utility.Data.Mcdoc
             or McdocTypeKind.Template or McdocTypeKind.Mapped or McdocTypeKind.Indexed
             or McdocTypeKind.Dispatcher;
 
+        #region 方法
         public static McdocType Create(McdocTypeKind kind) => new() { Kind = kind };
         public static McdocType Any() => new() { Kind = McdocTypeKind.Any };
         public static McdocType LiteralString(string value)
             => new() { Kind = McdocTypeKind.Literal, LiteralKind = McdocLiteralKind.String, Value = value };
         public static McdocType EmptyUnion() => new() { Kind = McdocTypeKind.Union, Members = [] };
+        #endregion
 
+        #region Property
         public bool IsNumeric => Kind is McdocTypeKind.Byte or McdocTypeKind.Short or McdocTypeKind.Int
             or McdocTypeKind.Long or McdocTypeKind.Float or McdocTypeKind.Double;
         public bool IsPrimitiveArray => Kind is McdocTypeKind.ByteArray or McdocTypeKind.IntArray or McdocTypeKind.LongArray;
         public bool IsListLike => Kind is McdocTypeKind.List || IsPrimitiveArray;
+        #endregion
 
+        #region 方法
         public string LiteralText() => Value == null ? "" : System.Convert.ToString(Value);
 
         /// <summary>浅拷贝（等价 TS 的对象展开 {...typeDef}）。</summary>
         public McdocType Clone() => (McdocType)MemberwiseClone();
+        #endregion
     }
 }

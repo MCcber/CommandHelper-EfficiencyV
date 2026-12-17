@@ -120,14 +120,21 @@ namespace CBHK.ViewModel.Generator
                         //清除数值型数据的单位
                         nbt = Regex.Replace(nbt, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
                     }
-                    if (nbt.Length == 0) return;
+                    if (nbt.Length == 0)
+                    {
+                        return;
+                    }
                     JObject resultJSON = JObject.Parse(nbt);
                     string entityIDPath = "";
                     if (result.StartsWith("give"))
+                    {
                         entityIDPath = "EntityTag.CustomName";
+                    }
                     else
                         if (nbt.Length > 0)
-                        entityIDPath = "CustomName";
+                        {
+                            entityIDPath = "CustomName";
+                        }
                     JToken name = resultJSON.SelectToken(entityIDPath);
                     FileNameList.Add(pageContext.SelectedEntityId.Text + (name is not null ? "-" + name.ToString() : ""));
                     Result.Add(result);
@@ -144,7 +151,9 @@ namespace CBHK.ViewModel.Generator
                 for (int i = 0; i < Result.Count; i++)
                 {
                     if (Directory.Exists(openFolderDialog.FolderName))
+                    {
                         _ = File.WriteAllTextAsync(openFolderDialog.FolderName + FileNameList[i] + ".command", Result[i]);
+                    }
                     _ = File.WriteAllTextAsync(AppDomain.CurrentDomain.BaseDirectory + "resources\\saves\\EntityView\\" + openFolderDialog.FolderName + FileNameList[i] + ".command", Result[i]);
                 }
             }
@@ -217,7 +226,10 @@ namespace CBHK.ViewModel.Generator
             if (page is not null)
             {
                 var failure = "";
-                if (page.ImportFromCommand(textOrPath, isPath, message => failure = message)) return;
+                if (page.ImportFromCommand(textOrPath, isPath, message => failure = message))
+                {
+                    return;
+                }
                 PushImportFailure(failure);
                 return;
             }
@@ -267,7 +279,9 @@ namespace CBHK.ViewModel.Generator
             {
                 TabControl tabControl = richTabItem.FindParent<TabControl>();
                 if(tabControl is not null)
-                tabControl.SelectedIndex = 0;
+                {
+                    tabControl.SelectedIndex = 0;
+                }
             }
         }
 
@@ -318,7 +332,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "实体全部生成成功！数据已进入剪切板",
                     SubMessage = "实体生成器",
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "entity.png", UriKind.Relative))
+                    Icon = Resource.GetGeneratorIcon("entity")
                 });
             }
         }

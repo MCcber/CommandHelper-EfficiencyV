@@ -13,7 +13,7 @@ namespace CBHK.Utility.Visual
     /// </summary>
     public partial class CompletedItemData : ICompletionData
     {
-        #region 字段
+        #region Field
         /// <summary>
         /// 主程序状态更新委托
         /// </summary>
@@ -80,7 +80,9 @@ namespace CBHK.Utility.Visual
         {
             #region 为坐标数据填补缺失的后导空格
             if ((Text.Contains('^') || Text.Contains('~')) && textArea.Document.GetText(completionSegment.Offset - 1, 1) != " ")
+            {
                 textArea.Document.Insert(completionSegment.Offset, " ");
+            }
             #endregion
 
             #region 处理宏变量
@@ -102,9 +104,13 @@ namespace CBHK.Utility.Visual
 
             #region 处理普通补全
             if (CurrentContext is not null && CurrentContext.TypingContent.Length > 0)
+            {
                 textArea.Document.Replace(textArea.Caret.Offset - CurrentContext.TypingContent.Length, CurrentContext.TypingContent.Length, Text);
+            }
             else
+            {
                 textArea.Document.Replace(completionSegment, Text);
+            }
             #endregion
 
             #region 若在补全括号则光标后退一个单位

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -285,7 +286,10 @@ namespace CBHK.CustomControl.ThreeD
             get
             {
                 // 读之前先把还没被渲染帧冲刷的脏状态算掉：窗口不可见/未合成时也能拿到与当前状态一致的轮廓。
-                if (outlineDirty) RefreshOutline();
+                if (outlineDirty)
+                {
+                    RefreshOutline();
+                }
                 return OutlinePath.Data;
             }
         }
@@ -327,7 +331,10 @@ namespace CBHK.CustomControl.ThreeD
 
             RebuildRings();
             PreviewLog.Write("[环] 选中=" + (part?.ToString() ?? "无") + " 环数=" + ringModels.Count);
-            if (part is not null) PartSelected?.Invoke(part.Value);
+            if (part is not null)
+            {
+                PartSelected?.Invoke(part.Value);
+            }
         }
 
         private static Material HighlightMaterial
@@ -361,14 +368,20 @@ namespace CBHK.CustomControl.ThreeD
 
         private void SetHoverRing(RotationRingAxis? axis)
         {
-            if (hoverRing == axis) return;
+            if (hoverRing == axis)
+            {
+                return;
+            }
             hoverRing = axis;
             ApplyRingOpacity();
         }
 
         private void ApplyRingOpacity()
         {
-            if (ringModels.Count == 0) return;
+            if (ringModels.Count == 0)
+            {
+                return;
+            }
 
             RotationRingAxis? active = ActiveRing;
             foreach (KeyValuePair<GeometryModel3D, RotationRingAxis> pair in ringModels)
@@ -395,7 +408,10 @@ namespace CBHK.CustomControl.ThreeD
         private void RebuildRings()
         {
             RemoveRings();
-            if (Scene is null || selected is null) return;
+            if (Scene is null || selected is null)
+            {
+                return;
+            }
 
             Rect3D bounds = Scene.Bounds;
             Point3D center = RotationRingGizmo.Center(bounds);
@@ -476,10 +492,32 @@ namespace CBHK.CustomControl.ThreeD
 
         private void ApplyLightLevels()
         {
-            Stage?.SetLightLevels(TorchLightLevel, LanternLightLevel, CandleLightLevel, FireplaceLightLevel);
-            if (Stage is not null)
+            _ = ApplyLightLevelsAsync();
+        }
+
+        private async Task ApplyLightLevelsAsync()
+        {
+            try
             {
-                ApplyLighting();
+                PreviewStage stage = Stage;
+                if (stage is null)
+                {
+                    return;
+                }
+                Task task = stage.SetLightLevelsAsync(TorchLightLevel, LanternLightLevel, CandleLightLevel, FireplaceLightLevel);
+                if (ReferenceEquals(Stage, stage))
+                {
+                    ApplyLighting();
+                }
+                await task;
+                if (ReferenceEquals(Stage, stage))
+                {
+                    ApplyLighting();
+                }
+            }
+            catch (Exception exception)
+            {
+                PreviewLog.Write("[灯光] 刷新失败：" + exception.Message);
             }
         }
 
@@ -505,11 +543,20 @@ namespace CBHK.CustomControl.ThreeD
         /// <summary>换小景：只动底层小景视口；已有模型时重新取景（没有模型时等 Scene 挂上再取景）。</summary>
         private void AttachStage(PreviewStage oldStage, PreviewStage next)
         {
-            if (oldStage is not null) StageViewport.Children.Remove(oldStage.Root);
-            if (next is not null) StageViewport.Children.Add(next.Root);
+            if (oldStage is not null)
+            {
+                StageViewport.Children.Remove(oldStage.Root);
+            }
+            if (next is not null)
+            {
+                StageViewport.Children.Add(next.Root);
+            }
             ApplyLightLevels();
             ApplyLighting();
-            if (Scene is not null) ResetCamera();
+            if (Scene is not null)
+            {
+                ResetCamera();
+            }
         }
 
         private static void OnPoseChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -540,6 +587,11 @@ namespace CBHK.CustomControl.ThreeD
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            lightTimer.Stop();
+            StopCameraTurn();
+            cameraTurnTimer?.Stop();
+            EndDrag();
+            EndCameraDrag();
             CompositionTarget.Rendering -= OnFrameRendering;
             if (attachedScene is not null)
             {
@@ -551,7 +603,10 @@ namespace CBHK.CustomControl.ThreeD
         /// <summary>场景的 LayoutChanged / OutlineChanged 同时只挂一个处理器：先摘再挂，加载/换场景重复调用也不会重复订阅。</summary>
         private void SubscribeScene()
         {
-            if (attachedScene is null) return;
+            if (attachedScene is null)
+            {
+                return;
+            }
             attachedScene.LayoutChanged -= OnSceneLayoutChanged;
             attachedScene.LayoutChanged += OnSceneLayoutChanged;
             attachedScene.OutlineChanged -= OnSceneOutlineChanged;
@@ -594,7 +649,10 @@ namespace CBHK.CustomControl.ThreeD
 
             attachedScene = value;
             // 卸载期间只记引用、不订阅，等 Loaded 再补一次；加载中换场景立即订阅一次。
-            if (IsLoaded) SubscribeScene();
+            if (IsLoaded)
+            {
+                SubscribeScene();
+            }
             attachedRoot = value.Root;
             Viewport.Children.Add(attachedRoot);
             ApplyPose(Pose ?? PoseState.Default);
@@ -605,7 +663,10 @@ namespace CBHK.CustomControl.ThreeD
         /// <summary>场景换了尺寸（Small 缩放开关）：旋转环的中心与半径跟着包围盒重算；相机不动。</summary>
         private void OnSceneLayoutChanged(object sender, EventArgs e)
         {
-            if (selected is not null) RebuildRings();
+            if (selected is not null)
+            {
+                RebuildRings();
+            }
         }
 
         private void ApplyPose(PoseState value) => Scene?.ApplyPose(value);
@@ -622,7 +683,10 @@ namespace CBHK.CustomControl.ThreeD
 
         private void OnFrameRendering(object sender, EventArgs e)
         {
-            if (!outlineDirty) return;
+            if (!outlineDirty)
+            {
+                return;
+            }
             RefreshOutline();
         }
 
@@ -652,10 +716,16 @@ namespace CBHK.CustomControl.ThreeD
         /// </summary>
         private void OnViewportPreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key != Key.E || e.Handled || ViewMode != ModelCameraMode.Free) return;
+            if (e.Key != Key.E || e.Handled || ViewMode != ModelCameraMode.Free)
+            {
+                return;
+            }
 
             CameraController controller = Viewport.CameraController;
-            if (controller is null) return;
+            if (controller is null)
+            {
+                return;
+            }
 
             double factor = (Keyboard.Modifiers & ModifierKeys.Control) != 0 ? 0.25 : 1;
             controller.AddMoveForce(new Vector3D(0, -0.1 * factor * controller.LeftRightPanSensitivity, 0));
@@ -671,7 +741,10 @@ namespace CBHK.CustomControl.ThreeD
             if (ring is not null && selected is not null)
             {
                 BeginRingDrag(selected.Value, ring.Value, position);
-                if (ringDrag is not null) e.Handled = true;
+                if (ringDrag is not null)
+                {
+                    e.Handled = true;
+                }
                 return;
             }
 
@@ -694,7 +767,10 @@ namespace CBHK.CustomControl.ThreeD
             Rect3D bounds = Scene is null ? Rect3D.Empty : Scene.Bounds;
             Point3D center = RotationRingGizmo.Center(bounds);
             (Vector3D u, Vector3D v, Vector3D normal) = RotationRingGizmo.Basis(axis);
-            if (!TryPlanePoint(position, center, normal, out Point3D onPlane)) return;
+            if (!TryPlanePoint(position, center, normal, out Point3D onPlane))
+            {
+                return;
+            }
 
             // NBT 的正角在网格局部空间里对 X、Y 是左手方向（与 Java 同号）：拖拽累计量按轴符号折算，
             // 写进 NBT 的角度才会让模型继续跟着鼠标转。
@@ -727,13 +803,25 @@ namespace CBHK.CustomControl.ThreeD
 
         private void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton != MouseButton.Right || e.Handled) return;
-            if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt)) != 0) return;
-            if (ringDrag is not null || cameraDrag is not null) return;
+            if (e.ChangedButton != MouseButton.Right || e.Handled)
+            {
+                return;
+            }
+            if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt)) != 0)
+            {
+                return;
+            }
+            if (ringDrag is not null || cameraDrag is not null)
+            {
+                return;
+            }
 
             FocusViewportInput();
             BeginCameraDrag(e.GetPosition(Viewport));
-            if (cameraDrag is not null) e.Handled = true;
+            if (cameraDrag is not null)
+            {
+                e.Handled = true;
+            }
         }
 
         /// <summary>注视模式的环绕/缩放锚点：盔甲架身体中心；没有模型时才退回小景中心。</summary>
@@ -755,7 +843,10 @@ namespace CBHK.CustomControl.ThreeD
                 Point3D anchor = CameraAnchor;
                 Vector3D offset = camera.Position - anchor;
                 double distance = offset.Length;
-                if (distance < 1e-6) return;
+                if (distance < 1e-6)
+                {
+                    return;
+                }
 
                 drag = new CameraDrag
                 {
@@ -820,10 +911,16 @@ namespace CBHK.CustomControl.ThreeD
 
         private void EndCameraDrag()
         {
-            if (cameraDrag is null) return;
+            if (cameraDrag is null)
+            {
+                return;
+            }
 
             cameraDrag = null;
-            if (Viewport.IsMouseCaptured) Viewport.ReleaseMouseCapture();
+            if (Viewport.IsMouseCaptured)
+            {
+                Viewport.ReleaseMouseCapture();
+            }
         }
 
         /// <summary>
@@ -844,7 +941,10 @@ namespace CBHK.CustomControl.ThreeD
         /// </summary>
         private void ZoomByWheel(int delta)
         {
-            if (delta == 0) return;
+            if (delta == 0)
+            {
+                return;
+            }
             StopCameraTurn();
 
             double notches = delta / 120.0;
@@ -855,10 +955,16 @@ namespace CBHK.CustomControl.ThreeD
             {
                 Vector3D offset = camera.Position - target;
                 double distance = offset.Length;
-                if (distance < 1e-9) return;
+                if (distance < 1e-9)
+                {
+                    return;
+                }
 
                 double zoomed = ModelCameraPresets.ZoomedDistance(distance, notches, maxDistance);
-                if (Math.Abs(zoomed - distance) < 1e-9) return;
+                if (Math.Abs(zoomed - distance) < 1e-9)
+                {
+                    return;
+                }
 
                 ModelCameraPresets.Orbit(target, ModelCameraPresets.YawOf(offset), ModelCameraPresets.PitchOf(offset), zoomed)
                     .ApplyTo(camera);
@@ -876,9 +982,15 @@ namespace CBHK.CustomControl.ThreeD
         /// </summary>
         private void AttachViewCube()
         {
-            if (viewCubeAttached) return;
+            if (viewCubeAttached)
+            {
+                return;
+            }
             Viewport.ApplyTemplate();
-            if (Viewport.Template?.FindName("PART_ViewCubeViewport", Viewport) is not Viewport3D host) return;
+            if (Viewport.Template?.FindName("PART_ViewCubeViewport", Viewport) is not Viewport3D host)
+            {
+                return;
+            }
 
             ViewCubeVisual3D cube = null;
             foreach (Visual3D child in host.Children)
@@ -889,7 +1001,10 @@ namespace CBHK.CustomControl.ThreeD
                     break;
                 }
             }
-            if (cube is null) return;
+            if (cube is null)
+            {
+                return;
+            }
 
             // Helix 的模板把立方体的 IsEnabled 绑在视口的 IsRotationEnabled 上；视口为了自己接管旋转把它关了，
             // 这条绑定会连带把面点击也禁掉（FaceMouseLeftButtonDown 第一行就 return）。摘掉它，
@@ -910,12 +1025,18 @@ namespace CBHK.CustomControl.ThreeD
             cubeClickSnapshotValid = true;
 
             // 只有注视模式响应面点击；自由视角吞掉这次点击，Helix 自己也不动相机。
-            if (ViewMode != ModelCameraMode.Watch) e.Handled = true;
+            if (ViewMode != ModelCameraMode.Watch)
+            {
+                e.Handled = true;
+            }
         }
 
         private void OnViewCubeClicked(object sender, ViewCubeVisual3D.ClickedEventArgs e)
         {
-            if (!cubeClickSnapshotValid) return;
+            if (!cubeClickSnapshotValid)
+            {
+                return;
+            }
 
             cubeClickSnapshotValid = false;
             // 清掉 Helix 自带的相机动画：它把 LookDirection.Length 当距离，而注视模式的长度本身就是离注视点距离，
@@ -925,12 +1046,18 @@ namespace CBHK.CustomControl.ThreeD
             camera.BeginAnimation(PerspectiveCamera.UpDirectionProperty, null);
             CameraFrame from = cubeClickSnapshot;
             from.ApplyTo(camera);
-            if (ViewMode != ModelCameraMode.Watch) return;
+            if (ViewMode != ModelCameraMode.Watch)
+            {
+                return;
+            }
 
             Point3D anchor = CameraAnchor;
             Vector3D offset = from.Position - anchor;
             double distance = offset.Length;
-            if (distance < 1e-6) return;
+            if (distance < 1e-6)
+            {
+                return;
+            }
 
             (double toYaw, double toPitch) = ModelCameraPresets.OrbitAnglesFor(e.LookDirection, e.UpDirection);
             StartCameraTurn(new CameraTurn
@@ -974,13 +1101,19 @@ namespace CBHK.CustomControl.ThreeD
             bool finished = progress >= 1;
             ModelCameraPresets.OrbitTransition(cameraTurn.Anchor, cameraTurn.FromYaw, cameraTurn.FromPitch,
                 cameraTurn.ToYaw, cameraTurn.ToPitch, cameraTurn.Distance, progress).ApplyTo(camera);
-            if (finished) StopCameraTurn();
+            if (finished)
+            {
+                StopCameraTurn();
+            }
         }
 
         /// <summary>中断正在进行的视角立方体插值（开始拖拽/滚轮缩放/重置/切场景/切机位时调用）。</summary>
         private void StopCameraTurn()
         {
-            if (cameraTurn is null) return;
+            if (cameraTurn is null)
+            {
+                return;
+            }
             cameraTurn = null;
             cameraTurnTimer?.Stop();
             cameraTurnClock.Reset();
@@ -1004,7 +1137,10 @@ namespace CBHK.CustomControl.ThreeD
                 return;
             }
 
-            if (!TryPlanePoint(e.GetPosition(Viewport), ringDrag.Center, ringDrag.Normal, out Point3D onPlane)) return;
+            if (!TryPlanePoint(e.GetPosition(Viewport), ringDrag.Center, ringDrag.Normal, out Point3D onPlane))
+            {
+                return;
+            }
 
             double angle = RotationRingGizmo.AngleRadians(onPlane, ringDrag.Center, ringDrag.U, ringDrag.V);
             ringDrag.AccumulatedRadians += ArmorStandPoseTransform.RotationSign(ringDrag.Axis) * RotationRingGizmo.FrameDeltaRadians(ringDrag.LastAngle, angle);
@@ -1024,12 +1160,18 @@ namespace CBHK.CustomControl.ThreeD
 
         private void EndDrag()
         {
-            if (ringDrag is null) return;
+            if (ringDrag is null)
+            {
+                return;
+            }
 
             PreviewLog.Write("[环] 拖拽结束 部位=" + ringDrag.Part + " 轴=" + ringDrag.Axis
                 + " 起始角=" + PreviewLog.Number(ringDrag.StartDegrees) + "° 累计=" + PreviewLog.Number(ringDrag.AccumulatedRadians) + " rad");
             ringDrag = null;
-            if (Viewport.IsMouseCaptured) Viewport.ReleaseMouseCapture();
+            if (Viewport.IsMouseCaptured)
+            {
+                Viewport.ReleaseMouseCapture();
+            }
             ApplyRingOpacity();
             DragCompleted?.Invoke();
         }
@@ -1037,7 +1179,10 @@ namespace CBHK.CustomControl.ThreeD
         /// <summary>命中测试先看有没有点到旋转环；点中返回它对应的轴。</summary>
         private RotationRingAxis? HitRing(Point position)
         {
-            if (ringModels.Count == 0) return null;
+            if (ringModels.Count == 0)
+            {
+                return null;
+            }
 
             foreach (Viewport3DHelper.HitResult hit in Viewport3DHelper.FindHits(Viewport.Viewport, position))
             {
@@ -1052,14 +1197,23 @@ namespace CBHK.CustomControl.ThreeD
         /// <summary>命中测试拿到的 <see cref="Model3D"/> 换回部位；没点中任何部位就是 null。</summary>
         private PartVisual HitPart(Point position)
         {
-            if (Scene is null) return null;
+            if (Scene is null)
+            {
+                return null;
+            }
 
             foreach (Viewport3DHelper.HitResult hit in Viewport3DHelper.FindHits(Viewport.Viewport, position))
             {
-                if (hit.Model is null) continue;
+                if (hit.Model is null)
+                {
+                    continue;
+                }
 
                 PartVisual part = Scene.Locate(hit.Model);
-                if (part is not null) return part;
+                if (part is not null)
+                {
+                    return part;
+                }
             }
             return null;
         }

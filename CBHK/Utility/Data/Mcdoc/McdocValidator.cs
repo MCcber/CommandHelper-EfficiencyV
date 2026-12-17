@@ -24,9 +24,13 @@ namespace CBHK.Utility.Data.Mcdoc
     {
         private static readonly ConcurrentDictionary<string, Regex> Patterns = new(StringComparer.Ordinal);
 
+        #region 方法
         public static bool IsValid(string pattern)
         {
-            if (string.IsNullOrEmpty(pattern)) return false;
+            if (string.IsNullOrEmpty(pattern))
+            {
+                return false;
+            }
             try { Compile(pattern); return true; }
             catch (ArgumentException) { return false; }
         }
@@ -39,19 +43,27 @@ namespace CBHK.Utility.Data.Mcdoc
 
         private static Regex Compile(string pattern)
             => Patterns.GetOrAdd(pattern, static value => new Regex(value, RegexOptions.Compiled));
+        #endregion
     }
 
     public static class McdocValidator
     {
+        #region 方法
         public static IReadOnlyList<McdocDiagnostic> Validate(McdocTreeDocument document)
         {
             var result = new List<McdocDiagnostic>();
-            if (document is null) return result;
+            if (document is null)
+            {
+                return result;
+            }
             var missed = new HashSet<string>(document.MissedReferences ?? [], StringComparer.Ordinal);
 
             void Walk(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 ValidateNodeCore(node, missed, result, document.RegistryOptions, document.GameVersion);
                 foreach (var child in McdocPresenterRegistry.Default.Children(node)) Walk(child);
             }
@@ -73,7 +85,10 @@ namespace CBHK.Utility.Data.Mcdoc
             IMcdocRegistryOptions registryOptions = null, string version = null)
         {
             var result = new List<McdocDiagnostic>();
-            if (root is null) return result;
+            if (root is null)
+            {
+                return result;
+            }
             var missedSet = missed as HashSet<string> ?? new HashSet<string>(missed ?? []);
             var stack = new Stack<McdocTreeNode>();
             stack.Push(root);
@@ -94,13 +109,19 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public static bool SubtreeExceeds(McdocTreeNode root, int limit = 20000)
         {
-            if (root is null) return false;
+            if (root is null)
+            {
+                return false;
+            }
             var stack = new Stack<McdocTreeNode>();
             stack.Push(root);
             var counted = 0;
             while (stack.Count > 0)
             {
-                if (++counted > limit) return true;
+                if (++counted > limit)
+                {
+                    return true;
+                }
                 var node = stack.Pop();
                 foreach (var child in McdocPresenterRegistry.Default.Children(node)) stack.Push(child);
             }
@@ -112,11 +133,15 @@ namespace CBHK.Utility.Data.Mcdoc
             IMcdocRegistryOptions registryOptions = null, string version = null)
         {
             var result = new List<McdocDiagnostic>();
-            if (node is null) return result;
+            if (node is null)
+            {
+                return result;
+            }
             var missed = new HashSet<string>(missedReferences ?? [], StringComparer.Ordinal);
             ValidateNodeCore(node, missed, result, registryOptions, version);
             return result;
         }
+        #endregion
 
         /// <summary>
         /// 候选清单 → 值集合，按**候选集合实例**缓存：同一份 (文档,版本,registry) 的候选是同一个
@@ -134,6 +159,7 @@ namespace CBHK.Utility.Data.Mcdoc
             public HashSet<string> Set;
         }
 
+        #region 方法
         private static bool HasCandidate(object candidates, string text, McdocTreeNode node)
         {
             if (candidates is not System.Collections.ObjectModel.ObservableCollection<MinecraftLanguageModelLibrary.Data.EnumMember> list)
@@ -147,7 +173,10 @@ namespace CBHK.Utility.Data.Mcdoc
                 foreach (var option in list)
                 {
                     var value = Convert.ToString(option.Value?.LiteralValue);
-                    if (value is not null) set.Add(value);
+                    if (value is not null)
+                    {
+                        set.Add(value);
+                    }
                 }
                 bucket.Set = set;
                 bucket.Count = list.Count;
@@ -166,7 +195,10 @@ namespace CBHK.Utility.Data.Mcdoc
             var live = new List<string>(names.Count);
             foreach (var name in names)
             {
-                if (present.Contains(name)) live.Add(name);
+                if (present.Contains(name))
+                {
+                    live.Add(name);
+                }
             }
             return live;
         }
@@ -310,7 +342,10 @@ namespace CBHK.Utility.Data.Mcdoc
             IMcdocRegistryOptions registryOptions, string version)
         {
             var json = node?.Json;
-            if (json is null) yield break;
+            if (json is null)
+            {
+                yield break;
+            }
             var type = node.DeclaredType ?? node.Type;
 
             if (McdocHelpers.HasAttribute(type, "integer") && json.Kind == McdocJsonKind.Number
@@ -371,10 +406,19 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>JSON 形态与求值类型是否明显不相容（只判断互斥的几类，避免误报）。</summary>
         private static bool Mismatch(McdocTreeNode node)
         {
-            if (node.Json is null || node.Type is null) return false;
+            if (node.Json is null || node.Type is null)
+            {
+                return false;
+            }
             if (node.Type.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe or McdocTypeKind.Union
-                or McdocTypeKind.Dispatcher or McdocTypeKind.Reference or McdocTypeKind.Indexed) return false;
-            if (node.IsDynamicKey || node.IsMapEntry) return false;
+                or McdocTypeKind.Dispatcher or McdocTypeKind.Reference or McdocTypeKind.Indexed)
+            {
+                return false;
+            }
+            if (node.IsDynamicKey || node.IsMapEntry)
+            {
+                return false;
+            }
 
             return node.Json.Kind switch
             {
@@ -390,5 +434,6 @@ namespace CBHK.Utility.Data.Mcdoc
                 _ => false,
             };
         }
+        #endregion
     }
 }

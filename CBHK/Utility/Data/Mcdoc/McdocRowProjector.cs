@@ -12,6 +12,7 @@ namespace CBHK.Utility.Data.Mcdoc
     {
         private readonly Dictionary<McdocTreeNode, McdocRow> byNode = new();
 
+        #region Property
         /// <summary>列表一页展示多少项（int.MaxValue 表示不分页，sweep 用）。</summary>
         public static int PageSize { get; set; } = 50;
 
@@ -31,7 +32,9 @@ namespace CBHK.Utility.Data.Mcdoc
 
         /// <summary>整表重投影次数（诊断用：值编辑不该把它推高 —— 一推高就是"改一个值整树重来"）。</summary>
         public int ResetCount { get; private set; }
+        #endregion
 
+        #region 方法
         public void Reset(IEnumerable<McdocTreeNode> roots)
         {
             using var stage = McdocWriteTrace.Stage("proj.reset");
@@ -54,7 +57,10 @@ namespace CBHK.Utility.Data.Mcdoc
         {
             void Walk(McdocTreeNode node)
             {
-                if (node is null) return;
+                if (node is null)
+                {
+                    return;
+                }
                 node.IsExpanded = true;
                 foreach (var child in McdocPresenterRegistry.Default.Children(node)) Walk(child);
             }
@@ -68,8 +74,14 @@ namespace CBHK.Utility.Data.Mcdoc
             into.Add(row);
             // 缺省字段（可选 + 文档里没有）只留一行 ⊕：即使折叠状态是脏的，也不许把子级拼进列表。
             // 保留区是合成容器（自己没有 JSON），展开时必须照常拼它的子级。
-            if (!node.IsExpanded) return;
-            if (!node.IsRequired && node.Json is null && !node.IsPreservedGroup) return;
+            if (!node.IsExpanded)
+            {
+                return;
+            }
+            if (!node.IsRequired && node.Json is null && !node.IsPreservedGroup)
+            {
+                return;
+            }
             node.EnsureChildren();
             CollectChildren(node, depth, into);
         }
@@ -87,7 +99,10 @@ namespace CBHK.Utility.Data.Mcdoc
             // proj-splice / proj-reset 各 100 次、structure 只有 3 次的自我驱动循环。
             var justBuilt = !node.ChildrenBuilt;
             node.EnsureChildren();
-            if (justBuilt) AfterChildrenBuilt?.Invoke(node);
+            if (justBuilt)
+            {
+                AfterChildrenBuilt?.Invoke(node);
+            }
             var children = McdocPresenterRegistry.Default.Children(node);
             var childIsList = IsListLike(node);
             // 结构字段的行序由模型给（StructNodePresenter.OrderChildren：文档序 + 未写字段的声明位）；
@@ -159,7 +174,10 @@ namespace CBHK.Utility.Data.Mcdoc
             // Collect 期间会 EnsureChildren → union 的 PopulateChildren 可能再改一次镜像状态（ScalarEditorKind），
             // 而 McdocRow 的 Head 是"构造时求值 + 缓存"的：这里必须重算一次，否则切分支后行上还是旧 Head
             // （表现：切回 value 支，编辑器不回来）。
-            if (fresh.Count > 0) fresh[0].RefreshHead();
+            if (fresh.Count > 0)
+            {
+                fresh[0].RefreshHead();
+            }
         }
 
         private void AppendChildren(McdocRow row, int at)
@@ -173,12 +191,21 @@ namespace CBHK.Utility.Data.Mcdoc
         public void SpliceExpansion(McdocRow row)
         {
             var index = Rows.IndexOf(row);
-            if (index < 0) return;
+            if (index < 0)
+            {
+                return;
+            }
             using var stage = McdocWriteTrace.Stage("proj.expand");
             var started = Environment.TickCount64;
             var end = DescendantEnd(index);
-            if (end > index + 1) DropRange(index + 1, end - index - 1);
-            if (row.Node.IsExpanded) AppendChildren(row, index + 1);
+            if (end > index + 1)
+            {
+                DropRange(index + 1, end - index - 1);
+            }
+            if (row.Node.IsExpanded)
+            {
+                AppendChildren(row, index + 1);
+            }
             row.NotifyLayout();
             SpliceCount++;
             LastSpliceMs = Environment.TickCount64 - started;
@@ -215,19 +242,28 @@ namespace CBHK.Utility.Data.Mcdoc
         public bool RefreshChildren(McdocTreeNode node)
         {
             var row = Find(node);
-            if (row is null) return RefreshAround(node);
+            if (row is null)
+            {
+                return RefreshAround(node);
+            }
             SpliceSubtree(row);
             return true;
         }
 
         public void SpliceSubtree(McdocRow row, bool ensureExpanded = false)
         {
-            if (row is null) return;
+            if (row is null)
+            {
+                return;
+            }
             using var stage = McdocWriteTrace.Stage("proj.splice");
             McdocWriteTrace.Trace("proj-splice", "path=" + (row.Node?.JsonPath ?? "?")
                 + " kind=" + row.Kind + " rows=" + Rows.Count + " splice=" + SpliceCount);
             var index = Rows.IndexOf(row);
-            if (index < 0) return;
+            if (index < 0)
+            {
+                return;
+            }
             var started = Environment.TickCount64;
             // 懒建时 Children 还没建，数它是 0：必须问 presenter 有没有子级
             if (ensureExpanded && !row.Node.IsExpanded && McdocPresenterRegistry.Default.CanHaveChildren(row.Node))
@@ -236,8 +272,14 @@ namespace CBHK.Utility.Data.Mcdoc
                 row.NotifyLayout();
             }
             var end = DescendantEnd(index);
-            if (end > index + 1) DropRange(index + 1, end - index - 1);
-            if (row.Node.IsExpanded) AppendChildren(row, index + 1);
+            if (end > index + 1)
+            {
+                DropRange(index + 1, end - index - 1);
+            }
+            if (row.Node.IsExpanded)
+            {
+                AppendChildren(row, index + 1);
+            }
             row.NotifyLayout();
             SpliceCount++;
             LastSpliceMs = Environment.TickCount64 - started;
@@ -266,12 +308,18 @@ namespace CBHK.Utility.Data.Mcdoc
             var removed = previous.Count - start - suffix;
             var inserted = new List<McdocTreeNode>();
             for (var index = start; index < current.Count - suffix; index++) inserted.Add(current[index]);
-            if (removed == 0 && inserted.Count == 0) return;
+            if (removed == 0 && inserted.Count == 0)
+            {
+                return;
+            }
 
             var started = Environment.TickCount64;
             var rowStart = TopRow(start);
             var rowEnd = removed == 0 ? rowStart : TopRow(start + removed);
-            if (rowEnd > rowStart) DropRange(rowStart, rowEnd - rowStart);
+            if (rowEnd > rowStart)
+            {
+                DropRange(rowStart, rowEnd - rowStart);
+            }
             var rows = new List<McdocRow>();
             foreach (var node in inserted) Collect(node, 0, false, 0, rows);
             Rows.InsertRange(rowStart, rows);
@@ -285,11 +333,18 @@ namespace CBHK.Utility.Data.Mcdoc
             var seen = 0;
             for (var position = 0; position < Rows.Count; position++)
             {
-                if (Rows[position].Depth != 0) continue;
-                if (seen == index) return position;
+                if (Rows[position].Depth != 0)
+                {
+                    continue;
+                }
+                if (seen == index)
+                {
+                    return position;
+                }
                 seen++;
             }
             return Rows.Count;
         }
+        #endregion
     }
 }

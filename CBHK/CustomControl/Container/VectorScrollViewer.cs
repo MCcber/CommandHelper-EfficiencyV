@@ -159,7 +159,10 @@ namespace CBHK.CustomControl.Container
                 if (vectorScrollViewer.VerticalOffset == vectorScrollViewer.ScrollableHeight || vectorScrollViewer.VerticalOffset == 0)
                 {
                     VectorScrollViewer parent = vectorScrollViewer.FindParent<VectorScrollViewer>();
-                    if (parent is null) return;
+                    if (parent is null)
+                    {
+                        return;
+                    }
                     var eventArg = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
                     {
                         RoutedEvent = MouseWheelEvent,

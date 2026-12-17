@@ -115,7 +115,9 @@ namespace CBHK.ViewModel.Generator
             };
             SpawnerPageList.Add(richTabItem);
             if(SpawnerPageList.Count == 1)
-            SelectedItem = richTabItem;
+            {
+                SelectedItem = richTabItem;
+            }
         }
 
         [RelayCommand]
@@ -201,7 +203,7 @@ namespace CBHK.ViewModel.Generator
                 {
                     Message = "全部生成成功！",
                     SubMessage = "刷怪笼生成器",
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "spawner.png", UriKind.RelativeOrAbsolute))
+                    Icon = Resource.GetGeneratorIcon("spawner")
                 });
             }
             #endregion
@@ -243,7 +245,9 @@ namespace CBHK.ViewModel.Generator
                         if (item.Contains('{'))
                         {
                             if (JObject.Parse(item).SelectToken("SpawnData.entity.oldID") is JToken id)
+                            {
                                 entityID = id.ToString().Replace("minecraft:", "");
+                            }
                         }
                         File.WriteAllTextAsync(openFolderDialog.FolderName + "spawner" + entityID + index + ".command", item);
                         index++;
@@ -261,7 +265,9 @@ namespace CBHK.ViewModel.Generator
             #region 提取可用NBT数据
             string nbtData = "";
             if (data.Contains('{') && data.Contains('}'))
+            {
                 nbtData = data[data.IndexOf('{')..(data.LastIndexOf('}') + 1)];
+            }
             //补齐缺失双引号对的key
             nbtData = Regex.Replace(nbtData, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
             //清除数值型数据的单位
@@ -321,7 +327,9 @@ namespace CBHK.ViewModel.Generator
                     context.AddSpawnPotential();
                     SpawnPotentialViewModel potential = context.SpawnPotentialList[^1];
                     if (spawnPotential.SelectToken("weight") is JToken weight)
+                    {
                         potential.Weight = weight.ToString();
+                    }
 
                     // 光照：只写 ViewModel 的属性（数字 / 区间 / 用默认值三态），可见性由绑定跟
                     if (spawnPotential.SelectToken("data.custom_spawn_rules.block_light_limit") is JArray blockRange)
@@ -354,7 +362,9 @@ namespace CBHK.ViewModel.Generator
 
                     // 实体：走实体槽 ViewModel 的唯一入口（文本与图标都由它自己算）
                     if (spawnPotential.SelectToken("data.entity") is JObject entity)
+                    {
                         potential.EntitySlot.ApplyEntityData(entity.ToString());
+                    }
                 }
             }
             #endregion

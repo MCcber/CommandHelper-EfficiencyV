@@ -78,7 +78,10 @@ namespace CBHK.ViewModel.Generator
         {
             lock (gate)
             {
-                if (resolved) return;
+                if (resolved)
+                {
+                    return;
+                }
                 resolved = true;
                 var slots = ResolveEnumValues(catalogResource?.McdocTypes, EquipmentSlotTypePath,
                     SelectedGameVersionOption?.Name);
@@ -102,14 +105,20 @@ namespace CBHK.ViewModel.Generator
             {
                 foreach (var slot in slots)
                 {
-                    if (equipmentSlots.Contains(slot, StringComparer.Ordinal)) result.Add(group + "." + slot);
+                    if (equipmentSlots.Contains(slot, StringComparer.Ordinal))
+                    {
+                        result.Add(group + "." + slot);
+                    }
                 }
             }
             // 兜底里剩下的段照原顺序接在后面；同名"组.槽位名"已被上面覆盖，只保留数值型（horse.0 这类）
             foreach (var entry in supplements.GetValues("item_slot_supplement"))
             {
                 var prefix = prefixes.FirstOrDefault(item => entry.StartsWith(item, StringComparison.Ordinal));
-                if (prefix is not null && !int.TryParse(entry.AsSpan(prefix.Length), out _)) continue;
+                if (prefix is not null && !int.TryParse(entry.AsSpan(prefix.Length), out _))
+                {
+                    continue;
+                }
                 result.Add(entry);
             }
             return result;
@@ -123,7 +132,10 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         private static IReadOnlyList<string> ResolveEnumValues(IMcdocSymbols symbols, string typePath, string gameVersion)
         {
-            if (symbols is null || string.IsNullOrEmpty(typePath)) return [];
+            if (symbols is null || string.IsNullOrEmpty(typePath))
+            {
+                return [];
+            }
             McdocType type;
             try
             {
@@ -133,14 +145,26 @@ namespace CBHK.ViewModel.Generator
             {
                 return [];
             }
-            if (type is null || type.Kind != McdocTypeKind.Enum || type.EnumValues is not { Count: > 0 }) return [];
+            if (type is null || type.Kind != McdocTypeKind.Enum || type.EnumValues is not { Count: > 0 })
+            {
+                return [];
+            }
             var result = new List<string>();
             foreach (var value in type.EnumValues)
             {
-                if (value is null || string.IsNullOrEmpty(value.Identifier)) continue;
-                if (!IsAvailableIn(value.Attributes, gameVersion)) continue;
+                if (value is null || string.IsNullOrEmpty(value.Identifier))
+                {
+                    continue;
+                }
+                if (!IsAvailableIn(value.Attributes, gameVersion))
+                {
+                    continue;
+                }
                 var text = value.Value as string ?? value.Identifier;
-                if (!result.Contains(text, StringComparer.Ordinal)) result.Add(text);
+                if (!result.Contains(text, StringComparer.Ordinal))
+                {
+                    result.Add(text);
+                }
             }
             return result;
         }
@@ -148,16 +172,31 @@ namespace CBHK.ViewModel.Generator
         /// <summary>#[since]/#[until] 门控：没有版本就不过滤（宁可多给候选，也不把整份清单滤空）。</summary>
         private static bool IsAvailableIn(IReadOnlyList<McdocAttribute> attributes, string gameVersion)
         {
-            if (attributes is null || attributes.Count == 0 || string.IsNullOrWhiteSpace(gameVersion)) return true;
+            if (attributes is null || attributes.Count == 0 || string.IsNullOrWhiteSpace(gameVersion))
+            {
+                return true;
+            }
             foreach (var attribute in attributes)
             {
                 var name = attribute?.Name;
-                if (name is not ("since" or "until")) continue;
+                if (name is not ("since" or "until"))
+                {
+                    continue;
+                }
                 var bound = attribute.Value?.AsString()?.Trim('"');
-                if (string.IsNullOrEmpty(bound)) continue;
+                if (string.IsNullOrEmpty(bound))
+                {
+                    continue;
+                }
                 var order = McdocAttributeRegistry.CompareVersions(gameVersion, bound);
-                if (name == "since" && order < 0) return false;
-                if (name == "until" && order >= 0) return false;
+                if (name == "since" && order < 0)
+                {
+                    return false;
+                }
+                if (name == "until" && order >= 0)
+                {
+                    return false;
+                }
             }
             return true;
         }

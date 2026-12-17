@@ -73,11 +73,15 @@ namespace CBHK.ViewModel.Component.Recipe
         private bool FilterItem(object item)
         {
             if (string.IsNullOrWhiteSpace(SearchText))
+            {
                 return true;
+            }
 
             ItemStructure itemStructure = item as ItemStructure;
             if (itemStructure is null)
+            {
                 return false;
+            }
 
             string[] searchList = SearchText.Split(' ');
             string itemID = itemStructure.IDAndName.Split(':')[0];
@@ -91,7 +95,9 @@ namespace CBHK.ViewModel.Component.Recipe
         private void FlushTag()
         {
             if (Slot.Tags.Count == 0)
+            {
                 Slot.Tags.Add("");
+            }
             int index = SelectedIndex >= 0 && SelectedIndex < Slot.Tags.Count ? SelectedIndex : 0;
             Slot.Tags[index] = CurrentTag ?? "";
         }
@@ -100,7 +106,9 @@ namespace CBHK.ViewModel.Component.Recipe
         {
             int index = value is null ? -1 : Slot.Items.IndexOf(value);
             if (index < 0)
+            {
                 return;
+            }
 
             FlushTag();
             while (Slot.Tags.Count <= index)
@@ -113,14 +121,20 @@ namespace CBHK.ViewModel.Component.Recipe
         {
             int index = Slot.Items.IndexOf(item);
             if (index < 0)
+            {
                 return;
+            }
 
             Slot.Items.RemoveAt(index);
             if (index < Slot.Tags.Count)
+            {
                 Slot.Tags.RemoveAt(index);
+            }
             Slot.EnsureTagSlots();
             if (Slot.Tags.Count == 0)
+            {
                 Slot.Tags.Add("");
+            }
 
             SelectedIndex = 0;
             CurrentTag = Slot.Tags[0];

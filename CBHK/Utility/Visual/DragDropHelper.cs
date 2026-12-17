@@ -55,7 +55,10 @@ namespace CBHK.Utility.Visual
             // 强行插队渲染，使用最准的 Win32 坐标
             targetWindow.Dispatcher.BeginInvoke(() =>
             {
-                if (dragAdorner == null) return;
+                if (dragAdorner == null)
+                {
+                    return;
+                }
 
                 Win32Point w32Point = new();
                 GetCursorPos(ref w32Point);

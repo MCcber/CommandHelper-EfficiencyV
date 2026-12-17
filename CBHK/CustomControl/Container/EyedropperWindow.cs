@@ -83,8 +83,14 @@ namespace CBHK.CustomControl.Container
             double magTop = relativePoint.Y + 20;
 
             // 防止放大镜跑出屏幕右下角
-            if (magLeft + MagnifierGrid.Width > ActualWidth) magLeft = relativePoint.X - MagnifierGrid.Width - 20;
-            if (magTop + MagnifierGrid.Height > ActualHeight) magTop = relativePoint.Y - MagnifierGrid.Height - 20;
+            if (magLeft + MagnifierGrid.Width > ActualWidth)
+            {
+                magLeft = relativePoint.X - MagnifierGrid.Width - 20;
+            }
+            if (magTop + MagnifierGrid.Height > ActualHeight)
+            {
+                magTop = relativePoint.Y - MagnifierGrid.Height - 20;
+            }
 
             Canvas.SetLeft(MagnifierGrid, magLeft);
             Canvas.SetTop(MagnifierGrid, magTop);
@@ -107,7 +113,10 @@ namespace CBHK.CustomControl.Container
         /// <param name="e"></param>
         protected override void OnKeyDown(KeyEventArgs e)
         {
-            if (e.Key == Key.Escape) Close();
+            if (e.Key == Key.Escape)
+            {
+                Close();
+            }
         }
 
         protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)

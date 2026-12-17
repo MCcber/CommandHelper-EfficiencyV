@@ -1,6 +1,6 @@
 # 模型源与贴图只随发布包分发，不入仓
 
-默认的 `armor_stand.geo.json` 与它的贴图放在编译目录 `Resource\Configs\ArmorStand\Model` 与 `Textures`，由发布包携带，仓库里不留源文件。装备与纹饰的渲染资源同理：`Resource\Common\ArmorStandEquipmentRenderer`（架体几何、玩家身形的盔甲层几何、attachable 定义、图集）与 `Resource\Common\Image\Trims` 的遮罩也都只随发布包走。这与仓库现有的 `Resource` 约定一致：整棵 `Resource` 树本就不在版本控制里（`git ls-files` 零结果），`vanilla-mcdoc` 与 `Configs` 都靠本地落盘维持。
+默认的 `armor_stand.geo.json` 与它的贴图放在编译目录 `Resource\Configs\ArmorStand\Model` 与 `Textures`，由发布包携带，仓库里不留源文件。装备与纹饰的渲染资源同理：`Resource\Common\ArmorStandEquipmentRenderer`（架体几何、玩家身形的盔甲层几何、attachable 定义、图集）与 `Resource\Common\Image\Trims` 的遮罩也都只随发布包走。仓库并非整棵 `Resource` 都不入版本控制：随功能发布、体积很小的资源仍会入库（例如烟花预览用的 `Resource\Common\Image\FireworkRocketScene` 三张草方块贴图与 `Resource\Common\Model\FireworkRocket\textures\items\fireworks.png`，编译时复制到输出目录）；而 `vanilla-mcdoc`、`Configs` 与上述重型模型/贴图则靠本地落盘或发布包维持。
 
 ## Consequences
 

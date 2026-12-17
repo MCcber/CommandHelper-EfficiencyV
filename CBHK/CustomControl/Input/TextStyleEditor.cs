@@ -302,13 +302,31 @@ namespace CBHK.CustomControl.Input
                         : $"#{color.R:X2}{color.G:X2}{color.B:X2}";
                     result.Append(",\"color\":\"").Append(colorText).Append('\"');
                 }
-                if (inline.IsBold) result.Append(",\"bold\":true");
-                if (inline.IsItalic) result.Append(",\"italic\":true");
-                if (inline.IsUnderline) result.Append(",\"underlined\":true");
-                if (inline.IsStrikeThrough) result.Append(",\"strikethrough\":true");
-                if (inline.IsObfuscated) result.Append(",\"obfuscated\":true");
+                if (inline.IsBold)
+                {
+                    result.Append(",\"bold\":true");
+                }
+                if (inline.IsItalic)
+                {
+                    result.Append(",\"italic\":true");
+                }
+                if (inline.IsUnderline)
+                {
+                    result.Append(",\"underlined\":true");
+                }
+                if (inline.IsStrikeThrough)
+                {
+                    result.Append(",\"strikethrough\":true");
+                }
+                if (inline.IsObfuscated)
+                {
+                    result.Append(",\"obfuscated\":true");
+                }
                 result.Append('}');
-                if (i < currentItem.InlineList.Count - 1) result.Append(',');
+                if (i < currentItem.InlineList.Count - 1)
+                {
+                    result.Append(',');
+                }
             }
             return result.ToString();
         }
@@ -316,7 +334,10 @@ namespace CBHK.CustomControl.Input
         /// <summary>JSON 字符串字面量转义：引号与反斜杠必须转义，控制字符不能裸写。</summary>
         private static string EscapeJsonString(string text)
         {
-            if (string.IsNullOrEmpty(text)) return "";
+            if (string.IsNullOrEmpty(text))
+            {
+                return "";
+            }
 
             StringBuilder builder = new(text.Length);
             foreach (char c in text)
@@ -331,8 +352,14 @@ namespace CBHK.CustomControl.Input
                     case '\r': builder.Append("\\r"); break;
                     case '\t': builder.Append("\\t"); break;
                     default:
-                        if (c < ' ') builder.Append("\\u").Append(((int)c).ToString("x4"));
-                        else builder.Append(c);
+                        if (c < ' ')
+                        {
+                            builder.Append("\\u").Append(((int)c).ToString("x4"));
+                        }
+                        else
+                        {
+                            builder.Append(c);
+                        }
                         break;
                 }
             }

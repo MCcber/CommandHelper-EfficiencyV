@@ -9,6 +9,7 @@ namespace CBHK.Model.Data
         public ObservableCollection<InlineData> InlineList { get; set; }
 
         private string fullTextCache;
+        #region Property
         public string FullTextCache => fullTextCache ??= string.Concat(InlineList.Select(x => x.Text));
         
         public bool IsSelected { get; set; }
@@ -17,5 +18,6 @@ namespace CBHK.Model.Data
         public bool IsDefault { get; set; }
         public Brush MemberBrush { get; set; } = Brushes.White;
         public Brush DisplayPanelBrush { get; set; } = Brushes.Black;
+        #endregion
     }
 }

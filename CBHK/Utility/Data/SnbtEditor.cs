@@ -26,10 +26,16 @@ namespace CBHK.Utility.Data
         public static bool TryParseObject(string text, out ImmutableArray<SnbtEntry> entries)
         {
             entries = ImmutableArray<SnbtEntry>.Empty;
-            if (text is null) return false;
+            if (text is null)
+            {
+                return false;
+            }
 
             string trimmed = text.Trim();
-            if (trimmed.Length < 2 || trimmed[0] != '{' || trimmed[^1] != '}') return false;
+            if (trimmed.Length < 2 || trimmed[0] != '{' || trimmed[^1] != '}')
+            {
+                return false;
+            }
 
             string inner = trimmed[1..^1];
             List<SnbtEntry> result = [];
@@ -49,7 +55,10 @@ namespace CBHK.Utility.Data
                         index++;
                         continue;
                     }
-                    if (symbol == quote) quote = '\0';
+                    if (symbol == quote)
+                    {
+                        quote = '\0';
+                    }
                     continue;
                 }
 
@@ -101,7 +110,10 @@ namespace CBHK.Utility.Data
         /// <summary>写入一个键：已有就换值，没有就追加。文本不是对象时原样返回。</summary>
         public static string Set(string text, string key, string valueText)
         {
-            if (string.IsNullOrEmpty(key)) return text;
+            if (string.IsNullOrEmpty(key))
+            {
+                return text;
+            }
 
             // 空文本与空对象都算"一件还没有任何物品数据的装备"：写第一个组件是最常见的一次调用，
             // 不能因为原来那段是空串就原样返回——那样纹饰页点了"应用"什么也不会发生。
@@ -110,7 +122,10 @@ namespace CBHK.Utility.Data
                 return FormatObject([new SnbtEntry(key, valueText)]);
             }
 
-            if (!TryParseObject(text, out ImmutableArray<SnbtEntry> entries)) return text;
+            if (!TryParseObject(text, out ImmutableArray<SnbtEntry> entries))
+            {
+                return text;
+            }
 
             List<SnbtEntry> result = [];
             bool replaced = false;
@@ -126,7 +141,10 @@ namespace CBHK.Utility.Data
                     result.Add(entry);
                 }
             }
-            if (!replaced) result.Add(new SnbtEntry(key, valueText));
+            if (!replaced)
+            {
+                result.Add(new SnbtEntry(key, valueText));
+            }
 
             return FormatObject(result);
         }
@@ -142,7 +160,10 @@ namespace CBHK.Utility.Data
             List<SnbtEntry> result = [];
             foreach (SnbtEntry entry in entries)
             {
-                if (entry.Key != key) result.Add(entry);
+                if (entry.Key != key)
+                {
+                    result.Add(entry);
+                }
             }
 
             return result.Count == entries.Length ? text : FormatObject(result);
@@ -151,13 +172,19 @@ namespace CBHK.Utility.Data
         /// <summary>把键值对拼回 <c>{k:v,k:v}</c>。空表给空串——调用方据此决定写不写这一段。</summary>
         public static string FormatObject(IReadOnlyList<SnbtEntry> entries)
         {
-            if (entries is null || entries.Count == 0) return "";
+            if (entries is null || entries.Count == 0)
+            {
+                return "";
+            }
 
             StringBuilder builder = new();
             builder.Append('{');
             for (int index = 0; index < entries.Count; index++)
             {
-                if (index > 0) builder.Append(',');
+                if (index > 0)
+                {
+                    builder.Append(',');
+                }
                 builder.Append(QuoteKey(entries[index].Key)).Append(':').Append(entries[index].ValueText);
             }
             return builder.Append('}').ToString();
@@ -170,7 +197,10 @@ namespace CBHK.Utility.Data
         /// </summary>
         public static string QuoteKey(string key)
         {
-            if (string.IsNullOrEmpty(key)) return "\"\"";
+            if (string.IsNullOrEmpty(key))
+            {
+                return "\"\"";
+            }
 
             bool needQuote = false;
             foreach (char symbol in key)
@@ -187,23 +217,38 @@ namespace CBHK.Utility.Data
         /// <summary>去掉键或字符串两端的引号。</summary>
         public static string Unquote(string text)
         {
-            if (string.IsNullOrEmpty(text) || text.Length < 2) return text ?? "";
+            if (string.IsNullOrEmpty(text) || text.Length < 2)
+            {
+                return text ?? "";
+            }
 
             char first = text[0];
-            if ((first == '"' || first == '\'') && text[^1] == first) return text[1..^1];
+            if ((first == '"' || first == '\'') && text[^1] == first)
+            {
+                return text[1..^1];
+            }
             return text;
         }
 
         private static void AddEntry(string part, List<SnbtEntry> result)
         {
             string entry = part.Trim();
-            if (entry.Length == 0) return;
+            if (entry.Length == 0)
+            {
+                return;
+            }
 
             int colon = IndexOfTopLevelColon(entry);
-            if (colon <= 0) return;
+            if (colon <= 0)
+            {
+                return;
+            }
 
             string key = Unquote(entry[..colon].Trim());
-            if (key.Length == 0) return;
+            if (key.Length == 0)
+            {
+                return;
+            }
 
             result.Add(new SnbtEntry(key, entry[(colon + 1)..].Trim()));
         }
@@ -224,7 +269,10 @@ namespace CBHK.Utility.Data
                         index++;
                         continue;
                     }
-                    if (symbol == quote) quote = '\0';
+                    if (symbol == quote)
+                    {
+                        quote = '\0';
+                    }
                     continue;
                 }
 

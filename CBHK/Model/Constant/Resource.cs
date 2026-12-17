@@ -12,6 +12,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace CBHK.Model.Constant
 {
@@ -21,6 +23,8 @@ namespace CBHK.Model.Constant
         private string configurationPath = AppDomain.CurrentDomain.BaseDirectory + @"Configuration.json";
         /// <summary>Configuration.json 缺失时用的注册表目录（仓里 Resource 下就带这一份）。</summary>
         private static readonly string DefaultRegistriesDirectoryPath = "Resource" + Path.DirectorySeparatorChar + "Registries";
+        private readonly Dictionary<string, ImageSource> generatorIconCache = [];
+        private readonly object generatorIconLock = new();
         #endregion
 
         #region Property
@@ -29,6 +33,8 @@ namespace CBHK.Model.Constant
         public JObject RunningDataObject { get;private set; } = [];
         /// <summary>图标目录（ImageSet）的绝对路径，带尾部目录分隔符，可直接拼文件名。</summary>
         public string ImageSetDirectoryPath { get; set; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resource", "ImageSet") + Path.DirectorySeparatorChar;
+        /// <summary>生成器图标的内嵌资源目录（项目 Resource\CBHK\Image\Generator，文件名 = 生成器 Id）。</summary>
+        public const string GeneratorIconBasePath = "pack://application:,,,/CBHK;component/Resource/CBHK/Image/Generator/";
         public string MCDocumentLeadingPath { get; set; } = "Resource" + Path.DirectorySeparatorChar + "vanilla-mcdoc" + Path.DirectorySeparatorChar + "java";
         public string MCDocumentBasePath { get; set; } = @"::java";
         /// <summary>
@@ -44,6 +50,42 @@ namespace CBHK.Model.Constant
         #endregion
 
         #region Method
+        /// <summary>
+        /// 按生成器 Id 取项目内嵌图标（Resource\CBHK\Image\Generator\&lt;id&gt;.png），生成器页面与结果提示统一走这里。
+        /// 缺图或加载失败时返回 null。
+        /// </summary>
+        public ImageSource GetGeneratorIcon(string id)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                return null;
+            }
+            lock (generatorIconLock)
+            {
+                if (generatorIconCache.TryGetValue(id, out ImageSource cached))
+                {
+                    return cached;
+                }
+                ImageSource result = null;
+                try
+                {
+                    BitmapImage image = new();
+                    image.BeginInit();
+                    image.UriSource = new Uri(GeneratorIconBasePath + id + ".png", UriKind.Absolute);
+                    image.CacheOption = BitmapCacheOption.OnLoad;
+                    image.EndInit();
+                    image.Freeze();
+                    result = image;
+                }
+                catch (Exception exception) when (exception is IOException or NotSupportedException or UriFormatException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+                {
+                    result = null;
+                }
+                generatorIconCache[id] = result;
+                return result;
+            }
+        }
+
         /// <summary>
         /// 载入一个目录下的全部注册表数据（Registries/*.json）：文件名当版本键，内容并进 RunningDataObject。
         /// Init 与探针共用这一份：探针不走 Init，但没有这批数据时 #[id] 字段会全部退化成文本框。
@@ -197,8 +239,8 @@ namespace CBHK.Model.Constant
                 {
                     // 不抛不退出：页面照常打开，#[id] 退化但带诊断，状态栏能看到原因
                     McdocIndexFailures = configurationNote is null
-                        ? new[] { "语言服务器不可用：" + serverStatus.Reason }
-                        : new[] { configurationNote, "语言服务器不可用：" + serverStatus.Reason };
+                        ? ["语言服务器不可用：" + serverStatus.Reason]
+                        : [configurationNote, "语言服务器不可用：" + serverStatus.Reason];
                     return;
                 }
                 #endregion
@@ -210,8 +252,8 @@ namespace CBHK.Model.Constant
                     out string fullDirectoryPath, out string[] fileEntryArray, out string corpusError))
                 {
                     McdocIndexFailures = configurationNote is null
-                        ? new[] { corpusError }
-                        : new[] { configurationNote, corpusError };
+                        ? [corpusError]
+                        : [configurationNote, corpusError];
                     return;
                 }
                 string directorySeparatorString = Path.DirectorySeparatorChar.ToString();
@@ -257,7 +299,10 @@ namespace CBHK.Model.Constant
                                         var response = await MinecraftLanguageCommunicater.AnalysisMCDocumentFileOrContentWithRaw(
                                             fileEntry, documentFilePath + fileName, cancellationToken);
                                         file = response.File;
-                                        if (file is not null) McdocIndexCache.Write(fileEntry, response.Raw);
+                                        if (file is not null)
+                                        {
+                                            McdocIndexCache.Write(fileEntry, response.Raw);
+                                        }
                                     }
                                 }
                                 catch (Exception error)

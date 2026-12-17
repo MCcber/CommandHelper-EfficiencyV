@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -32,6 +33,7 @@ namespace CBHK.Probe
             "lantern", "torch_on", "flower_pot", "flower_tulip_orange", "flower_oxeye_daisy", "potted_azalea_bush_plant",
         ];
 
+        #region 方法
         /// <summary>
         /// 预览室内小景（12×12 原版方块网格 L 形双墙切面「壁炉书架客厅」）：全部 1×1 方块与 1/16 像素模型、
         /// 正确原版贴图 UV 分区（灯笼 16×48 首帧、蜡烛 16×16、篝火原木/炭床、釉陶 facing 旋转、活板门 3/16 厚面板）、
@@ -43,7 +45,10 @@ namespace CBHK.Probe
             PreviewStage stage = PreviewStage.CreateDefault(out string stageNote);
             checks.That(stage is not null && string.IsNullOrEmpty(stageNote),
                 "小景：真实贴图资源齐全，提示为空", "提示=" + (stageNote ?? "<null>"));
-            if (stage is null) return;
+            if (stage is null)
+            {
+                return;
+            }
 
             checks.That(stage.Models.Count == 1286 && stage.Models.Count(model => !model.IsFrozen) == 38
                 && stage.Models.Count(model => model.IsFrozen) == 1248,
@@ -73,7 +78,10 @@ namespace CBHK.Probe
                 bool overlaps = face.X < 0.4 && face.X + face.SizeX > -0.4
                     && face.Z < 0.4 && face.Z + face.SizeZ > -0.4
                     && face.Y + face.SizeY > 0.08 && face.Y < 3.0;
-                if (!overlaps) continue;
+                if (!overlaps)
+                {
+                    continue;
+                }
                 centerClear = false;
                 centerBlocker = "face bounds=" + face;
                 break;
@@ -204,8 +212,14 @@ namespace CBHK.Probe
             {
                 foreach (var quad in ExpectedTorchQuads(spec.OnZWall, spec.Across, spec.WallCoord, spec.MountY))
                 {
-                    if (stage.Faces.Any(face => face.Paint.Texture == "torch_on" && StageQuadNear(face, quad))) torchMatched++;
-                    else torchFacesOk = false;
+                    if (stage.Faces.Any(face => face.Paint.Texture == "torch_on" && StageQuadNear(face, quad)))
+                    {
+                        torchMatched++;
+                    }
+                    else
+                    {
+                        torchFacesOk = false;
+                    }
                 }
             }
             int torchGlow = stage.Faces.Count(face => face.Paint.Light == PreviewLightKind.Torch);
@@ -404,7 +418,10 @@ namespace CBHK.Probe
                     if (!ReferenceEquals(model.Material, model.BackMaterial)) { sameInstances = false; bakedDetail = "back@" + i; }
                     if (paint.Light is not null)
                     {
-                        if (firstGlow < 0) firstGlow = i;
+                        if (firstGlow < 0)
+                        {
+                            firstGlow = i;
+                        }
                         MaterialGroup litGroup = model.Material as MaterialGroup;
                         DiffuseMaterial litDiffuse = litGroup?.Children.OfType<DiffuseMaterial>().SingleOrDefault();
                         EmissiveMaterial litEmissive = litGroup?.Children.OfType<EmissiveMaterial>().SingleOrDefault();
@@ -412,20 +429,32 @@ namespace CBHK.Probe
                             || litDiffuse?.Brush is null || litEmissive?.Brush is null
                             || !ReferenceEquals(litDiffuse.Brush, litEmissive.Brush))
                         { glowOk = false; bakedDetail = "glow@" + i + " frozen=" + model.IsFrozen; }
-                        else realtimeMaterials[i] = model.Material;
+                        else
+                        {
+                            realtimeMaterials[i] = model.Material;
+                        }
                         continue;
                     }
                     if (paint.Cutout)
                     {
-                        if (firstCutout < 0) firstCutout = i;
+                        if (firstCutout < 0)
+                        {
+                            firstCutout = i;
+                        }
                         if (model.IsFrozen || model.Material is not DiffuseMaterial dayCut
                             || dayCut.Color != Colors.White || dayCut.AmbientColor != Colors.White
                             || dayCut.Brush is not ImageBrush)
                         { cutoutOk = false; bakedDetail = "cutout@" + i + " frozen=" + model.IsFrozen; }
-                        else realtimeMaterials[i] = model.Material;
+                        else
+                        {
+                            realtimeMaterials[i] = model.Material;
+                        }
                         continue;
                     }
-                    if (firstSolid < 0) firstSolid = i;
+                    if (firstSolid < 0)
+                    {
+                        firstSolid = i;
+                    }
                     if (model.Material is not DiffuseMaterial mat
                         || mat.Brush is not ImageBrush { IsFrozen: true } brush
                         || brush.ViewportUnits != BrushMappingMode.Absolute
@@ -436,7 +465,10 @@ namespace CBHK.Probe
                         || !image.IsFrozen || image.PixelWidth != 4096 || image.PixelHeight != 4096
                         || mat.Color != Colors.White)
                     { bakedOk = false; bakedDetail = "baked@" + i + " " + model.Material?.GetType().Name; break; }
-                    if (dayMaterial is null) dayMaterial = model.Material;
+                    if (dayMaterial is null)
+                    {
+                        dayMaterial = model.Material;
+                    }
                     else if (!ReferenceEquals(dayMaterial, model.Material)) { bakedOk = false; bakedDetail = "baked material shared@" + i; break; }
                     MeshGeometry3D mesh = model.Geometry as MeshGeometry3D;
                     if (mesh is null || mesh.TextureCoordinates.Count != 4
@@ -495,7 +527,10 @@ namespace CBHK.Probe
                     for (int i = 0; i < baked.Models.Count && restored; i++)
                     {
                         StagePaint paint = baked.Faces[i].Paint;
-                        if ((paint.Cutout || paint.Light is not null) && !ReferenceEquals(baked.Models[i].Material, realtimeMaterials[i])) restored = false;
+                        if ((paint.Cutout || paint.Light is not null) && !ReferenceEquals(baked.Models[i].Material, realtimeMaterials[i]))
+                        {
+                            restored = false;
+                        }
                     }
                     checks.That(nightOk && restored,
                         "烘焙小景：SetNaturalLight 切换日/夜图集，夜间 6 片花朵用 #3C4254 压暗、38 片受控自发光面保持点亮、烘焙面换夜间图集，切回白天还原",
@@ -546,15 +581,24 @@ namespace CBHK.Probe
                         && PreviewStage.LightLevelGain(15, 15) == 1.0;
                     for (int level = 1; level <= 14; level++)
                     {
-                        if (PreviewStage.LightLevelGain(level, 14) <= PreviewStage.LightLevelGain(level - 1, 14)) gainOk = false;
+                        if (PreviewStage.LightLevelGain(level, 14) <= PreviewStage.LightLevelGain(level - 1, 14))
+                        {
+                            gainOk = false;
+                        }
                     }
                     for (int level = 1; level <= 15; level++)
                     {
-                        if (PreviewStage.LightLevelGain(level, 15) <= PreviewStage.LightLevelGain(level - 1, 15)) gainOk = false;
+                        if (PreviewStage.LightLevelGain(level, 15) <= PreviewStage.LightLevelGain(level - 1, 15))
+                        {
+                            gainOk = false;
+                        }
                     }
                     for (int level = 1; level <= 3; level++)
                     {
-                        if (PreviewStage.LightLevelGain(level, 3) <= PreviewStage.LightLevelGain(level - 1, 3)) gainOk = false;
+                        if (PreviewStage.LightLevelGain(level, 3) <= PreviewStage.LightLevelGain(level - 1, 3))
+                        {
+                            gainOk = false;
+                        }
                     }
                     checks.That(gainOk && baked.TorchLightLevel == PreviewStage.TorchMaxLightLevel
                         && baked.LanternLightLevel == PreviewStage.LanternMaxLightLevel
@@ -1037,9 +1081,21 @@ namespace CBHK.Probe
                             for (int i = 0; i < bakedViewportStage.Faces.Count; i++)
                             {
                                 StagePaint paint = bakedViewportStage.Faces[i].Paint;
-                                if (paint.Light is not null) continue;
-                                if (paint.Cutout) { if (cutoutIndex < 0) cutoutIndex = i; }
-                                else if (solidIndex < 0) solidIndex = i;
+                                if (paint.Light is not null)
+                                {
+                                    continue;
+                                }
+                                if (paint.Cutout)
+                                {
+                                    if (cutoutIndex < 0)
+                                    {
+                                        cutoutIndex = i;
+                                    }
+                                }
+                                else if (solidIndex < 0)
+                                {
+                                    solidIndex = i;
+                                }
                             }
                             viewport.Scene = scene;
                             viewport.Stage = bakedViewportStage;
@@ -1073,6 +1129,21 @@ namespace CBHK.Probe
                                 "day=" + bakedDay + " night=" + bakedNight + " on=" + bakedOn);
 
                             // 四滑块 DP：80ms 防抖后把整数等级传给 baked stage，同时刷新主视口点光（照亮盔甲架）。
+                            bool PumpUntil(Func<bool> condition, int timeoutMilliseconds)
+                            {
+                                DateTime deadline = DateTime.UtcNow.AddMilliseconds(timeoutMilliseconds);
+                                while (!condition())
+                                {
+                                    if (DateTime.UtcNow >= deadline)
+                                    {
+                                        return false;
+                                    }
+                                    System.Threading.Thread.Sleep(25);
+                                    PumpGate();
+                                }
+                                PumpGate();
+                                return true;
+                            }
                             byte[] sliderDaySnapshot = ReadMaterialPixels(bakedViewportStage.Models[solidIndex].Material, out _, out _);
                             viewport.Stage = bakedViewportStage;
                             viewport.NaturalLightEnabled = false;
@@ -1087,6 +1158,7 @@ namespace CBHK.Probe
                             viewport.TorchLightLevel = 0;
                             System.Threading.Thread.Sleep(160);
                             PumpGate();
+                            PumpUntil(() => !ReferenceEquals(sliderStart, bakedViewportStage.Models[solidIndex].Material), 10000);
                             PointLight torchZeroLight = main.Lights.Children.OfType<PointLight>().FirstOrDefault(p => Math.Abs(p.Range - 6.5) < 0.01);
                             bool sliderTorchZero = bakedViewportStage.TorchLightLevel == 0
                                 && !ReferenceEquals(sliderStart, bakedViewportStage.Models[solidIndex].Material)
@@ -1134,6 +1206,11 @@ namespace CBHK.Probe
                             viewport.NaturalLightEnabled = true;
                             System.Threading.Thread.Sleep(160);
                             PumpGate();
+                            PumpUntil(() =>
+                            {
+                                byte[] pixels = ReadMaterialPixels(bakedViewportStage.Models[solidIndex].Material, out _, out _);
+                                return pixels is not null && sliderDaySnapshot is not null && pixels.AsSpan().SequenceEqual(sliderDaySnapshot);
+                            }, 15000);
                             byte[] sliderDayAfter = ReadMaterialPixels(bakedViewportStage.Models[solidIndex].Material, out _, out _);
                             bool sliderRestored = bakedViewportStage.TorchLightLevel == PreviewStage.TorchMaxLightLevel
                                 && bakedViewportStage.LanternLightLevel == PreviewStage.LanternMaxLightLevel
@@ -1174,7 +1251,7 @@ namespace CBHK.Probe
                 string stageCode = ReadSource(repositoryRoot, "CBHK", "Model", "Preview", "PreviewStage.cs");
                 string viewModelCode = ReadSource(repositoryRoot, "CBHK", "ViewModel", "Generator", "ArmorStandViewModel.cs");
                 string armorView = ReadSource(repositoryRoot, "CBHK", "View", "Generator", "ArmorStandView.xaml");
-                string project = ReadSource(repositoryRoot, "CBHK", "cbhk.csproj");
+                string project = ReadSource(repositoryRoot, "CBHK", "CBHK.csproj");
 
                 int viewIndex = viewXaml.IndexOf("x:Name=\"Viewport\"", StringComparison.Ordinal);
                 int outlineIndex = viewXaml.IndexOf("x:Name=\"OutlinePath\"", StringComparison.Ordinal);
@@ -1394,7 +1471,7 @@ namespace CBHK.Probe
                     && viewCode.Contains("FireplaceLightLevelProperty")
                     && viewCode.Contains("public int FireplaceLightLevel")
                     && viewCode.Contains("Interval = TimeSpan.FromMilliseconds(80)")
-                    && viewCode.Contains("Stage?.SetLightLevels(TorchLightLevel, LanternLightLevel, CandleLightLevel, FireplaceLightLevel)")
+                    && viewCode.Contains("stage.SetLightLevelsAsync(TorchLightLevel, LanternLightLevel, CandleLightLevel, FireplaceLightLevel)")
                     && viewCode.Contains("Math.Clamp((int)baseValue, 0, PreviewStage.TorchMaxLightLevel)")
                     && viewCode.Contains("Math.Clamp((int)baseValue, 0, PreviewStage.LanternMaxLightLevel)")
                     && viewCode.Contains("Math.Clamp((int)baseValue, 0, PreviewStage.CandleMaxLightLevel)")
@@ -1458,7 +1535,7 @@ namespace CBHK.Probe
                     && viewModelCode.Contains("LoadImageSetIcon(Resource.ImageSetDirectoryPath + \"torch.png\")")
                     && viewModelCode.Contains("LoadImageSetIcon(Resource.ImageSetDirectoryPath + \"campfire.png\")")
                     && viewModelCode.Contains("private static ImageSource LoadImageSetIcon(string path)")
-                    && viewModelCode.Contains("if (!File.Exists(path)) return null;")
+                    && Regex.IsMatch(viewModelCode, @"if\s*\(!File\.Exists\(path\)\)\s*\{\s*return null;\s*\}")
                     && viewModelCode.Contains("BitmapCacheOption.OnLoad")
                     && viewModelCode.Contains("image.Freeze();"),
                     "盔甲架图标：VM 从 ImageSet 加载 lantern/red_candle/torch/campfire 四个冻结位图作滑块图标，缺文件时安全返回 null", "");
@@ -1550,7 +1627,9 @@ namespace CBHK.Probe
         {
             byte[] pixels = ReadMaterialPixels(material, out int width, out int height);
             if (pixels is null || rx < 0 || ry < 0 || rw <= 0 || rh <= 0 || rx + rw > width || ry + rh > height)
+            {
                 return double.NaN;
+            }
             double sum = 0;
             int count = 0;
             for (int gy = 0; gy < 16; gy++)
@@ -1579,7 +1658,9 @@ namespace CBHK.Probe
                 Rect3D r = model.Bounds;
                 if (Math.Abs(r.X - x) <= tolerance && Math.Abs(r.Y - y) <= tolerance && Math.Abs(r.Z - z) <= tolerance
                     && Math.Abs(r.SizeX - sizeX) <= tolerance && Math.Abs(r.SizeY - sizeY) <= tolerance && Math.Abs(r.SizeZ - sizeZ) <= tolerance)
+                {
                     return true;
+                }
             }
             return false;
         }
@@ -1587,10 +1668,19 @@ namespace CBHK.Probe
         /// <summary>最近邻整数倍放大校验：16 像素宽的源按整数 factor 放大，每块 factor×factor 的像素完全相同，长边接近 512。</summary>
         private static bool StageImageIsCrisp(BitmapSource bitmap)
         {
-            if (!bitmap.IsFrozen) return false;
+            if (!bitmap.IsFrozen)
+            {
+                return false;
+            }
             int factor = bitmap.PixelWidth / 16;
-            if (factor < 1 || bitmap.PixelWidth != factor * 16 || bitmap.PixelHeight % factor != 0) return false;
-            if (Math.Max(bitmap.PixelWidth, bitmap.PixelHeight) < 480) return false;
+            if (factor < 1 || bitmap.PixelWidth != factor * 16 || bitmap.PixelHeight % factor != 0)
+            {
+                return false;
+            }
+            if (Math.Max(bitmap.PixelWidth, bitmap.PixelHeight) < 480)
+            {
+                return false;
+            }
             int stride = bitmap.PixelWidth * 4;
             byte[] pixels = new byte[bitmap.PixelHeight * stride];
             bitmap.CopyPixels(pixels, stride, 0);
@@ -1607,7 +1697,9 @@ namespace CBHK.Probe
                         {
                             int index = row + dx * 4;
                             if (pixels[index] != b || pixels[index + 1] != g || pixels[index + 2] != r || pixels[index + 3] != a)
+                            {
                                 return false;
+                            }
                         }
                     }
                 }
@@ -1622,8 +1714,14 @@ namespace CBHK.Probe
                 foreach (Material child in group.Children) CollectStageBrushes(child, diffuse, emissive);
                 return;
             }
-            if (material is DiffuseMaterial diff && diff.Brush is not null) diffuse.Add(diff.Brush);
-            if (material is EmissiveMaterial em && em.Brush is not null) emissive.Add(em.Brush);
+            if (material is DiffuseMaterial diff && diff.Brush is not null)
+            {
+                diffuse.Add(diff.Brush);
+            }
+            if (material is EmissiveMaterial em && em.Brush is not null)
+            {
+                emissive.Add(em.Brush);
+            }
         }
 
         private static string ReadSource(string root, params string[] parts)
@@ -1637,5 +1735,6 @@ namespace CBHK.Probe
 
         private static bool NearVector(Vector3D left, Vector3D right)
             => Math.Abs(left.X - right.X) < 1e-4 && Math.Abs(left.Y - right.Y) < 1e-4 && Math.Abs(left.Z - right.Z) < 1e-4;
+        #endregion
     }
 }

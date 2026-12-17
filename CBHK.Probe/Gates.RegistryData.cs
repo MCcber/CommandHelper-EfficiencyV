@@ -24,7 +24,10 @@ namespace CBHK.Probe
             RegistryDataService deployed = new(AppDomain.CurrentDomain.BaseDirectory);
             checks.That(deployed.IsLoaded && deployed.Versions.Count > 40, "部署目录里读得到注册表",
                 deployed.IsLoaded ? deployed.Versions.Count + " 个版本" : deployed.RegistryDirectoryPath);
-            if (!deployed.IsLoaded) return checks.Finish("registry-data");
+            if (!deployed.IsLoaded)
+            {
+                return checks.Finish("registry-data");
+            }
 
             string latest = deployed.Versions[^1];
             checks.That(latest == "26.3", "最高可用版本是 26.3", latest);
@@ -48,7 +51,10 @@ namespace CBHK.Probe
                 "注册表名按序数升序");
 
             string registry = names.FirstOrDefault();
-            if (registry is null) return checks.Finish("registry-data");
+            if (registry is null)
+            {
+                return checks.Finish("registry-data");
+            }
 
             IReadOnlyList<string> byVersion = deployed.GetIds(registry, latest);
             checks.That(byVersion.Count > 0, "按版本取得到成员", registry + "：" + byVersion.Count + " 个");
@@ -93,7 +99,10 @@ namespace CBHK.Probe
             }
             finally
             {
-                if (Directory.Exists(root)) Directory.Delete(root, true);
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
             }
             #endregion
 

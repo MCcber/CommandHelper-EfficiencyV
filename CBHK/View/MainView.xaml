@@ -14,7 +14,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:prism="http://prismlibrary.com/"
     xmlns:utility="clr-namespace:CBHK.Utility.Visual"
-    Title="CommandHelper-EfficiencyV v26.4Preview4"
+    Title="CommandHelper-EfficiencyV v26.4"
     Width="1080"
     Height="720"
     MinWidth="1080"

@@ -58,7 +58,10 @@ namespace CBHK.Utility.Data.Mcdoc
             if (declared?.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe)
             {
                 var branch = McdocHelpers.AnyTypeOf(McdocHelpers.AnyBranchNames[0]);
-                if (branch is not null) return McdocHelpers.GetDefault(branch, options);
+                if (branch is not null)
+                {
+                    return McdocHelpers.GetDefault(branch, options);
+                }
             }
             var resolved = McdocHelpers.GetDefault(ResolveType(declared, runtime, node), options);
             // GetDefault 对"空联合 / 空枚举 / 没解出的指令"回的是 JsonValue.Null（不是 C# null，所以 ?? 拦不住）：

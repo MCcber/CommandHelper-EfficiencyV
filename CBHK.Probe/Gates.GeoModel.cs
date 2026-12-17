@@ -139,11 +139,17 @@ namespace CBHK.Probe
 
         private static bool GeoLineContains(IEnumerable<string> lines, string fragment)
         {
-            if (lines is null) return false;
+            if (lines is null)
+            {
+                return false;
+            }
 
             foreach (string line in lines)
             {
-                if (line is not null && line.Contains(fragment, StringComparison.Ordinal)) return true;
+                if (line is not null && line.Contains(fragment, StringComparison.Ordinal))
+                {
+                    return true;
+                }
             }
             return false;
         }

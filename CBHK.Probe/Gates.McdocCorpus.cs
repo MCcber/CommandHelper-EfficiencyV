@@ -60,7 +60,10 @@ namespace CBHK.Probe
             }
             finally
             {
-                if (Directory.Exists(root)) Directory.Delete(root, true);
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
             }
 
             // 部署目录里必须真有语料：这条把"仓库里有、但没复制到输出目录"这种半成品挡下来。

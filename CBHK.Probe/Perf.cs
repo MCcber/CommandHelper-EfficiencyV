@@ -60,7 +60,10 @@ namespace CBHK.Probe
             var cachedHits = 0;
             foreach (var file in Directory.GetFiles(Path.Combine(rootDir, "java"), "*.mcdoc", SearchOption.AllDirectories))
             {
-                if (CBHK.Domain.DataContext.McdocIndexCache.TryRead(file) is not null) cachedHits++;
+                if (CBHK.Domain.DataContext.McdocIndexCache.TryRead(file) is not null)
+                {
+                    cachedHits++;
+                }
             }
             cachedWatch.Stop();
             Console.WriteLine("[实测] 缓存命中路径（" + cachedHits + " 份：读盘+反序列化）= " + cachedWatch.ElapsedMilliseconds + " ms");
@@ -78,7 +81,10 @@ namespace CBHK.Probe
             var hits = 0;
             foreach (var id in ids)
             {
-                if (File.Exists(Path.Combine(imageSet, id + ".png"))) hits++;
+                if (File.Exists(Path.Combine(imageSet, id + ".png")))
+                {
+                    hits++;
+                }
             }
             existsWatch.Stop();
             Console.WriteLine("[实测] 图标探测（" + ids.Count + " 次 File.Exists，ImageSet 存在=" + Directory.Exists(imageSet)
@@ -93,7 +99,10 @@ namespace CBHK.Probe
                 foreach (var id in ids)
                 {
                     var file = Path.Combine(appImageSet, id + ".png");
-                    if (!File.Exists(file)) continue;
+                    if (!File.Exists(file))
+                    {
+                        continue;
+                    }
                     bitmaps.Add(new System.Windows.Media.Imaging.BitmapImage(new Uri(file, UriKind.Absolute)));
                 }
                 sw.Stop();
@@ -102,7 +111,10 @@ namespace CBHK.Probe
                 long pixels = 0;
                 foreach (var bitmap in bitmaps)
                 {
-                    if (bitmap is null) continue;
+                    if (bitmap is null)
+                    {
+                        continue;
+                    }
                     pixels += bitmap.PixelWidth;   // 逼出真正的解码（行模板里的 <Image Source> 就是这么触发的）
                 }
                 sw.Stop();
@@ -121,7 +133,10 @@ namespace CBHK.Probe
                 var lazy = 0;
                 foreach (var id in ids)
                 {
-                    if (!names.Contains(id)) continue;
+                    if (!names.Contains(id))
+                    {
+                        continue;
+                    }
                     var bitmap = new System.Windows.Media.Imaging.BitmapImage();
                     bitmap.BeginInit();
                     bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
@@ -195,11 +210,17 @@ namespace CBHK.Probe
             for (var depth = 0; directory is not null && depth < 6; depth++, directory = directory.Parent)
             {
                 var buildRoot = Path.Combine(directory.FullName, "CBHK", "bin", "Debug");
-                if (!Directory.Exists(buildRoot)) continue;
+                if (!Directory.Exists(buildRoot))
+                {
+                    continue;
+                }
                 foreach (var tfm in Directory.GetDirectories(buildRoot))
                 {
                     var candidate = Path.Combine(tfm, "Resource", "ImageSet");
-                    if (Directory.Exists(candidate)) return candidate;
+                    if (Directory.Exists(candidate))
+                    {
+                        return candidate;
+                    }
                 }
             }
             return null;

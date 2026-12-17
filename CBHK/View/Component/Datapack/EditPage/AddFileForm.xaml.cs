@@ -40,7 +40,9 @@ namespace CBHK.View.Component.Datapack.EditPage
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             if (value is not null)
+            {
                 return (double)value - 25;
+            }
             return null;
         }
 
@@ -142,23 +144,37 @@ namespace CBHK.View.Component.Datapack.EditPage
                                 nameSpace = "";
                                 JObject fileData = JObject.Parse(File.ReadAllText(fileTemplates[i]));
                                 if (fileData["type"] is JToken fileType)
+                                {
                                     type = fileType.ToString();
+                                }
                                 if (fileData["Description"] is JToken fileDescription)
+                                {
                                     description = fileDescription.ToString();
+                                }
                                 if (fileData["path"] is JToken filePath)
                                 {
                                     if (filePath.ToString().StartsWith("template:"))
+                                    {
                                         path = AppDomain.CurrentDomain.BaseDirectory + filePath.ToString()[(filePath.ToString().IndexOf(':') + 1)..];
+                                    }
                                     else
                                         if (File.Exists(filePath.ToString()))
-                                        path = filePath.ToString();
+                                        {
+                                            path = filePath.ToString();
+                                        }
                                 }
                                 if (fileData["nameSpace"] is JToken nameSpaceObj)
+                                {
                                     nameSpace = nameSpaceObj.ToString();
+                                }
                                 if (Application.Current.Resources[Path.GetExtension(path)] is DrawingImage drawingImage)
+                                {
                                     icon = drawingImage;
+                                }
                                 if (path.Length > 0)
+                                {
                                     NewItemStyles.Add(new NewItemStyle() { Icon = icon, Path = path, Description = description, FunctionName = Path.GetFileNameWithoutExtension(fileTemplates[i]), TypeName = Path.GetExtension(path), NameSpace = nameSpace });
+                                }
                             }
                         }
                     }
@@ -202,7 +218,9 @@ namespace CBHK.View.Component.Datapack.EditPage
                 DefaultSelectedNewFile = "";
             }
             else
+            {
                 SelectedNewFile = NewItemStyles.First();
+            }
         }
 
         /// <summary>
@@ -226,9 +244,13 @@ namespace CBHK.View.Component.Datapack.EditPage
             if(CurrentFileType is not null)
             {
                 if(!CurrentFileType.Uid.Contains('\\') && newItemStyle.NameSpace.Contains('\\'))
+                {
                     e.Accepted = (newItemStyle.NameSpace.StartsWith(CurrentFileType.Uid) || CurrentFileType.Uid.Length == 0) && (SearchText.Length == 0 || newItemStyle.FunctionName.Contains(SearchText));
+                }
                 else
+                {
                     e.Accepted = (newItemStyle.NameSpace == CurrentFileType.Uid || CurrentFileType.Uid.Length == 0) && (SearchText.Length == 0 || newItemStyle.FunctionName.Contains(SearchText));
+                }
             }
         }
 

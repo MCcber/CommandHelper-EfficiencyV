@@ -16,6 +16,7 @@ namespace CBHK.Utility.Data
     /// </summary>
     public sealed class UndoStack<T> : IUndoStack<T>
     {
+        #region Field
         /// <summary>默认历史深度。一步只存一份引用，100 步对本程序的实体状态是很宽松的上限。</summary>
         public const int DefaultCapacity = 100;
 
@@ -27,6 +28,7 @@ namespace CBHK.Utility.Data
         private T current;
         private T transactionStart;
         private bool inTransaction;
+        #endregion
 
         /// <param name="capacity">历史深度上限；传 0 或负数表示不设上限。</param>
         public UndoStack(int capacity = DefaultCapacity)
@@ -36,6 +38,7 @@ namespace CBHK.Utility.Data
 
         public event EventHandler Changed;
 
+        #region Property
         public T Current => current;
 
         public bool CanUndo => !inTransaction && history.Count > 0;
@@ -47,7 +50,9 @@ namespace CBHK.Utility.Data
         public int RedoCount => future.Count;
 
         public bool IsInTransaction => inTransaction;
+        #endregion
 
+        #region 方法
         public void Reset(T state)
         {
             history.Clear();
@@ -60,7 +65,10 @@ namespace CBHK.Utility.Data
 
         public bool Apply(T state)
         {
-            if (comparer.Equals(state, current)) return false;
+            if (comparer.Equals(state, current))
+            {
+                return false;
+            }
 
             if (!inTransaction)
             {
@@ -76,7 +84,10 @@ namespace CBHK.Utility.Data
 
         public bool Undo()
         {
-            if (inTransaction || history.Count == 0) return false;
+            if (inTransaction || history.Count == 0)
+            {
+                return false;
+            }
 
             future.Add(current);
             current = Take(history);
@@ -86,7 +97,10 @@ namespace CBHK.Utility.Data
 
         public bool Redo()
         {
-            if (inTransaction || future.Count == 0) return false;
+            if (inTransaction || future.Count == 0)
+            {
+                return false;
+            }
 
             Push(history, current);
             current = Take(future);
@@ -96,7 +110,10 @@ namespace CBHK.Utility.Data
 
         public void Begin()
         {
-            if (inTransaction) return;
+            if (inTransaction)
+            {
+                return;
+            }
 
             inTransaction = true;
             transactionStart = current;
@@ -104,13 +121,19 @@ namespace CBHK.Utility.Data
 
         public bool Commit()
         {
-            if (!inTransaction) return false;
+            if (!inTransaction)
+            {
+                return false;
+            }
 
             inTransaction = false;
             T start = transactionStart;
             transactionStart = default;
 
-            if (comparer.Equals(start, current)) return false;
+            if (comparer.Equals(start, current))
+            {
+                return false;
+            }
 
             Push(history, start);
             future.Clear();
@@ -120,13 +143,19 @@ namespace CBHK.Utility.Data
 
         public void Cancel()
         {
-            if (!inTransaction) return;
+            if (!inTransaction)
+            {
+                return;
+            }
 
             inTransaction = false;
             T start = transactionStart;
             transactionStart = default;
 
-            if (comparer.Equals(start, current)) return;
+            if (comparer.Equals(start, current))
+            {
+                return;
+            }
 
             current = start;
             Changed?.Invoke(this, EventArgs.Empty);
@@ -134,7 +163,10 @@ namespace CBHK.Utility.Data
 
         private void Push(List<T> list, T state)
         {
-            if (capacity > 0 && list.Count >= capacity) list.RemoveAt(0);
+            if (capacity > 0 && list.Count >= capacity)
+            {
+                list.RemoveAt(0);
+            }
             list.Add(state);
         }
 
@@ -144,5 +176,6 @@ namespace CBHK.Utility.Data
             list.RemoveAt(list.Count - 1);
             return value;
         }
+        #endregion
     }
 }

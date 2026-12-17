@@ -144,14 +144,20 @@ namespace CBHK.ViewModel.Component.Item
             var source = new CancellationTokenSource();
             itemIconFill = source;
             var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher is null) return;   // 无 UI 线程（探针/测试）：不加载图标
+            if (dispatcher is null)
+            {
+                return;   // 无 UI 线程（探针/测试）：不加载图标
+            }
             var token = source.Token;
             _ = Task.Run(() =>
             {
                 var batch = new List<(VectorIconTextComboBoxItem Item, ImageSource Image)>(16);
                 void Flush()
                 {
-                    if (batch.Count == 0) return;
+                    if (batch.Count == 0)
+                    {
+                        return;
+                    }
                     var chunk = batch.ToArray();
                     batch.Clear();
                     dispatcher.BeginInvoke(new Action(() =>
@@ -161,19 +167,37 @@ namespace CBHK.ViewModel.Component.Item
                 }
                 foreach (var item in targets)
                 {
-                    if (token.IsCancellationRequested) return;
-                    if (item.Image is not null) continue;
+                    if (token.IsCancellationRequested)
+                    {
+                        return;
+                    }
+                    if (item.Image is not null)
+                    {
+                        continue;
+                    }
                     var id = item.Text;
-                    if (id is null || !names.Contains(id)) continue;
+                    if (id is null || !names.Contains(id))
+                    {
+                        continue;
+                    }
                     var cached = CachedItemIcon(id);
                     if (cached is null)
                     {
                         cached = DecodeItemIcon(Path.Combine(directory, id + ".png"));
-                        if (cached is not null) itemIconCache[id] = cached;
+                        if (cached is not null)
+                        {
+                            itemIconCache[id] = cached;
+                        }
                     }
-                    if (cached is null) continue;
+                    if (cached is null)
+                    {
+                        continue;
+                    }
                     batch.Add((item, cached));
-                    if (batch.Count >= 16) Flush();
+                    if (batch.Count >= 16)
+                    {
+                        Flush();
+                    }
                 }
                 Flush();
             }, token);
@@ -183,7 +207,10 @@ namespace CBHK.ViewModel.Component.Item
         private void LoadItemIdsForVersion()
         {
             var version = SelectedGameVersionOption?.Name;
-            if (string.IsNullOrEmpty(version)) return;
+            if (string.IsNullOrEmpty(version))
+            {
+                return;
+            }
             loadingItemIds = true;
             try
             {
@@ -278,10 +305,16 @@ namespace CBHK.ViewModel.Component.Item
         public void UpdateItemDataTree()
         {
             var version = SelectedGameVersionOption?.Name;
-            if (loadingItemIds || SelectedItem is null || string.IsNullOrEmpty(version)) return;
+            if (loadingItemIds || SelectedItem is null || string.IsNullOrEmpty(version))
+            {
+                return;
+            }
             var json = pendingImportNbt;
             pendingImportNbt = null;
-            if (json is null && string.Equals(SelectedItem.Text, openedItemId, StringComparison.Ordinal)) return;
+            if (json is null && string.Equals(SelectedItem.Text, openedItemId, StringComparison.Ordinal))
+            {
+                return;
+            }
             openedItemId = SelectedItem.Text;
             OpenMcdocTreeFromDispatcher(version, dispatcherRegistry,
                 McdocIndex.Static(SelectedItem.Text), resource.McdocTypes, json);
@@ -316,7 +349,10 @@ namespace CBHK.ViewModel.Component.Item
         /// </summary>
         public void BuildResult(StringBuilder Result)
         {
-            if (Result is null) return;
+            if (Result is null)
+            {
+                return;
+            }
             var body = Result.ToString().Trim().Replace("\r", "").Replace("\n", "");
             var item = SelectedItem?.Text ?? "stone";
             var legacy = VersionRangeChecker.IsLessThan(SelectedGameVersionOption?.Name ?? "", "1.13");
@@ -354,7 +390,10 @@ namespace CBHK.ViewModel.Component.Item
 
         public void Version_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
-            if (loadingItemIds) return;
+            if (loadingItemIds)
+            {
+                return;
+            }
             LoadItemIdsForVersion();
             UpdateItemDataTree();
         }
@@ -412,7 +451,10 @@ namespace CBHK.ViewModel.Component.Item
                 InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyComputer),
                 Title = "保存为命令文件"
             };
-            if (dialog.ShowDialog() != true) return;
+            if (dialog.ShowDialog() != true)
+            {
+                return;
+            }
             var buffer = Create();
             CollectionData(buffer);
             BuildResult(buffer);

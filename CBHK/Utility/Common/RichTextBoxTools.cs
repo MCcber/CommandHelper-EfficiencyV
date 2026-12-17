@@ -14,7 +14,10 @@ namespace CBHK.Utility.Common
                 {
                     case TextPointerContext.ElementEnd:
                         var element = position.GetAdjacentElement(LogicalDirection.Forward);
-                        if (element is Paragraph || element is RichParagraph) return true;
+                        if (element is Paragraph || element is RichParagraph)
+                        {
+                            return true;
+                        }
                         break;
 
                     default:

@@ -13,6 +13,7 @@ namespace CBHK.Domain
     /// </summary>
     public sealed class EnvironmentSettingsService
     {
+        #region Field
         private const string ConfigurationFileName = "Configuration.json";
         private const string ConfigurationSectionName = "Environment";
         private const string SettingsFileName = "EnvironmentSettings.json";
@@ -40,13 +41,17 @@ namespace CBHK.Domain
         };
 
         private readonly string configurationPath;
+        #endregion
 
+        #region Property
         /// <summary>运行期改动的落盘位置：与 Configuration.json 同目录的 EnvironmentSettings.json。</summary>
         public string SettingsPath { get; }
 
         /// <summary>默认值 + 已存的改动，永不为 null、字段永不为空。</summary>
         public EnvironmentSettings Current { get; private set; }
+        #endregion
 
+        #region 构造函数
         public EnvironmentSettingsService()
             : this(AppDomain.CurrentDomain.BaseDirectory)
         {
@@ -61,7 +66,9 @@ namespace CBHK.Domain
             Current = ReadDefaults();
             OverlaySavedSettings(Current);
         }
+        #endregion
 
+        #region 方法
         /// <summary>Configuration.json 的 Environment 段 → 默认设置；缺字段用内置兜底补齐。</summary>
         private EnvironmentSettings ReadDefaults()
         {
@@ -170,5 +177,6 @@ namespace CBHK.Domain
                 // 目录只读 / 权限不足：这次的选择记不住，但关窗不能失败
             }
         }
+        #endregion
     }
 }

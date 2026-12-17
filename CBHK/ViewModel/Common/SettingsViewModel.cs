@@ -155,7 +155,10 @@ namespace CBHK.ViewModel.Common
             int pixelWidth = (int)(window.ActualWidth * (dpiX / 96.0));
             int pixelHeight = (int)(window.ActualHeight * (dpiY / 96.0));
 
-            if (pixelWidth <= 0 || pixelHeight <= 0) return Brushes.Transparent;
+            if (pixelWidth <= 0 || pixelHeight <= 0)
+            {
+                return Brushes.Transparent;
+            }
 
             // 3. 渲染目标位图 (真正的静态快照)
             RenderTargetBitmap rtb = new(pixelWidth, pixelHeight, dpiX, dpiY, PixelFormats.Pbgra32);
@@ -204,7 +207,9 @@ namespace CBHK.ViewModel.Common
                     continue;
                 }
                 if (fontNameList.Count > 0 && fontNameList.Contains(family.FamilyNames.First().Value))
+                {
                     continue;
+                }
                 fontNameList.Add(family.FamilyNames.First().Value);
 
                 string currentText = new FontFamily(Path.GetFileNameWithoutExtension(fontFile)).FamilyNames.First().Value;

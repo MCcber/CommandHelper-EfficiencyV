@@ -273,7 +273,6 @@ namespace CBHK.ViewModel
             }
 
             DistributorGenerator generatorFunction = container.Resolve<DistributorGenerator>();
-            string baseImagePath = "pack://application:,,,/CBHK;component/Resource/CBHK/Image/Generator/";
             int rowIndex = 0;
             int columnIndex = 0;
 
@@ -295,11 +294,7 @@ namespace CBHK.ViewModel
                     Title = entry.Name,
                     SubTitle = entry.Id
                 };
-                try
-                {
-                    button.Icon = new BitmapImage(new Uri(baseImagePath + entry.Id + ".png", UriKind.Absolute));
-                }
-                catch { }
+                button.Icon = resource.GetGeneratorIcon(entry.Id);
                 button.Command = generatorFunction.GetGeneratorClickCommand(entry.Id);
 
                 InnerGeneratorTable.Children.Add(button);

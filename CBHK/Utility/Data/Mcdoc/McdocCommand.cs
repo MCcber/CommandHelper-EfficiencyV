@@ -8,8 +8,10 @@ namespace CBHK.Utility.Data.Mcdoc
 {
     public sealed class McdocCommand : ICommand
     {
+        #region Field
         private readonly Action execute;
         private readonly Func<bool> canExecute;
+        #endregion
 
         public McdocCommand(Action execute, Func<bool> canExecute = null)
         {
@@ -19,11 +21,13 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public event EventHandler CanExecuteChanged;
 
+        #region 方法
         public bool CanExecute(object parameter) => canExecute?.Invoke() ?? true;
 
         public void Execute(object parameter) => execute();
 
         /// <summary>状态变了（如键被输入）由数据层调用，让绑定到这个命令的按钮重新求值。</summary>
         public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+        #endregion
     }
 }

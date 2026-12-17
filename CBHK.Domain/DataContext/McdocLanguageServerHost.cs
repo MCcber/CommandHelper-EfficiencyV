@@ -23,6 +23,7 @@ namespace CBHK.Domain.DataContext
     /// </summary>
     public sealed class McdocLanguageServerHost : IDisposable
     {
+        #region Field
         public const string PipeName = "MCDocumentLanguageServerPipe";
         private const string ExecutableName = "MinecraftLanguageServer.exe";
 
@@ -31,7 +32,9 @@ namespace CBHK.Domain.DataContext
         private readonly object gate = new();
         private Process? startedProcess;
         private bool exitHookRegistered;
+        #endregion
 
+        #region Property
         public static McdocLanguageServerHost Shared => SharedInstance.Value;
 
         /// <summary>本进程启动的服务器进程号；没有起过（或已退出）为 null。</summary>
@@ -39,7 +42,9 @@ namespace CBHK.Domain.DataContext
 
         /// <summary>实际使用的 exe 路径；没找到为 null。</summary>
         public string? ExecutablePath { get; private set; }
+        #endregion
 
+        #region 方法
         public McdocLanguageServerStatus EnsureRunning(string? baseDirectory = null, TimeSpan? readyTimeout = null)
         {
             lock (gate)
@@ -186,5 +191,6 @@ namespace CBHK.Domain.DataContext
         }
 
         public void Dispose() => KillStartedProcess();
+        #endregion
     }
 }

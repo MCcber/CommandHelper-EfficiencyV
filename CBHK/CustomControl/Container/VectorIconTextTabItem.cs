@@ -140,11 +140,17 @@ namespace CBHK.CustomControl.Container
 
         private bool IsElementInTabItem(DependencyObject element, TabItem tab)
         {
-            if (element == null || tab == null) return false;
+            if (element == null || tab == null)
+            {
+                return false;
+            }
             if (ItemsControl.ItemsControlFromItemContainer(tab) is TabControl tabControl)
             {
                 var container = ItemsControl.ContainerFromElement(tabControl, element) as TabItem;
-                if (container == tab) return true;
+                if (container == tab)
+                {
+                    return true;
+                }
             }
             return false;
         }

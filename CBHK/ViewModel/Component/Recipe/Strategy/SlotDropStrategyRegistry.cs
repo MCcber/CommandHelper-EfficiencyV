@@ -7,6 +7,7 @@ namespace CBHK.ViewModel.Component.Recipe.Strategy
     {
         private readonly Dictionary<RecipeSlotRole, ISlotDropStrategy> strategies = [];
 
+        #region 方法
         public void Register(RecipeSlotRole role, ISlotDropStrategy strategy)
         {
             strategies[role] = strategy;
@@ -24,5 +25,6 @@ namespace CBHK.ViewModel.Component.Recipe.Strategy
             registry.Register(RecipeSlotRole.Result, new ResultSlotDropStrategy());
             return registry;
         }
+        #endregion
     }
 }
