@@ -2,9 +2,9 @@ using MinecraftLanguageModelLibrary.Data;
 using MinecraftLanguageModelLibrary.Utility;
 using CBHK.CustomControl.Container;
 using CBHK.CustomControl.Input;
+using CBHK.CustomControl.Input.McFunction;
 using CBHK.Domain;
 using CBHK.Utility.Common;
-using CBHK.Utility.Data;
 using CBHK.View;
 using CBHK.View.Component.Datapack.EditPage;
 using CBHK.View.Generator;
@@ -12,8 +12,6 @@ using CBHK.ViewModel.Generator;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ICSharpCode.AvalonEdit;
-using Newtonsoft.Json.Linq;
-using Prism.Ioc;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -21,9 +19,6 @@ using System.Data;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -49,32 +44,10 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
             Header = "欢迎使用",
             FontWeight = FontWeights.Normal
         };
-        /// <summary>
-        /// 符号结构文件
-        /// </summary>
-        private string symbolStructureFilePath = AppDomain.CurrentDomain.BaseDirectory + @"\Resource\Configs\Data\SymbolStructure.json";
-        /// <summary>
-        /// 语法字典
-        /// </summary>
-        public Dictionary<string, Dictionary<string, List<SyntaxTreeItem>>> SyntaxItemDicionary = [];
-        /// <summary>
-        /// 初始化语法字典记录命令部首
-        /// </summary>
-        public string initRadical = "";
-        /// <summary>
-        /// 记录递归前存储的键长度
-        /// </summary>
-        public int initKeyLength = 0;
-        /// <summary>
-        /// 语法树数组
-        /// </summary>
-        public JArray DataArray = [];
         private SolidColorBrush whiteBrush = new((Color)ColorConverter.ConvertFromString("#FFFFFF"));
         private SolidColorBrush transparentBrush = new((Color)ColorConverter.ConvertFromString("Transparent"));
         private SolidColorBrush darkGrayBrush = new((Color)ColorConverter.ConvertFromString("#1E1E1E"));
-        private RegexService regexService;
         private DataService dataService = null;
-        private IContainerProvider container;
         private MainView home;
         /// <summary>
         /// 记录剪切状态
@@ -85,60 +58,6 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// </summary>
         TreeViewItem BeCopyOrCutNode = null;
         private DatapackView datapack = null;
-        #region 语言客户端
-        private const int port = 5500;
-        private const string ipString = "127.0.0.1";
-        /// <summary>
-        /// 创建一个Socket对象
-        /// </summary>
-        public readonly Socket client = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        #endregion
-        #region 补全数据中的常量
-        public Dictionary<string, string> CodeSnippetList = new() { { "dataModifyStorageFromSelf", "data modify storage oldID path set from entity @s path" },
-            { "executeIfScoreSet","execute if score score_holder objective = score_holder objective" },
-            { "scoreboardPlayersOperation","scoreboard players operation target_score_holder target_objective += source_score_holder source_objective" },
-            { "scoreboardPlayersSet","scoreboard players set score_holder objective 0"},
-            { "summonAec","summon minecraft:area_effect_cloud ~ ~ ~ {Age: -2147483648, Duration: -1, WaitTime: -2147483648, Tags: [\"tag\"]}"},
-            { "summonMarker","summon minecraft:marker ~ ~ ~ {data:{}}"},
-            { "tagAdd","tag target add tag"},
-            { "tagRemove","tag target remove tag"},
-            { "param","### <param name=\"sender\"></param>"} };
-        public Dictionary<string, List<string>> ResourceFilePathes = new() { { "advancementValue", [] }, { "predicateValue", [] } };
-        public List<string> ParticleIDList = [];
-        public List<string> TeamColorList = [];
-        public List<string> BossbarColorList = [];
-        public List<string> BossbarStyles = [];
-        public List<string> ScoreboardTypeList = [];
-        public List<string> ScoreboardCustomIDList = [];
-        public List<string> DamageTypeList = [];
-        public Dictionary<int, Dictionary<string, string>> EnchantmentIDAndNameGroupByVersionMap = [];
-        public List<string> EffectIDList = [];
-        public List<string> ItemSlotList = [];
-        public List<string> LootToolList = [];
-        public List<string> ItemIDList = [];
-        public List<string> BlockIDList = [];
-        public List<string> EntityIDList = [];
-        public Dictionary<string, string> SoundIDAndNameMap = [];
-        public List<string> selectors = ["@a", "@e", "@p", "@r", "@s"];
-        public List<string> singleSelectors = ["@a[limit=1]", "@e[limit=1]", "@p", "@r", "@s"];
-        public List<string> SelectorParameterValueTypes = ["Number", "PositiveNumber", "Double", "DoubleInterval", "PositiveDouble", "PositiveDoubleInterval", "IntInterval", "AdvancementsValue", "ScoresValue", "Int", "TagValue", "TeamValue", "NameValue", "EntityId", "FileReferrerValue", "JsonValue"];
-        public List<byte> bytes = [0, 255];
-        public List<short> shorts = [-32768, 0, 32767];
-        public List<int> ints = [-2147483648, 2147483647];
-        public List<long> longs = [-9223372036854775808, 9223372036854775807];
-        public List<float> floats = [0.0f];
-        public List<double> doubles = [0.0];
-        public List<string> dataTypes = ["byte", "double", "float", "int", "long", "short"];
-        public List<string> axesTypes = ["x", "y", "z", "xy", "xz", "yz", "xyz"];
-        public List<string> pos3DTypes = ["~", "~ ~", "~ ~ ~", "^", "^ ^", "^ ^ ^"];
-        public List<string> pos2DTypes = ["~", "~ ~", "^", "^ ^"];
-        public List<string> MobAttributeIDList = [];
-        public List<string> DimensionIDList = [];
-        public Dictionary<string, string> SelectorParameterValueList = [];
-        public List<string> SelectorParameterList = [];
-        public List<string> CompoundSelectorParameters = ["advancements", "scores"];
-        public Dictionary<string, GameRuleItem> GameRuleMap = [];
-        #endregion
 
         #endregion
 
@@ -166,148 +85,23 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         [ObservableProperty]
         private VectorRichTabItem selectedFileItem = null;
         /// <summary>
+        /// 后台加载的不可变补全目录快照，供新打开的编辑器共享。
+        /// </summary>
+        public McFunctionCompletionCatalog CompletionCatalog { get; } = new();
+        /// <summary>
         /// 解决方案视图被选中的成员
         /// </summary>
         [ObservableProperty]
         TreeViewItem solutionViewSelectedItem = null;
-        [ObservableProperty]
-        public Dictionary<string, Dictionary<int, string>> runtimeVariables = new() { { "bossbarID", [] }, { "storageID", [] }, { "targetObjective", [] }, { "tagValue", [] }, { "triggerObjective", [] }, { "teamID", [] } };
         #endregion
 
         #region Method
-        public EditPageViewModel(IContainerProvider container,MainView mainView,DataService dataService,RegexService regexService)
+        public EditPageViewModel(MainView mainView, DataService dataService)
         {
-            #region 客户端连接语言服务器
-            client.Connect(new IPEndPoint(IPAddress.Parse(ipString), port));
-            #endregion
-
-            this.regexService = regexService;
             this.dataService = dataService;
-            this.container = container;
             home = mainView;
         }
 
-        /// <summary>
-        /// 初始化语法树
-        /// </summary>
-        /// <param name="currentArray"></param>
-        /// <param name="parent"></param>
-        private void InitSyntaxTree(JArray currentArray, StringBuilder currentKey, SyntaxTreeItem currentTreeItem = null)
-        {
-            string value = "";
-            currentKey ??= new();
-            for (int i = 0; i < currentArray.Count; i++)
-            {
-                if (currentArray[i] is JObject jobject)
-                {
-                    #region 检查是否为部首
-                    SyntaxTreeItem.SyntaxTreeItemType type = SyntaxTreeItem.SyntaxTreeItemType.Literal;
-                    if (jobject["radical"] is JToken radical)
-                    {
-                        value = radical.ToString();
-                        initRadical = value + "Radical";
-                        if (!currentKey.ToString().StartsWith("commands."))
-                        {
-                            currentKey.Append("commands.");
-                        }
-                        currentKey.Append(radical.ToString() + '.');
-                        if (!SyntaxItemDicionary.ContainsKey(initRadical))
-                        {
-                            SyntaxItemDicionary.Add(initRadical, []);
-                        }
-                    }
-                    else
-                    if (jobject["path"] is JToken token)
-                    {
-                        value = token.ToString();
-                    }
-                    #endregion
-                    #region 确定节点的类型
-                    if (jobject.ContainsKey("radical"))
-                    {
-                        type = SyntaxTreeItem.SyntaxTreeItemType.Radical;
-                    }
-                    else
-                    if (jobject.ContainsKey("type"))
-                    {
-                        if (jobject["type"]!.ToString() == "reference")
-                        {
-                            type = SyntaxTreeItem.SyntaxTreeItemType.Reference;
-                        }
-                        else
-                            if (jobject["type"]!.ToString() == "DataType")
-                            {
-                                type = SyntaxTreeItem.SyntaxTreeItemType.DataType;
-                            }
-                            else
-                            if (jobject["type"]!.ToString() == "redirect")
-                            {
-                                type = SyntaxTreeItem.SyntaxTreeItemType.Redirect;
-                            }
-                    }
-                    #endregion
-                    #region 把key或path添加进语法字典当作键
-                    SyntaxTreeItem syntaxTreeItem = new()
-                    {
-                        Text = value,
-                        Type = type,
-                        Children = []
-                    };
-
-                    if (jobject["Key"] is JToken key)
-                    {
-                        syntaxTreeItem.Key = key.ToString();
-                        currentKey.Append(key.ToString() + ".");
-                    }
-                    else
-                        if (jobject["path"] is JToken path)
-                    {
-                        currentKey.Append(path.ToString() + ".");
-                    }
-                    if (jobject["format"] is JToken format)
-                    {
-                        syntaxTreeItem.Description = format.ToString();
-                    }
-                    #endregion
-                    #region 添加子级作为父级的补全数据并加入语法字典
-                    if (SyntaxItemDicionary.TryGetValue(initRadical, out Dictionary<string, List<SyntaxTreeItem>> parameterDictionaries))
-                    {
-                        if (!parameterDictionaries.ContainsKey(currentKey.ToString()))
-                        {
-                            parameterDictionaries.Add(currentKey.ToString(), [syntaxTreeItem]);
-                        }
-                        else
-                        {
-                            parameterDictionaries[currentKey.ToString()].Add(syntaxTreeItem);
-                        }
-                        currentTreeItem?.Children.Add(syntaxTreeItem);
-                    }
-                    #endregion
-                    #region 处理递归
-                    if (currentArray[i]["Children"] is JArray subChildren)
-                    {
-                        initKeyLength = currentKey.Length;
-                        InitSyntaxTree(subChildren, currentKey, syntaxTreeItem);
-                    }
-                    #endregion
-                    #region 不执行递归时把最后一层的key删掉避免错误的拼接
-                    if (currentKey.Length > 0)
-                    {
-                        currentKey.Remove(currentKey.Length - 1, 1);
-                    }
-                    int lastDotIndex = currentKey.ToString().LastIndexOf('.') + 1;
-                    if (lastDotIndex != -1)
-                    {
-                        currentKey.Remove(lastDotIndex, currentKey.Length - lastDotIndex);
-                    }
-                    else
-                    {
-                        currentKey.Clear();
-                    }
-                    #endregion
-                }
-            }
-        }
 
         /// <summary>
         /// 搜索拥有指定数据的节点
@@ -452,7 +246,7 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                 context.DatapackGenerateSetupPage ??= new();
                 DatapackTreeViewItems.Clear();
                 FunctionModifyTabItems.Clear();
-                System.Windows.Navigation.NavigationService.GetNavigationService(context.Frame).Navigate(context.HomePage);
+                context.Navigation.Navigate(context.HomePage);
             });
         }
 
@@ -489,68 +283,8 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
             }
             #endregion
 
-            #region 构建数据结构
-            Task.Run(() =>
-            {
-                if (File.Exists(symbolStructureFilePath))
-                {
-                    DataArray = JArray.Parse(File.ReadAllText(symbolStructureFilePath));
-
-                    if (DataArray is not null)
-                    {
-                        InitSyntaxTree(DataArray, new StringBuilder());
-                        DataArray.Clear();
-                    }
-                }
-            });
-            #endregion
-
-            #region 从数据库中读取所需变量
-            Task.Run(() =>
-            {
-                //添加物品槽位编号
-                ItemSlotList = dataService.GetItemSlotList();
-                //添加附魔ID
-                EnchantmentIDAndNameGroupByVersionMap = dataService.GetEnchantmentIDAndNameGroupByVersionMap();
-                //添加伤害类型
-                DamageTypeList = dataService.GetDamageTypeList();
-                //添加维度
-                DimensionIDList = dataService.GetDimensionList();
-                //添加选择器参数
-                SelectorParameterList = dataService.GetSelectorParameterList();
-                //添加选择器参数值
-                SelectorParameterValueList = dataService.GetSelectorParameterValueList();
-                //添加游戏规则名称
-                GameRuleMap = dataService.GetGameRuleMap();
-                //添加队伍颜色
-                TeamColorList = dataService.GetTeamColorList();
-                //添加Bossbar颜色
-                BossbarColorList = dataService.GetBossbarColorList();
-                //添加Bossbar样式
-                BossbarStyles = dataService.GetBossbarStyleList();
-                //添加物品ID
-                ItemIDList = dataService.GetItemIDList();
-                //添加方块Id
-                BlockIDList = dataService.GetBlockIDList();
-                //添加实体Id
-                EntityIDList = dataService.GetEntityIDList();
-                //添加粒子路径
-                ParticleIDList = dataService.GetParticleIDList();
-                //添加音效路径
-                SoundIDAndNameMap = dataService.SoundIDAndNameMap();
-                //添加生物属性
-                MobAttributeIDList = dataService.GetMobAttributeIDList();
-                //添加药水id/生物状态
-                EffectIDList = dataService.GetMobEffectIDList();
-                //添加进度列表
-                ResourceFilePathes["advancementValue"].AddRange(dataService.GetAdvancementList());
-                //添加战利品表工具
-                LootToolList = dataService.GetLootToolList();
-                //添加记分板准则
-                ScoreboardTypeList = dataService.GetScoreboardTypeList();
-                //添加Custom命令空间下的ID
-                ScoreboardCustomIDList = dataService.GetScoreboardCustomIDList();
-            });
+            #region 补全目录
+            Task.Run(() => CompletionCatalog.Load(dataService));
             #endregion
 
             //#region 数据包管理器树
@@ -935,8 +669,7 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                         FontWeight = FontWeights.Normal
                     };
 
-                    EditPageView editPageView = container.Resolve<EditPageView>();
-                    McfunctionIntellisenseCodeEditor textEditor = new(editPageView,regexService)
+                    McfunctionIntellisenseCodeEditor textEditor = new(CompletionCatalog, new McFunctionLanguageClient())
                     {
                         ShowLineNumbers = true,
                         Background = transparentBrush,

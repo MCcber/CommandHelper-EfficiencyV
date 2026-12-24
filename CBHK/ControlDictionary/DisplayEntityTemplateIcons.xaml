@@ -1,0 +1,13 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  展示实体模板图标（本地矢量几何，SVG path 语法；模板标签与文件树共用）  -->
+    <Geometry x:Key="DisplayEntityTextIcon">F0 M 2,2 H 14 V 4.5 H 9.5 V 14 H 6.5 V 4.5 H 2 Z</Geometry>
+    <Geometry x:Key="DisplayEntityBlockIcon">F0 M 8,1 L 15,5 V 11 L 8,15 L 1,11 V 5 Z</Geometry>
+    <Geometry x:Key="DisplayEntityItemIcon">F0 M 8,1 L 10.2,5.8 L 15,8 L 10.2,10.2 L 8,15 L 5.8,10.2 L 1,8 L 5.8,5.8 Z</Geometry>
+    <Geometry x:Key="DisplayEntityFolderIcon">F0 M 1,3 H 6 L 8,5 H 15 V 13.5 H 1 Z</Geometry>
+    <Geometry x:Key="DisplayEntityFileIcon">F0 M 3,1 H 9.5 L 13,4.5 V 15 H 3 Z</Geometry>
+    <!--  解决方案（.mcsln）图标：叠放的场景卡片  -->
+    <Geometry x:Key="DisplayEntitySolutionIcon">F0 M 2,2 H 12 V 11 H 2 Z M 4,4 V 9 H 10 V 4 Z M 4,12 H 14 V 6 H 12 V 10 H 4 Z</Geometry>
+</ResourceDictionary>

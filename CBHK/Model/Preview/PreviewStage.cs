@@ -1,13 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
+using CBHK.Lighting;
 using CBHK.Utility.Data;
+using DxMaterial = HelixToolkit.Wpf.SharpDX.Material;
+using DxDiffuseMaterial = HelixToolkit.Wpf.SharpDX.DiffuseMaterial;
+using DxMeshModel = HelixToolkit.Wpf.SharpDX.MeshGeometryModel3D;
+using DxMeshGeometry = HelixToolkit.SharpDX.MeshGeometry3D;
+using DxGroupModel = HelixToolkit.Wpf.SharpDX.GroupModel3D;
+using DxTextureModel = HelixToolkit.SharpDX.TextureModel;
+using DxPointLight = HelixToolkit.Wpf.SharpDX.PointLight3D;
+using DxColor4 = HelixToolkit.Maths.Color4;
+using DxSampler = HelixToolkit.SharpDX.Shaders.DefaultSamplers;
+using DxFormat = SharpDX.DXGI.Format;
+using DxCullMode = SharpDX.Direct3D11.CullMode;
 
 namespace CBHK.Model.Preview
 {
@@ -20,7 +31,7 @@ namespace CBHK.Model.Preview
         Fireplace,
     }
 
-    /// <summary>小景里一盏点光源的描述（每次创建灯光时按它新建 PointLight 实例）。</summary>
+    /// <summary>小景里一盏点光源的描述（每次创建灯光时按它新建 PointLight 实例；运行时平滑光照也按它定位发光格）。</summary>
     public sealed record PreviewLight(
         PreviewLightKind Kind,
         Point3D Position,
@@ -28,42 +39,7 @@ namespace CBHK.Model.Preview
         double Range,
         double ConstantAttenuation,
         double LinearAttenuation,
-        double QuadraticAttenuation,
-        Point3D BakePosition);
-
-    /// <summary>小景每个面的贴图来源；离线烘焙按它把原版像素铺进图集。</summary>
-    public enum StagePaintMode
-    {
-        Texture,
-        Face,
-        Crop,
-        Solid,
-    }
-
-    /// <summary>一个面的材质描述：平铺 / 整图 / 裁剪 / 纯色，以及是否自发光、是否为透明抠图（花）。</summary>
-    public sealed record StagePaint(
-        StagePaintMode Mode,
-        string Texture,
-        double U0,
-        double V0,
-        double U1,
-        double V1,
-        Color Color,
-        bool Emissive,
-        bool Cutout,
-        PreviewLightKind? Light = null);
-
-    /// <summary>一个四边形面（4 个顶点、4 个纹理坐标）及其材质描述；<see cref="PreviewStage.Faces"/> 的顺序和 <see cref="PreviewStage.Models"/> 一一对应。</summary>
-    public sealed record StageFace(
-        Point3D P0,
-        Point3D P1,
-        Point3D P2,
-        Point3D P3,
-        Point T0,
-        Point T1,
-        Point T2,
-        Point T3,
-        StagePaint Paint);
+        double QuadraticAttenuation);
 
     /// <summary>
     /// 预览视口里的 L 形双墙切面中世纪壁炉客厅：11×11 方块的云杉/深橡木地板与两面 5 格高的暖色原木墙，
@@ -71,7 +47,8 @@ namespace CBHK.Model.Preview
     /// 室内摆橙色沙发、釉陶大地毯、茶几、干草箱堆、边桌、木桶陶罐与灯笼蜡烛，全部用原版方块与贴图拼出。
     /// <para>
     /// 小景只做盔甲架的参照物，不参与模型、姿态、装备与发光轮廓的计算；地板顶面正好在 y=0，
-    /// 盔甲架仍站在原点。大墙与地板合并成大盒平铺贴图，单块图案用归一面贴图；缺图改纯色并记进提示。
+    /// 盔甲架仍站在原点。光照在运行时按“方块光网格 + 逐顶点平滑光照 + 环境光遮蔽”合成进日/夜两张小图集，
+    /// 四类灯具的滑块只重算图集；缺图改纯色并记进提示。
     /// </para>
     /// </summary>
     public sealed class PreviewStage
@@ -80,37 +57,22 @@ namespace CBHK.Model.Preview
         /// <summary>相对于运行目录的方块贴图目录。</summary>
         public const string TextureDirectory = @"Resource\Common\Image\Block";
 
-        /// <summary>相对于运行目录的离线烘焙图集目录（日/夜基底 + 火把/灯笼/蜡烛/篝火四张光照层）。</summary>
-        public const string BakeDirectory = @"Resource\Common\Image\StageBake";
-
         /// <summary>火把光照等级上限（0..14 级，默认满级）。</summary>
-        public const int TorchMaxLightLevel = 14;
+        public const int TorchMaxLightLevel = PreviewLightChannels.TorchMaxLightLevel;
 
         /// <summary>灯笼光照等级上限（0..15 级，默认满级）。</summary>
-        public const int LanternMaxLightLevel = 15;
+        public const int LanternMaxLightLevel = PreviewLightChannels.LanternMaxLightLevel;
 
         /// <summary>单根蜡烛光照等级上限（0..3 级，默认满级）。</summary>
-        public const int CandleMaxLightLevel = 3;
+        public const int CandleMaxLightLevel = PreviewLightChannels.CandleMaxLightLevel;
 
         /// <summary>篝火光照等级上限（0..15 级，默认满级）。</summary>
-        public const int FireplaceMaxLightLevel = 15;
-
-        /// <summary>等级到线性光增益的感知指数：gain = (level / maxLevel) ^ 2.2。</summary>
-        public const double LightLevelGamma = 2.2;
+        public const int FireplaceMaxLightLevel = PreviewLightChannels.FireplaceMaxLightLevel;
 
         private const int TargetTextureSize = 512;
         private const double PixelsPerBlock = 16.0;
-        private static readonly Color SoilColor = Color.FromRgb(0x3E, 0x2A, 0x1E);
-        private static readonly Color WickColor = Color.FromRgb(0x2B, 0x21, 0x18);
-        private static readonly Color CandleFlameColor = Color.FromRgb(0xFF, 0xD2, 0x7A);
-        private readonly BakeState bake;
-        private readonly IReadOnlyList<SwitchableGlow> glows;
-        private int torchLightLevel = TorchMaxLightLevel;
-        private int lanternLightLevel = LanternMaxLightLevel;
-        private int candleLightLevel = CandleMaxLightLevel;
-        private int fireplaceLightLevel = FireplaceMaxLightLevel;
-        private int lightVersion;
-        private readonly SemaphoreSlim lightGate = new(1, 1);
+
+        private readonly StageLightingBinding lighting;
 
         /// <summary>蜡烛默认的红色（没有红色时用 <see cref="CandleBlueColor"/>，当前仓库无 candle 贴图，红色总是可选）。</summary>
         public static readonly Color CandleRedColor = Color.FromRgb(0xC0, 0x39, 0x2B);
@@ -132,27 +94,50 @@ namespace CBHK.Model.Preview
             South,
         }
 
-        private PreviewStage(ModelVisual3D root, Rect3D bounds, List<GeometryModel3D> models, List<string> textures, List<PreviewLight> lights, List<StageFace> faces, BakeState bake, IReadOnlyList<SwitchableGlow> glows)
+        /// <summary>小景每个面的贴图来源；合成运行时图集时按它从原版像素取反照率。</summary>
+        private enum StagePaintMode
+        {
+            Texture,
+            Face,
+            Crop,
+            Solid,
+        }
+
+        /// <summary>一个面的材质描述：平铺 / 整图 / 裁剪 / 纯色，以及是否自发光、是否为透明抠图（花）。</summary>
+        private sealed record StagePaint(
+            StagePaintMode Mode,
+            string Texture,
+            double U0,
+            double V0,
+            double U1,
+            double V1,
+            Color Color,
+            bool Emissive,
+            bool Cutout,
+            PreviewLightKind? Light = null);
+
+        private sealed record PixelBuffer(byte[] Pixels, int Width, int Height);
+
+        private PreviewStage(DxGroupModel root, Rect3D bounds, List<DxMeshModel> models, List<string> textures,
+            List<PreviewLight> lights, StageLightingBinding lighting)
         {
             Root = root;
             Bounds = bounds;
             Models = models;
             Textures = textures;
             Lights = lights;
-            Faces = faces;
-            this.bake = bake;
-            this.glows = glows;
+            this.lighting = lighting;
         }
 
         #region Property
         /// <summary>小景根节点（只提供给视口的小景层，不进 <see cref="ModelScene"/>）。</summary>
-        public ModelVisual3D Root { get; }
+        public DxGroupModel Root { get; }
 
         /// <summary>整个小景的包围盒（地板、墙和家具，不含盔甲架）。</summary>
         public Rect3D Bounds { get; }
 
         /// <summary>每个面的模型，门禁用它核对材质与占位。</summary>
-        public IReadOnlyList<GeometryModel3D> Models { get; }
+        public IReadOnlyList<DxMeshModel> Models { get; }
 
         /// <summary>实际加载成功的贴图名（不含扩展名）。</summary>
         public IReadOnlyList<string> Textures { get; }
@@ -160,269 +145,66 @@ namespace CBHK.Model.Preview
         /// <summary>小景里的暖色灯具（火把、灯笼、蜡烛与篝火）描述；四个滑块分别控制火把/灯笼/蜡烛/篝火。</summary>
         public IReadOnlyList<PreviewLight> Lights { get; }
 
-        /// <summary>每个面的结构描述（与 <see cref="Models"/> 同序），离线烘焙导出器用它生成图集。</summary>
-        public IReadOnlyList<StageFace> Faces { get; }
-
-        /// <summary>是否使用 Blender Cycles 离线烘焙图集（自然光开关切日/夜图集）；false 时用实时材质与灯光。</summary>
-        public bool IsBaked => bake is not null;
-
         /// <summary>火把光照等级（0..<see cref="TorchMaxLightLevel"/>，默认满级）。</summary>
-        public int TorchLightLevel => torchLightLevel;
+        public int TorchLightLevel => lighting.Level(PreviewLightKind.Torch);
 
         /// <summary>灯笼光照等级（0..<see cref="LanternMaxLightLevel"/>，默认满级）。</summary>
-        public int LanternLightLevel => lanternLightLevel;
+        public int LanternLightLevel => lighting.Level(PreviewLightKind.Lantern);
 
         /// <summary>蜡烛光照等级（0..<see cref="CandleMaxLightLevel"/>，默认满级）。</summary>
-        public int CandleLightLevel => candleLightLevel;
+        public int CandleLightLevel => lighting.Level(PreviewLightKind.Candle);
 
         /// <summary>篝火光照等级（0..<see cref="FireplaceMaxLightLevel"/>，默认满级）。</summary>
-        public int FireplaceLightLevel => fireplaceLightLevel;
+        public int FireplaceLightLevel => lighting.Level(PreviewLightKind.Fireplace);
         #endregion
 
         #region 方法
-        /// <summary>把 0..maxLevel 的等级换算成线性光增益：感知亮度占比的 <see cref="LightLevelGamma"/> 次方。</summary>
-        public static double LightLevelGain(int level, int maxLevel)
-        {
-            if (maxLevel <= 0)
-            {
-                return 1.0;
-            }
-            double ratio = Math.Clamp(level, 0, maxLevel) / (double)maxLevel;
-            return Math.Pow(ratio, LightLevelGamma);
-        }
+        /// <summary>把 0..maxLevel 的等级换算成线性光增益：感知亮度占比的 <see cref="LightLevelCurve.Gamma"/> 次方。</summary>
+        public static double LightLevelGain(int level, int maxLevel) => LightLevelCurve.Gain(level, maxLevel);
 
         /// <summary>
         /// 设置四个灯具的光照等级（火把 0..14、灯笼 0..15、蜡烛 0..3、篝火 0..15，默认满级；0 级不发光）。
-        /// 烘焙模式会按新等级的线性光增益重新合成日/夜两张图集并切换灯具自发光面的亮/灭材质；实时模式只影响
-        /// <see cref="CreateLights"/> 的点光颜色与自发光面材质。
+        /// 按新等级重算方块光网格与逐顶点平滑光照，重新合成日/夜两张运行时图集并切换灯具自发光面的亮/灭材质。
         /// </summary>
         public void SetLightLevels(int torch, int lantern, int candle, int fireplace)
-        {
-            if (!UpdateLightLevels(torch, lantern, candle, fireplace))
-            {
-                return;
-            }
-            if (bake is null)
-            {
-                ApplyGlowMaterials();
-                return;
-            }
-            lightVersion++;
-            BakeState current = bake;
-            (Material day, Material night) = ComposeBakedMaterials(current.Images,
-                LightLevelGain(torchLightLevel, TorchMaxLightLevel),
-                LightLevelGain(lanternLightLevel, LanternMaxLightLevel),
-                LightLevelGain(candleLightLevel, CandleMaxLightLevel),
-                LightLevelGain(fireplaceLightLevel, FireplaceMaxLightLevel));
-            current.DayMaterial = day;
-            current.NightMaterial = night;
-            ApplyBakedMaterials();
-        }
+            => lighting.SetLevels(torch, lantern, candle, fireplace);
 
         /// <summary>
-        /// 与 <see cref="SetLightLevels"/> 语义相同，但把两张 4096² 图集的混光与材质创建放到线程池；
+        /// 与 <see cref="SetLightLevels"/> 语义相同，但把光网格传播、平滑光照与两张运行时图集的合成放到线程池；
         /// 回到调用线程（UI 线程）后只在版本仍是最新时换上结果，拖动滑块期间旧结果不会覆盖新等级。
         /// </summary>
-        public async Task SetLightLevelsAsync(int torch, int lantern, int candle, int fireplace)
-        {
-            if (!UpdateLightLevels(torch, lantern, candle, fireplace))
-            {
-                return;
-            }
-            if (bake is null)
-            {
-                ApplyGlowMaterials();
-                return;
-            }
-            int version = ++lightVersion;
-            BakeState current = bake;
-            StageBakeImages images = current.Images;
-            double torchGain = LightLevelGain(torchLightLevel, TorchMaxLightLevel);
-            double lanternGain = LightLevelGain(lanternLightLevel, LanternMaxLightLevel);
-            double candleGain = LightLevelGain(candleLightLevel, CandleMaxLightLevel);
-            double fireplaceGain = LightLevelGain(fireplaceLightLevel, FireplaceMaxLightLevel);
-            await lightGate.WaitAsync();
-            try
-            {
-                if (version != lightVersion)
-                {
-                    return;
-                }
-                (Material Day, Material Night) materials = await Task.Run(
-                    () => ComposeBakedMaterials(images, torchGain, lanternGain, candleGain, fireplaceGain));
-                if (version != lightVersion)
-                {
-                    return;
-                }
-                current.DayMaterial = materials.Day;
-                current.NightMaterial = materials.Night;
-                ApplyBakedMaterials();
-            }
-            finally
-            {
-                lightGate.Release();
-            }
-        }
+        public Task SetLightLevelsAsync(int torch, int lantern, int candle, int fireplace)
+            => lighting.SetLevelsAsync(torch, lantern, candle, fireplace);
 
-        private bool UpdateLightLevels(int torch, int lantern, int candle, int fireplace)
-        {
-            int nextTorch = Math.Clamp(torch, 0, TorchMaxLightLevel);
-            int nextLantern = Math.Clamp(lantern, 0, LanternMaxLightLevel);
-            int nextCandle = Math.Clamp(candle, 0, CandleMaxLightLevel);
-            int nextFireplace = Math.Clamp(fireplace, 0, FireplaceMaxLightLevel);
-            if (nextTorch == torchLightLevel && nextLantern == lanternLightLevel && nextCandle == candleLightLevel
-                && nextFireplace == fireplaceLightLevel)
-            {
-                return false;
-            }
-            torchLightLevel = nextTorch;
-            lanternLightLevel = nextLantern;
-            candleLightLevel = nextCandle;
-            fireplaceLightLevel = nextFireplace;
-            return true;
-        }
+        /// <summary>当前灯种的线性光增益，供视口实时点光与正面反弹补光按等级缩放。</summary>
+        internal double GetLightGain(PreviewLightKind kind) => lighting.Gain(kind);
 
-        private static (Material Day, Material Night) ComposeBakedMaterials(StageBakeImages images,
-            double torchGain, double lanternGain, double candleGain, double fireplaceGain)
-        {
-            const double dayScale = ModelLighting.DaylightStageLightScale;
-            (byte[] dayPixels, byte[] nightPixels) = StageBakeComposer.ComposeDayNight(
-                images.DayBase, images.NightBase, images.Torch, images.Lantern, images.Candle, images.Fireplace,
-                dayScale * torchGain, dayScale * lanternGain, dayScale * candleGain, dayScale * fireplaceGain,
-                torchGain, lanternGain, candleGain, fireplaceGain);
-            Material day = CreateBakedMaterial(dayPixels, images.Width, images.Height);
-            Material night = CreateBakedMaterial(nightPixels, images.Width, images.Height);
-            return (day, night);
-        }
+        /// <summary>切换日/夜两张运行时图集材质（非发光抠图面与普通面同在日/夜图集里），并同步受控发光面。</summary>
+        public void SetNaturalLight(bool naturalLight) => lighting.SetNaturalLight(naturalLight);
 
-        private int LightLevelFor(PreviewLightKind kind) => kind switch
-        {
-            PreviewLightKind.Torch => torchLightLevel,
-            PreviewLightKind.Lantern => lanternLightLevel,
-            PreviewLightKind.Candle => candleLightLevel,
-            PreviewLightKind.Fireplace => fireplaceLightLevel,
-            _ => 0,
-        };
-
-        /// <summary>0 级灯具的灯芯/玻璃/余烬/火焰切到压暗材质，任何等级大于 0 时切回原自发光材质。</summary>
-        private void ApplyGlowMaterials()
-        {
-            foreach (SwitchableGlow glow in glows)
-            {
-                Material material = LightLevelFor(glow.Kind) > 0 ? glow.Lit : glow.Unlit;
-                glow.Model.Material = material;
-                glow.Model.BackMaterial = material;
-            }
-        }
-
-        /// <summary>烘焙模式下切换日/夜图集；实时模式下不做事（实时模式由 <see cref="ModelLighting"/> 与视口灯光负责）。</summary>
-        public void SetNaturalLight(bool naturalLight)
-        {
-            if (bake is null)
-            {
-                return;
-            }
-            bake.NaturalLight = naturalLight;
-            ApplyBakedMaterials();
-        }
-
-        private void ApplyBakedMaterials()
-        {
-            if (bake is null)
-            {
-                return;
-            }
-            bool naturalLight = bake.NaturalLight;
-            Material material = naturalLight ? bake.DayMaterial : bake.NightMaterial;
-            foreach (GeometryModel3D model in bake.Models)
-            {
-                model.Material = material;
-                model.BackMaterial = material;
-            }
-            foreach (CutoutModel cutout in bake.Cutouts)
-            {
-                Material cutoutMaterial = naturalLight ? cutout.Day : cutout.Night;
-                cutout.Model.Material = cutoutMaterial;
-                cutout.Model.BackMaterial = cutoutMaterial;
-            }
-            ApplyGlowMaterials();
-        }
-        #endregion
-
-        #region 嵌套类型
-        private sealed record CutoutModel(GeometryModel3D Model, Material Day, Material Night);
-
-        private sealed record SwitchableGlow(GeometryModel3D Model, Material Lit, Material Unlit, PreviewLightKind Kind);
-
-        private sealed class StageBakeImages
-        {
-            public int Width { get; init; }
-
-            public int Height { get; init; }
-
-            public byte[] DayBase { get; init; }
-
-            public byte[] NightBase { get; init; }
-
-            public byte[] Torch { get; init; }
-
-            public byte[] Lantern { get; init; }
-
-            public byte[] Candle { get; init; }
-
-            public byte[] Fireplace { get; init; }
-        }
-
-        private sealed class BakeState
-        {
-            public List<GeometryModel3D> Models { get; } = [];
-
-            public List<CutoutModel> Cutouts { get; } = [];
-
-            public Material DayMaterial { get; set; }
-
-            public Material NightMaterial { get; set; }
-
-            public StageBakeImages Images { get; init; }
-
-            public bool NaturalLight { get; set; } = true;
-
-            public int NextRect { get; set; }
-        }
-        #endregion
-
-        #region 方法
         /// <summary>按当前小景灯具新建点光源实例（不能把同一 Model3D 实例同时挂到两个视口，所以每次调用都新建）。
-        /// <paramref name="intensityScale"/> 给颜色通道整体缩放，关闭自然光时传 1，白天传 <see cref="ModelLighting.DaylightStageLightScale"/>。</summary>
-        public IReadOnlyList<Light> CreateLights(double intensityScale = 1.0)
+        /// <paramref name="intensityScale"/> 给颜色通道整体缩放，关闭自然光时传 1，白天传 <see cref="LightingRules.DaylightArtificialLightScale"/>。</summary>
+        public IReadOnlyList<DxPointLight> CreateLights(double intensityScale = 1.0)
         {
             double scale = double.IsNaN(intensityScale) || double.IsInfinity(intensityScale)
                 ? 1.0
                 : Math.Clamp(intensityScale, 0.0, 1.0);
-            List<Light> result = new(Lights.Count);
+            List<DxPointLight> result = new(Lights.Count);
             foreach (PreviewLight item in Lights)
             {
-                double weight = item.Kind switch
-                {
-                    PreviewLightKind.Torch => LightLevelGain(torchLightLevel, TorchMaxLightLevel),
-                    PreviewLightKind.Lantern => LightLevelGain(lanternLightLevel, LanternMaxLightLevel),
-                    PreviewLightKind.Candle => LightLevelGain(candleLightLevel, CandleMaxLightLevel),
-                    PreviewLightKind.Fireplace => LightLevelGain(fireplaceLightLevel, FireplaceMaxLightLevel),
-                    _ => 1.0,
-                };
+                double weight = lighting.Gain(item.Kind);
                 double kindScale = scale * weight;
                 Color color = Color.FromRgb(
                     ScaleChannel(item.Color.R, kindScale),
                     ScaleChannel(item.Color.G, kindScale),
                     ScaleChannel(item.Color.B, kindScale));
-                PointLight point = new(color, item.Position)
+                DxPointLight point = new()
                 {
+                    Color = color,
+                    Position = item.Position,
                     Range = item.Range,
-                    ConstantAttenuation = item.ConstantAttenuation,
-                    LinearAttenuation = item.LinearAttenuation,
-                    QuadraticAttenuation = item.QuadraticAttenuation,
+                    Attenuation = new Vector3D(item.ConstantAttenuation, item.LinearAttenuation, item.QuadraticAttenuation),
                 };
-                point.Freeze();
                 result.Add(point);
             }
             return result;
@@ -439,176 +221,16 @@ namespace CBHK.Model.Preview
         }
 
         /// <summary>
-        /// 优先加载随程序发布的 Blender Cycles 离线烘焙图集（16 次反弹），每个烘焙面直接用法线无关的
-        /// 不透明 <see cref="DiffuseMaterial"/> + 纯白环境光显示图集原色，花等透明抠图面仍用实时材质；图集缺失或损坏时退回实时小景并写进提示。
+        /// 与 <see cref="CreateDefault"/> 相同，但先让出调用线程再构建，窗口 Loaded 时首帧先显示。
+        /// 小景会在构建时合成运行时日/夜图集（约几十毫秒），几何模型是未冻结的 WPF Freezable，
+        /// 必须在调用线程（UI 线程）创建，所以只把这一步放在让出之后而不是线程池。
         /// </summary>
-        public static PreviewStage CreateBakedDefault(out string note)
+        public static async Task<(PreviewStage Stage, string Note)> CreateDefaultAsync()
         {
-            string blockDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, TextureDirectory);
-            string[] files = GetBakedAtlasFiles();
-            try
-            {
-                if (AllBakedAtlasesExist(files))
-                {
-                    BakedAtlasPreparation preparation = PrepareBakedAtlas(files);
-                    return BuildBakedStage(blockDirectory, preparation, out note);
-                }
-            }
-            catch (Exception exception) when (exception is IOException or NotSupportedException or InvalidOperationException
-                or ArgumentException or IndexOutOfRangeException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
-            {
-            }
-            return CreateLiveFallback(blockDirectory, out note);
-        }
-
-        /// <summary>
-        /// 与 <see cref="CreateBakedDefault"/> 相同，但把六张图集解码、日/夜混光和冻结材质创建放到线程池，
-        /// 回到调用线程（UI 线程）后只做 Builder.Build 与绑定，窗口 Loaded 时不再阻塞首帧。
-        /// </summary>
-        public static async Task<(PreviewStage Stage, string Note)> CreateBakedDefaultAsync()
-        {
-            string blockDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, TextureDirectory);
-            string[] files = GetBakedAtlasFiles();
-            try
-            {
-                if (AllBakedAtlasesExist(files))
-                {
-                    BakedAtlasPreparation preparation = await Task.Run(() => PrepareBakedAtlas(files));
-                    PreviewStage stage = BuildBakedStage(blockDirectory, preparation, out string note);
-                    return (stage, note);
-                }
-            }
-            catch (Exception exception) when (exception is IOException or NotSupportedException or InvalidOperationException
-                or ArgumentException or IndexOutOfRangeException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
-            {
-            }
-            PreviewStage live = CreateLiveFallback(blockDirectory, out string liveNote);
-            return (live, liveNote);
-        }
-
-        private static string[] GetBakedAtlasFiles()
-        {
-            string bakeDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, BakeDirectory);
-            return
-            [
-                Path.Combine(bakeDirectory, "stage_day.png"),
-                Path.Combine(bakeDirectory, "stage_night.png"),
-                Path.Combine(bakeDirectory, "stage_light_torch.png"),
-                Path.Combine(bakeDirectory, "stage_light_lantern.png"),
-                Path.Combine(bakeDirectory, "stage_light_candle.png"),
-                Path.Combine(bakeDirectory, "stage_light_fireplace.png"),
-            ];
-        }
-        #endregion
-
-        /// <summary>后台线程可完成的图集准备结果：解码后的六层像素与已合成的日/夜冻结材质。</summary>
-        private sealed record BakedAtlasPreparation(StageBakeImages Images, Material DayMaterial, Material NightMaterial);
-
-        #region 方法
-        private static bool AllBakedAtlasesExist(string[] files)
-        {
-            foreach (string file in files)
-            {
-                if (!File.Exists(file))
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        private static BakedAtlasPreparation PrepareBakedAtlas(string[] files)
-        {
-            byte[][] layers = new byte[files.Length][];
-            // 并行解码 6 张 4096² 图集（每张解码/转换/输出瞬时约 190 MiB），限制 3 路以免同时解码撑高瞬时内存。
-            Parallel.For(0, files.Length, new ParallelOptions { MaxDegreeOfParallelism = 3 }, index =>
-            {
-                layers[index] = LoadBakedPixels(files[index]);
-            });
-            StageBakeImages images = new()
-            {
-                Width = PreviewStageBakeData.Width,
-                Height = PreviewStageBakeData.Height,
-                DayBase = layers[0],
-                NightBase = layers[1],
-                Torch = layers[2],
-                Lantern = layers[3],
-                Candle = layers[4],
-                Fireplace = layers[5],
-            };
-            const double dayScale = ModelLighting.DaylightStageLightScale;
-            (byte[] dayPixels, byte[] nightPixels) = StageBakeComposer.ComposeDayNight(
-                images.DayBase, images.NightBase, images.Torch, images.Lantern, images.Candle, images.Fireplace,
-                dayScale, dayScale, dayScale, dayScale,
-                1.0, 1.0, 1.0, 1.0);
-            // 两张图转冻结 BitmapSource/ImageBrush/DiffuseMaterial 互相独立，并行创建后可跨线程交给 UI。
-            Task<Material> dayMaterial = Task.Run(() => CreateBakedMaterial(dayPixels, images.Width, images.Height));
-            Task<Material> nightMaterial = Task.Run(() => CreateBakedMaterial(nightPixels, images.Width, images.Height));
-            return new BakedAtlasPreparation(images, dayMaterial.GetAwaiter().GetResult(), nightMaterial.GetAwaiter().GetResult());
-        }
-
-        private static PreviewStage BuildBakedStage(string blockDirectory, BakedAtlasPreparation preparation, out string note)
-        {
-            BakeState bake = new()
-            {
-                Images = preparation.Images,
-                DayMaterial = preparation.DayMaterial,
-                NightMaterial = preparation.NightMaterial,
-            };
-            Builder builder = new(blockDirectory, bake);
-            PreviewStage stage = builder.Build();
-            note = builder.Note;
-            return stage;
-        }
-
-        private static PreviewStage CreateLiveFallback(string blockDirectory, out string note)
-        {
-            PreviewStage live = Create(blockDirectory, out note);
-            const string fallback = "缺少离线烘焙图集，已改用实时照明";
-            note = string.IsNullOrEmpty(note) ? fallback : note + "；" + fallback;
-            return live;
-        }
-
-        private static byte[] LoadBakedPixels(string path)
-        {
-            BitmapImage image = new();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.UriSource = new Uri(path, UriKind.Absolute);
-            image.EndInit();
-            FormatConvertedBitmap converted = new(image, PixelFormats.Bgr32, null, 0);
-            converted.Freeze();
-            int width = converted.PixelWidth;
-            int height = converted.PixelHeight;
-            if (width != PreviewStageBakeData.Width || height != PreviewStageBakeData.Height)
-            {
-                throw new InvalidOperationException("烘焙图集尺寸不匹配：" + Path.GetFileName(path) + " " + width + "x" + height);
-            }
-            byte[] pixels = new byte[width * height * 4];
-            converted.CopyPixels(pixels, width * 4, 0);
-            return pixels;
-        }
-
-        private static Material CreateBakedMaterial(byte[] pixels, int width, int height)
-        {
-            BitmapSource image = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, pixels, width * 4);
-            image.Freeze();
-            ImageBrush brush = new(image)
-            {
-                TileMode = TileMode.None,
-                ViewportUnits = BrushMappingMode.Absolute,
-                Viewport = new Rect(0, 0, 1, 1),
-                Stretch = Stretch.Fill,
-            };
-            brush.Freeze();
-            // 烘焙图集已含光照，必须用不透明的漫反射材质 + 纯白环境光显示：
-            // WPF 的 EmissiveMaterial 走加法混合且不写深度，重叠面会叠加发白、背面穿透。
-            DiffuseMaterial material = new(brush)
-            {
-                Color = Colors.White,
-            };
-            material.Freeze();
-            return material;
+            string directory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, TextureDirectory);
+            await Task.Yield();
+            PreviewStage stage = Create(directory, out string note);
+            return (stage, note);
         }
 
         /// <summary>从指定目录加载贴图并搭出默认小景；缺图不抛异常，用纯色代替并写进 <paramref name="note"/>。</summary>
@@ -620,61 +242,334 @@ namespace CBHK.Model.Preview
             return stage;
         }
         #endregion
-
         private sealed class Builder
         {
             #region Field
             private readonly string textureDirectory;
-            private readonly BakeState bake;
-            private readonly List<GeometryModel3D> models = [];
+            private readonly List<StageSurface> surfaces = [];
+            private readonly List<DxMeshModel> models = [];
             private readonly List<string> textures = [];
             private readonly List<PreviewLight> lights = [];
-            private readonly List<StageFace> faces = [];
             private readonly List<string> missing = [];
-            private readonly Dictionary<string, Material> materials = new(StringComparer.Ordinal);
-            private readonly Dictionary<string, BitmapSource> bitmaps = new(StringComparer.Ordinal);
-            private readonly Dictionary<Material, StagePaint> paints = new(ReferenceEqualityComparer.Instance);
-            private readonly List<SwitchableGlow> glows = [];
-            private readonly Model3DGroup group = new();
+            private readonly Dictionary<string, DxMaterial> materials = new(StringComparer.Ordinal);
+            private readonly Dictionary<string, PixelBuffer> pixelBuffers = new(StringComparer.Ordinal);
+            private readonly Dictionary<DxMaterial, StagePaint> paints = new(ReferenceEqualityComparer.Instance);
+            private readonly Dictionary<string, BitmapSource> rawBitmaps = new(StringComparer.Ordinal);
+            private readonly Dictionary<DxMaterial, LiveSlot> paintSlots = new(ReferenceEqualityComparer.Instance);
+            private readonly Dictionary<string, LiveSlot> customSlots = new(StringComparer.Ordinal);
+            private readonly List<LiveSlot> liveSlots = [];
+            private readonly List<StageGlow> glows = [];
+            private readonly List<(Point3D Min, Point3D Max)> solids = [];
+            private readonly DxGroupModel group = new();
             private Rect3D bounds = Rect3D.Empty;
             #endregion
 
-            public Builder(string textureDirectory, BakeState bake = null)
+            public Builder(string textureDirectory)
             {
                 this.textureDirectory = textureDirectory;
-                this.bake = bake;
             }
 
             public string Note => missing.Count == 0 ? "" : "缺少小景贴图：" + string.Join("、", missing) + "，已改用纯色代替";
+
+            private static readonly DxMaterial PlaceholderMaterial = CreatePlaceholderMaterial();
+
+            private static DxMaterial CreatePlaceholderMaterial()
+            {
+                DxDiffuseMaterial material = new()
+                {
+                    DiffuseColor = new DxColor4(1, 1, 1, 1),
+                    EnableUnLit = true,
+                };
+                material.Freeze();
+                return material;
+            }
+
+            /// <summary>受控发光面按材质合并成的一个网格：按灯具等级在 Lit/Unlit 间切换。</summary>
+            private sealed class LiveSlot
+            {
+                public LiveSlot(DxMaterial lit, DxMaterial unlit, PreviewLightKind? kind)
+                {
+                    Lit = lit;
+                    Unlit = unlit;
+                    Kind = kind;
+                }
+
+                public List<Point3D> Positions { get; } = [];
+
+                public List<Point> TextureCoordinates { get; } = [];
+
+                public List<int> TriangleIndices { get; } = [];
+
+                public DxMaterial Lit { get; }
+
+                public DxMaterial Unlit { get; }
+
+                public PreviewLightKind? Kind { get; }
+            }
+
+            /// <summary>进入运行时图集的四边形：几何、UV、法线与材质描述在预览侧收集，反照率和光照由独立模块处理。</summary>
+            private sealed class StageSurface
+            {
+                public Point3D P0 { get; init; }
+
+                public Point3D P1 { get; init; }
+
+                public Point3D P2 { get; init; }
+
+                public Point3D P3 { get; init; }
+
+                public Point T0 { get; init; }
+
+                public Point T1 { get; init; }
+
+                public Point T2 { get; init; }
+
+                public Point T3 { get; init; }
+
+                public Vector3D Normal { get; init; }
+
+                public StagePaint Paint { get; init; }
+
+                public int Width { get; init; }
+
+                public int Height { get; init; }
+            }
 
             #region 方法
             public PreviewStage Build()
             {
                 BuildRoom();
                 BuildFurniture();
-                if (bake is not null && bake.NextRect != PreviewStageBakeData.FaceCount)
+                StageLightingBinding lighting = BuildLightmap();
+                return new PreviewStage(group, bounds, models, textures, lights, lighting);
+            }
+
+            /// <summary>把受光面交给独立模块排版并烘焙，建立图集网格与预览材质适配器；受控发光面另走实时槽。</summary>
+            private StageLightingBinding BuildLightmap()
+            {
+                LightingSceneBuilder sceneBuilder = new();
+                foreach (PreviewLightChannelSpec spec in PreviewLightChannels.All)
                 {
-                    throw new InvalidOperationException("烘焙面数不匹配：" + bake.NextRect + " / " + PreviewStageBakeData.FaceCount);
+                    sceneBuilder.AddChannel(spec.Key, PreviewLightChannels.ColorFor(lights, spec.Kind), spec.MaxLevel);
                 }
-                ModelVisual3D root = new() { Content = group };
-                return new PreviewStage(root, bounds, models, textures, lights, faces, bake, glows);
+                sceneBuilder.SetBounds(
+                    new LightPoint(bounds.X, bounds.Y, bounds.Z),
+                    new LightPoint(bounds.X + bounds.SizeX, bounds.Y + bounds.SizeY, bounds.Z + bounds.SizeZ));
+                foreach ((Point3D min, Point3D max) in solids)
+                {
+                    sceneBuilder.AddSolid(new LightPoint(min.X, min.Y, min.Z), new LightPoint(max.X, max.Y, max.Z));
+                }
+                foreach (PreviewLight light in lights)
+                {
+                    sceneBuilder.AddEmitter(PreviewLightChannels.Index(light.Kind),
+                        new LightPoint(light.Position.X, light.Position.Y, light.Position.Z));
+                }
+                foreach (StageSurface surface in surfaces)
+                {
+                    byte[] albedo = FillAlbedo(surface);
+                    sceneBuilder.AddSurface(
+                        new LightPoint(surface.P0.X, surface.P0.Y, surface.P0.Z),
+                        new LightPoint(surface.P1.X, surface.P1.Y, surface.P1.Z),
+                        new LightPoint(surface.P2.X, surface.P2.Y, surface.P2.Z),
+                        new LightPoint(surface.P3.X, surface.P3.Y, surface.P3.Z),
+                        new LightVector(surface.Normal.X, surface.Normal.Y, surface.Normal.Z),
+                        surface.Paint.Emissive, surface.Width, surface.Height, albedo);
+                }
+                LightingScene scene = sceneBuilder.Build();
+                LightmapLayout layout = scene.Layout;
+                // 所有图集面合并进一个网格/一个模型：单个 MeshGeometryModel3D 交给 SharpDX 渲染。
+                DxMeshGeometry atlasMesh = new()
+                {
+                    Positions = new HelixToolkit.Vector3Collection(),
+                    TextureCoordinates = new HelixToolkit.Vector2Collection(),
+                    TriangleIndices = new HelixToolkit.IntCollection(),
+                };
+                for (int i = 0; i < surfaces.Count; i++)
+                {
+                    StageSurface surface = surfaces[i];
+                    LightmapPlacement placement = layout.Placements[i];
+                    float u0 = (float)(placement.InnerX / (double)layout.Width);
+                    float v0 = (float)(placement.InnerY / (double)layout.Height);
+                    float u1 = (float)((placement.InnerX + placement.Width) / (double)layout.Width);
+                    float v1 = (float)((placement.InnerY + placement.Height) / (double)layout.Height);
+                    int b = atlasMesh.Positions.Count;
+                    atlasMesh.Positions.Add(new System.Numerics.Vector3((float)surface.P0.X, (float)surface.P0.Y, (float)surface.P0.Z));
+                    atlasMesh.Positions.Add(new System.Numerics.Vector3((float)surface.P1.X, (float)surface.P1.Y, (float)surface.P1.Z));
+                    atlasMesh.Positions.Add(new System.Numerics.Vector3((float)surface.P2.X, (float)surface.P2.Y, (float)surface.P2.Z));
+                    atlasMesh.Positions.Add(new System.Numerics.Vector3((float)surface.P3.X, (float)surface.P3.Y, (float)surface.P3.Z));
+                    atlasMesh.TextureCoordinates.Add(new System.Numerics.Vector2(u0, v0));
+                    atlasMesh.TextureCoordinates.Add(new System.Numerics.Vector2(u1, v0));
+                    atlasMesh.TextureCoordinates.Add(new System.Numerics.Vector2(u1, v1));
+                    atlasMesh.TextureCoordinates.Add(new System.Numerics.Vector2(u0, v1));
+                    atlasMesh.TriangleIndices.Add(b);
+                    atlasMesh.TriangleIndices.Add(b + 1);
+                    atlasMesh.TriangleIndices.Add(b + 2);
+                    atlasMesh.TriangleIndices.Add(b);
+                    atlasMesh.TriangleIndices.Add(b + 2);
+                    atlasMesh.TriangleIndices.Add(b + 3);
+                }
+                atlasMesh.UpdateBounds();
+                DxMeshModel atlasModel = new()
+                {
+                    Geometry = atlasMesh,
+                    Material = PlaceholderMaterial,
+                    CullMode = DxCullMode.None,
+                };
+                group.Children.Add(atlasModel);
+                models.Add(atlasModel);
+                FinalizeLiveModels();
+                return StageLightingBinding.Create(scene, atlasModel, glows, TorchMaxLightLevel, LanternMaxLightLevel,
+                    CandleMaxLightLevel, FireplaceMaxLightLevel);
+            }
+            /// <summary>把按材质合并的受控发光实时面冻结成一个几何模型并登记切换关系；非发光抠图面已并入运行时图集，不再在这里建模型。</summary>
+            private void FinalizeLiveModels()
+            {
+                foreach (LiveSlot slot in liveSlots)
+                {
+                    DxMeshGeometry mesh = new()
+                    {
+                        Positions = new HelixToolkit.Vector3Collection(),
+                        TextureCoordinates = new HelixToolkit.Vector2Collection(),
+                        TriangleIndices = new HelixToolkit.IntCollection(),
+                    };
+                    foreach (Point3D position in slot.Positions)
+                    {
+                        mesh.Positions.Add(new System.Numerics.Vector3((float)position.X, (float)position.Y, (float)position.Z));
+                    }
+                    foreach (Point textureCoordinate in slot.TextureCoordinates)
+                    {
+                        mesh.TextureCoordinates.Add(new System.Numerics.Vector2((float)textureCoordinate.X, (float)textureCoordinate.Y));
+                    }
+                    foreach (int index in slot.TriangleIndices)
+                    {
+                        mesh.TriangleIndices.Add(index);
+                    }
+                    DxMeshModel model = new()
+                    {
+                        Geometry = mesh,
+                        Material = slot.Lit,
+                        CullMode = DxCullMode.None,
+                    };
+                    if (slot.Kind is PreviewLightKind kind)
+                    {
+                        glows.Add(new StageGlow(model, slot.Lit, slot.Unlit, kind));
+                    }
+                    group.Children.Add(model);
+                    models.Add(model);
+                }
+            }
+
+            private static int NextPowerOfTwo(int value)
+            {
+                int result = 1;
+                while (result < value)
+                {
+                    result <<= 1;
+                }
+                return result;
             }
 
 
-            private void B(double x0, double x1, double y0, double y1, double z0, double z1, Material all, params (BoxFace Face, Material Material)[] overrides)
+            private PixelBuffer GetPixels(string texture)
+            {
+                if (pixelBuffers.TryGetValue(texture, out PixelBuffer cached))
+                {
+                    return cached;
+                }
+                BitmapSource bitmap = LoadSource(texture);
+                PixelBuffer buffer = null;
+                if (bitmap is not null)
+                {
+                    BitmapSource bgra = bitmap.Format == PixelFormats.Bgra32 || bitmap.Format == PixelFormats.Pbgra32
+                        ? bitmap
+                        : new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
+                    int w = bgra.PixelWidth;
+                    int h = bgra.PixelHeight;
+                    byte[] data = new byte[w * h * 4];
+                    bgra.CopyPixels(data, w * 4, 0);
+                    buffer = new PixelBuffer(data, w, h);
+                }
+                pixelBuffers[texture] = buffer;
+                return buffer;
+            }
+
+            /// <summary>把一张面的反照率（源贴图像素或纯色）按纹素采成 R,G,B 字节：平铺按 1 取模、整图 clamp、裁剪映射到裁剪子区间。</summary>
+            private byte[] FillAlbedo(StageSurface surface)
+            {
+                StagePaint paint = surface.Paint;
+                int patchWidth = surface.Width;
+                int patchHeight = surface.Height;
+                byte[] albedo = new byte[patchWidth * patchHeight * 3];
+                PixelBuffer buffer = paint.Mode == StagePaintMode.Solid ? null : GetPixels(paint.Texture);
+                for (int iy = 0; iy < patchHeight; iy++)
+                {
+                    double b = (iy + 0.5) / patchHeight;
+                    double ib = 1.0 - b;
+                    for (int ix = 0; ix < patchWidth; ix++)
+                    {
+                        double a = (ix + 0.5) / patchWidth;
+                        double ia = 1.0 - a;
+                        double w0 = ia * ib;
+                        double w1 = a * ib;
+                        double w2 = a * b;
+                        double w3 = ia * b;
+                        int target = (iy * patchWidth + ix) * 3;
+                        if (buffer is null)
+                        {
+                            albedo[target] = paint.Color.R;
+                            albedo[target + 1] = paint.Color.G;
+                            albedo[target + 2] = paint.Color.B;
+                            continue;
+                        }
+                        double u = surface.T0.X * w0 + surface.T1.X * w1 + surface.T2.X * w2 + surface.T3.X * w3;
+                        double v = surface.T0.Y * w0 + surface.T1.Y * w1 + surface.T2.Y * w2 + surface.T3.Y * w3;
+                        double su;
+                        double sv;
+                        switch (paint.Mode)
+                        {
+                            case StagePaintMode.Texture:
+                                su = u - Math.Floor(u);
+                                sv = v - Math.Floor(v);
+                                break;
+                            case StagePaintMode.Face:
+                                su = Math.Clamp(u, 0.0, 1.0);
+                                sv = Math.Clamp(v, 0.0, 1.0);
+                                break;
+                            case StagePaintMode.Crop:
+                                su = paint.U0 + (paint.U1 - paint.U0) * Math.Clamp(u, 0.0, 1.0);
+                                sv = paint.V0 + (paint.V1 - paint.V0) * Math.Clamp(v, 0.0, 1.0);
+                                break;
+                            default:
+                                su = 0;
+                                sv = 0;
+                                break;
+                        }
+                        int px = Math.Clamp((int)(su * buffer.Width), 0, buffer.Width - 1);
+                        int py = Math.Clamp((int)(sv * buffer.Height), 0, buffer.Height - 1);
+                        int source = (py * buffer.Width + px) * 4;
+                        albedo[target] = buffer.Pixels[source + 2];
+                        albedo[target + 1] = buffer.Pixels[source + 1];
+                        albedo[target + 2] = buffer.Pixels[source];
+                    }
+                }
+                return albedo;
+            }
+
+
+            private void B(double x0, double x1, double y0, double y1, double z0, double z1, DxMaterial all, params (BoxFace Face, DxMaterial DxMaterial)[] overrides)
                 => AddBox(new Point3D(x0, y0, z0), new Point3D(x1, y1, z1), all, overrides);
 
-            private void NBox(double x0, double x1, double y0, double y1, double z0, double z1, Material all, params (BoxFace Face, Material Material)[] overrides)
+            private void NBox(double x0, double x1, double y0, double y1, double z0, double z1, DxMaterial all, params (BoxFace Face, DxMaterial DxMaterial)[] overrides)
                 => AddBoxNormalized(new Point3D(x0, y0, z0), new Point3D(x1, y1, z1), all, overrides);
 
             private void BuildRoom()
             {
-                Material floor = Texture("planks_oak");
-                Material rim = Texture("planks_spruce");
-                Material darkLog = Texture("stripped_dark_oak_log");
-                Material stone = Texture("stonebrick");
-                Material cobble = Texture("cobblestone");
-                Material shelfTop = Texture("planks_oak");
+                DxMaterial floor = Texture("planks_oak");
+                DxMaterial rim = Texture("planks_spruce");
+                DxMaterial darkLog = Texture("stripped_dark_oak_log");
+                DxMaterial stone = Texture("stonebrick");
+                DxMaterial cobble = Texture("cobblestone");
+                DxMaterial shelfTop = Texture("planks_oak");
 
                 // 12×12 方块网格（1 格 = 1 方块 = 16 像素）：内室 x[-5,5]、z[-5,5]，后墙 z[5,6]，窗墙 x[-6,-5]。
                 // 地毯为与地板齐平的釉陶瓦嵌块，先铺周围地板，再补 6×6 地毯方块顶面。
@@ -701,11 +596,11 @@ namespace CBHK.Model.Preview
                 // 窗墙（x=-6..-5，朝 +X）：深色原木端柱、石砖墙裙、釉陶瓦与发光窗格嵌块、木板收边、檐口梁。
                 B(-6, -5, 0, 6, -5, -4, darkLog);
                 B(-6, -5, 0, 1, -4, 5, stone);
-                Material orange = Face("glazed_terracotta_orange");
-                Material cyan = Face("glazed_terracotta_cyan");
-                Material yellow = Face("glazed_terracotta_yellow");
-                Material winSide = Face("ochre_froglight_side", emissive: true);
-                Material winCap = Face("ochre_froglight_top", emissive: true);
+                DxMaterial orange = Face("glazed_terracotta_orange");
+                DxMaterial cyan = Face("glazed_terracotta_cyan");
+                DxMaterial yellow = Face("glazed_terracotta_yellow");
+                DxMaterial winSide = Face("ochre_froglight_side", emissive: true);
+                DxMaterial winCap = Face("ochre_froglight_top", emissive: true);
                 for (int by = 1; by <= 3; by++)
                 {
                     for (int bz = -4; bz <= 4; bz++)
@@ -755,7 +650,7 @@ namespace CBHK.Model.Preview
                         int bx = -2 + ix;
                         int bz = -4 + iz;
                         bool border = ix == 0 || ix == 5 || iz == 0 || iz == 5;
-                        Material tile = Face(border ? "glazed_terracotta_black" : "glazed_terracotta_red");
+                        DxMaterial tile = Face(border ? "glazed_terracotta_black" : "glazed_terracotta_red");
                         int rot = border ? ((ix + iz) & 1) * 2 : (ix < 2 ? (iz < 2 ? 0 : 1) : (iz < 2 ? 3 : 2));
                         AddTopQuad(bx, bx + 1, bz, bz + 1, 0.0, tile, rot);
                     }
@@ -780,10 +675,10 @@ namespace CBHK.Model.Preview
 
             private void BuildBigShelfUnit()
             {
-                Material planks = Texture("planks_oak");
-                Material shelfSide = Face("bookshelf");
-                Material shelfCap = Face("planks_oak");
-                Material column = Face("stripped_oak_log");
+                DxMaterial planks = Texture("planks_oak");
+                DxMaterial shelfSide = Face("bookshelf");
+                DxMaterial shelfCap = Face("planks_oak");
+                DxMaterial column = Face("stripped_oak_log");
 
                 // 4 格宽书架柜：下柜（深色橡木活板门柜门）、两排 1×1 书架、整格台面、上部一格高凹龛（立灯+盆栽杜鹃）、檐头与挑板。
                 B(1, 5, 0, 1, 4, 5, planks);
@@ -811,15 +706,15 @@ namespace CBHK.Model.Preview
                     SlabCell(bx, 5, 3, true, "planks_oak");
                 }
 
-                BuildLanternStanding(2.5, 4.0, 4.5, new Vector3D(0, 0.45, -0.60));
+                BuildLanternStanding(2.5, 4.0, 4.5);
                 BuildFlowerPot(3.5, 4.0, 4.5, "potted_azalea_bush_plant", true);
             }
 
             private void BuildNarrowShelfUnit()
             {
-                Material planks = Texture("planks_oak");
-                Material shelfSide = Face("bookshelf");
-                Material shelfCap = Face("planks_oak");
+                DxMaterial planks = Texture("planks_oak");
+                DxMaterial shelfSide = Face("bookshelf");
+                DxMaterial shelfCap = Face("planks_oak");
 
                 // 1 格宽窄书架：下柜、两排书架、台面、橙郁金香盆栽、檐头与挑板。
                 B(-4, -3, 0, 1, 4, 5, planks);
@@ -834,9 +729,9 @@ namespace CBHK.Model.Preview
 
             private void BuildFireplace()
             {
-                Material stone = Face("stonebrick");
-                Material carved = Face("stonebrick_carved");
-                Material dark = Face("polished_blackstone_bricks");
+                DxMaterial stone = Face("stonebrick");
+                DxMaterial carved = Face("stonebrick_carved");
+                DxMaterial dark = Face("polished_blackstone_bricks");
 
                 // 4 格宽石砖壁炉：两侧墩柱、圆石炉膛后壁（在墙体里）、石砖过梁、雕纹石壁炉台与挑板、深色砖胸墙、铁活板门饰带、石砖压顶与烟囱。
                 for (int by = 0; by <= 1; by++)
@@ -876,8 +771,7 @@ namespace CBHK.Model.Preview
                     PreviewLightKind.Fireplace,
                     new Point3D(-1.0, 0.75, 4.30),
                     Color.FromRgb(255, 138, 64),
-                    8.0, 1.0, 0.32, 0.16,
-                    new Point3D(-1.0, 0.65, 3.60)));
+                    8.0, 1.0, 0.32, 0.16));
             }
 
             private void BuildWindowWall()
@@ -915,13 +809,13 @@ namespace CBHK.Model.Preview
                 TrapdoorHorizontal(-2, 1, 0, true, "trapdoor");
                 AddCandleCluster(-2.6, 1.0 + 3.0 / 16.0, 0.45,
                     [(-0.09, -0.06, 6), (0.10, -0.07, 5), (0.01, 0.11, 4)]);
-                AddCandleLight(-2.6, 1.62, 0.45, 0.35);
+                AddCandleLight(-2.6, 1.62, 0.45);
                 BuildFlowerPot(-1.5, 1.0 + 3.0 / 16.0, 0.5, null, false);
             }
 
             private void BuildLeftFrontFurniture()
             {
-                Material planks = Texture("planks_oak");
+                DxMaterial planks = Texture("planks_oak");
                 // 左前 2×1 工作桌：木板桌身 + 橡木活板门桌面。
                 B(3, 5, 0, 1, -2, -1, planks);
                 TrapdoorHorizontal(3, 1, -2, true, "trapdoor");
@@ -932,7 +826,7 @@ namespace CBHK.Model.Preview
                 TrapdoorHorizontal(2, 1, -5, true, "trapdoor");
                 AddCandleCluster(2.5, 1.0 + 3.0 / 16.0, -4.5,
                     [(-0.07, 0.08, 5), (0.09, 0.05, 6), (-0.02, -0.08, 4)]);
-                AddCandleLight(2.5, 1.62, -4.5, 0.35);
+                AddCandleLight(2.5, 1.62, -4.5);
 
                 // 地面前排装饰陶罐与木桶。
                 BuildDecoratedPot(0.5, 0.0, -4.5);
@@ -941,8 +835,8 @@ namespace CBHK.Model.Preview
 
             private void BuildHayStack()
             {
-                Material haySide = Face("hay_block_side");
-                Material hayTop = Face("hay_block_top");
+                DxMaterial haySide = Face("hay_block_side");
+                DxMaterial hayTop = Face("hay_block_top");
                 // 右前两级干草块台阶（各 2 格宽，逐级升高），侧面钉橡木活板门格栅。
                 for (int step = 0; step < 2; step++)
                 {
@@ -966,7 +860,7 @@ namespace CBHK.Model.Preview
             {
                 // 后墙转角深色原木托座下方悬挂原版灯笼。
                 CubeCell(-5, 4, 4, Face("stripped_dark_oak_log"));
-                BuildLanternHanging(-4.5, 4.0, 4.5, new Vector3D(0.55, 0.35, -0.35));
+                BuildLanternHanging(-4.5, 4.0, 4.5);
             }
 
             private void BuildBarrel(int bx, int by, int bz)
@@ -977,10 +871,10 @@ namespace CBHK.Model.Preview
             private void BuildDecoratedPot(double cx, double baseY, double cz)
             {
                 const double half = 7.0 / 16.0;
-                Material side = Crop("decorated_pot_side", 1.0 / 16.0, 0, 15.0 / 16.0, 1);
-                Material capTop = Crop("decorated_pot_base", 14.0 / 32.0, 12.0 / 32.0, 28.0 / 32.0, 26.0 / 32.0);
-                Material capBottom = Crop("decorated_pot_base", 0, 12.0 / 32.0, 14.0 / 32.0, 26.0 / 32.0);
-                Material mouth = Crop("decorated_pot_base", 10.0 / 32.0, 2.0 / 32.0, 14.0 / 32.0, 6.0 / 32.0);
+                DxMaterial side = Crop("decorated_pot_side", 1.0 / 16.0, 0, 15.0 / 16.0, 1);
+                DxMaterial capTop = Crop("decorated_pot_base", 14.0 / 32.0, 12.0 / 32.0, 28.0 / 32.0, 26.0 / 32.0);
+                DxMaterial capBottom = Crop("decorated_pot_base", 0, 12.0 / 32.0, 14.0 / 32.0, 26.0 / 32.0);
+                DxMaterial mouth = Crop("decorated_pot_base", 10.0 / 32.0, 2.0 / 32.0, 14.0 / 32.0, 6.0 / 32.0);
                 Box6(cx - half, cx + half, baseY, baseY + 1.0, cz - half, cz + half,
                     side, side, side, side, capTop, capBottom);
                 AddTopQuad(cx - 4.0 / 16.0, cx + 4.0 / 16.0, cz - 4.0 / 16.0, cz + 4.0 / 16.0, baseY + 1.003, mouth, 0);
@@ -989,128 +883,184 @@ namespace CBHK.Model.Preview
             private void BuildCampfire(int bx, int by, int bz, double lift = 0.0)
             {
                 double x0 = bx, x1 = bx + 1, y0 = by + lift, z0 = bz, z1 = bz + 1;
-                Material logSide = Crop("campfire_log", 0, 0, 1, 4.0 / 16.0);
-                Material logEnd = Crop("campfire_log", 0, 4.0 / 16.0, 4.0 / 16.0, 8.0 / 16.0);
-                Material logTop = Crop("campfire_log", 0, 0, 1, 4.0 / 16.0);
-                Material coal = Crop("campfire_log_lit", 0, 8.0 / 64.0, 1, 16.0 / 64.0, emissive: true, light: PreviewLightKind.Fireplace);
-                Material fire = Crop("fire_0", 0, 48.0 / 512.0, 1, 64.0 / 512.0, emissive: true, cutout: true, light: PreviewLightKind.Fireplace);
+                // 木柴：点亮换 campfire_log_lit（炭火余烬），熄灭换回 campfire_log 并压暗；不再铺 1×1 的方形余烬顶板。
+                DxMaterial litSide = Crop("campfire_log_lit", 0, 0, 1, 4.0 / 64.0, live: true);
+                DxMaterial litEnd = Crop("campfire_log_lit", 0, 4.0 / 64.0, 4.0 / 16.0, 8.0 / 64.0, live: true);
+                DxMaterial litTop = Crop("campfire_log_lit", 0, 8.0 / 64.0, 1, 16.0 / 64.0, live: true);
+                DxMaterial darkSide = Crop("campfire_log", 0, 0, 1, 4.0 / 16.0, live: true);
+                DxMaterial darkEnd = Crop("campfire_log", 0, 4.0 / 16.0, 4.0 / 16.0, 8.0 / 16.0, live: true);
+                LiveSlot sideSlot = GetCustomGlowSlot("campfire-log-side", litSide, CreateUnlitGlowMaterial(darkSide), PreviewLightKind.Fireplace);
+                LiveSlot endSlot = GetCustomGlowSlot("campfire-log-end", litEnd, CreateUnlitGlowMaterial(darkEnd), PreviewLightKind.Fireplace);
+                LiveSlot topSlot = GetCustomGlowSlot("campfire-log-top", litTop, CreateUnlitGlowMaterial(darkSide), PreviewLightKind.Fireplace);
 
-                // 交叉原木（2 根沿 X、2 根沿 Z，Z 向略高 1 像素避免共面重叠）：长侧面取原木木纹条、端面取年轮小块。
+                // 交叉原木（2 根沿 X、2 根沿 Z，Z 向略高 1 像素避免共面重叠）：长侧面取木纹条、端面取年轮小块、顶面点亮时露出余烬条。
                 for (int i = 0; i < 2; i++)
                 {
                     double off = (i == 0 ? 2.0 : 10.0) / 16.0;
-                    Box6(x0, x1, y0, y0 + 4.0 / 16.0, z0 + off, z0 + off + 4.0 / 16.0,
-                        logEnd, logEnd, logSide, logSide, logTop, logTop);
-                    Box6(x0 + off, x0 + off + 4.0 / 16.0, y0 + 1.0 / 16.0, y0 + 5.0 / 16.0, z0, z1,
-                        logSide, logSide, logEnd, logEnd, logTop, logTop);
+                    AddBoxFacesToSlots(x0, x1, y0, y0 + 4.0 / 16.0, z0 + off, z0 + off + 4.0 / 16.0,
+                        endSlot, endSlot, sideSlot, sideSlot, topSlot, topSlot);
+                    AddBoxFacesToSlots(x0 + off, x0 + off + 4.0 / 16.0, y0 + 1.0 / 16.0, y0 + 5.0 / 16.0, z0, z1,
+                        sideSlot, sideSlot, endSlot, endSlot, topSlot, topSlot);
                 }
 
-                // 炭床与交叉火焰片（贴图按原版 UV 图集分区裁剪）。
-                AddTopQuad(x0, x1, z0, z1, y0 + 0.5 / 16.0, coal, 0);
+                // 交叉火焰片：改用原版 campfire.png 第 0 帧的真实火焰轮廓（静态单帧），按 alpha 裁成不透明几何。
+                DxMaterial fire = Crop("campfire", 0, 0, 1, 16.0 / 128.0, cutout: true, light: PreviewLightKind.Fireplace);
                 double cx = bx + 0.5, cz = bz + 0.5;
                 double fw = 7.0 / 16.0;
                 double fy0 = y0 + 4.0 / 16.0;
-                double fy1 = y0 + 18.0 / 16.0;
-                AddQuad(
-                    new Point3D(cx - fw, fy0, cz), new Point3D(cx + fw, fy0, cz),
-                    new Point3D(cx + fw, fy1, cz), new Point3D(cx - fw, fy1, cz),
-                    new Point(0, 1), new Point(1, 1), new Point(1, 0), new Point(0, 0), fire);
-                AddQuad(
-                    new Point3D(cx, fy0, cz + fw), new Point3D(cx, fy0, cz - fw),
-                    new Point3D(cx, fy1, cz - fw), new Point3D(cx, fy1, cz + fw),
-                    new Point(0, 1), new Point(1, 1), new Point(1, 0), new Point(0, 0), fire);
+                double fy1 = y0 + 14.0 / 16.0;
+                AddSpriteQuads(fire, "campfire", 0, 0, 16, 16,
+                    new Point3D(cx - fw, fy1, cz), new Point3D(cx + fw, fy1, cz),
+                    new Point3D(cx - fw, fy0, cz), new Point3D(cx + fw, fy0, cz));
+                AddSpriteQuads(fire, "campfire", 0, 0, 16, 16,
+                    new Point3D(cx, fy1, cz + fw), new Point3D(cx, fy1, cz - fw),
+                    new Point3D(cx, fy0, cz + fw), new Point3D(cx, fy0, cz - fw));
             }
 
             private void AddCandleCluster(double cx, double baseY, double cz, (double Dx, double Dz, int HeightPx)[] candles)
             {
                 const double half = 1.0 / 16.0;
-                Material cap = Crop("candles/white_candle", 0, 8.0 / 16.0, 2.0 / 16.0, 10.0 / 16.0);
-                Material flame = Crop("fire_0", 6.0 / 16.0, 56.0 / 512.0, 10.0 / 16.0, 64.0 / 512.0, emissive: true, cutout: true, light: PreviewLightKind.Candle);
+                // 烛身/烛帽亮灭两套材质：点亮用 white_candle_lit（顶部几行是暖黄烛泪），熄灭切回 white_candle 并压暗。
+                DxMaterial litBody = Crop("candles/white_candle_lit", 0, 6.0 / 16.0, 2.0 / 16.0, 1, live: true);
+                DxMaterial litCap = Crop("candles/white_candle_lit", 0, 6.0 / 16.0, 2.0 / 16.0, 10.0 / 16.0, live: true);
+                DxMaterial darkBody = Crop("candles/white_candle", 0, 6.0 / 16.0, 2.0 / 16.0, 1, live: true);
+                DxMaterial darkCap = Crop("candles/white_candle", 0, 6.0 / 16.0, 2.0 / 16.0, 10.0 / 16.0, live: true);
+                LiveSlot bodySlot = GetCustomGlowSlot("candle-body", litBody, CreateUnlitGlowMaterial(darkBody), PreviewLightKind.Candle);
+                LiveSlot capSlot = GetCustomGlowSlot("candle-cap", litCap, CreateUnlitGlowMaterial(darkCap), PreviewLightKind.Candle);
+                // 火苗：campfire.png 第 0 帧的真实火焰轮廓缩到 4×4 像素（纵向压低，贴合烛身比例），alpha 裁成小片不透明几何。
+                DxMaterial flame = Crop("campfire", 0, 0, 1, 16.0 / 128.0, cutout: true, light: PreviewLightKind.Candle);
+                const double flameHalf = 2.0 / 16.0;
+                const double flameHeight = 4.0 / 16.0;
                 foreach ((double dx, double dz, int heightPx) in candles)
                 {
                     double x = cx + dx;
                     double z = cz + dz;
                     double h = heightPx / 16.0;
-                    Material side = Crop("candles/white_candle", 0, 1.0 - heightPx / 16.0, 2.0 / 16.0, 1);
-                    Box6(x - half, x + half, baseY, baseY + h, z - half, z + half,
-                        side, side, side, side, cap, cap);
+                    AddBoxFacesToSlots(x - half, x + half, baseY, baseY + h, z - half, z + half,
+                        bodySlot, bodySlot, bodySlot, bodySlot, capSlot, capSlot);
 
                     double fy0 = baseY + h;
-                    double fy1 = fy0 + 4.0 / 16.0;
-                    AddQuad(
-                        new Point3D(x - half, fy0, z), new Point3D(x + half, fy0, z),
-                        new Point3D(x + half, fy1, z), new Point3D(x - half, fy1, z),
-                        new Point(0, 1), new Point(1, 1), new Point(1, 0), new Point(0, 0), flame);
-                    AddQuad(
-                        new Point3D(x, fy0, z + half), new Point3D(x, fy0, z - half),
-                        new Point3D(x, fy1, z - half), new Point3D(x, fy1, z + half),
-                        new Point(0, 1), new Point(1, 1), new Point(1, 0), new Point(0, 0), flame);
+                    double fy1 = fy0 + flameHeight;
+                    AddSpriteQuads(flame, "campfire", 0, 0, 16, 16,
+                        new Point3D(x - flameHalf, fy1, z), new Point3D(x + flameHalf, fy1, z),
+                        new Point3D(x - flameHalf, fy0, z), new Point3D(x + flameHalf, fy0, z));
+                    AddSpriteQuads(flame, "campfire", 0, 0, 16, 16,
+                        new Point3D(x, fy1, z + flameHalf), new Point3D(x, fy1, z - flameHalf),
+                        new Point3D(x, fy0, z + flameHalf), new Point3D(x, fy0, z - flameHalf));
                 }
             }
 
-            private void AddCandleLight(double x, double y, double z, double offsetY)
+            private void AddCandleLight(double x, double y, double z)
             {
                 Point3D pos = new(x, y, z);
                 lights.Add(new PreviewLight(
                     PreviewLightKind.Candle, pos, Color.FromRgb(205, 150, 74),
-                    2.8, 1.0, 0.6, 0.3, new Point3D(x, y + offsetY, z)));
+                    2.8, 1.0, 0.6, 0.3));
             }
 
             private void BuildFlowerPot(double cx, double baseY, double cz, string plantTexture, bool bush)
             {
                 const double half = 3.0 / 16.0;
-                Material potSide = Crop("flower_pot", 4.0 / 16.0, 8.0 / 16.0, 12.0 / 16.0, 1);
-                Box6(cx - half, cx + half, baseY, baseY + 6.0 / 16.0, cz - half, cz + half,
-                    potSide, potSide, potSide, potSide, potSide, potSide);
+                double x0 = cx - half, x1 = cx + half;
+                double z0 = cz - half, z1 = cz + half;
+                double top = baseY + 6.0 / 16.0;
+                // 锅身：flower_pot.png 的 x=5..11、y=10..16 实心 6×6 像素块，四个侧面按原比例贴；顶面不再复用锅身图。
+                DxMaterial body = Crop("flower_pot", 5.0 / 16.0, 10.0 / 16.0, 11.0 / 16.0, 1);
+                Point p00 = new(0, 0), p10 = new(1, 0), p11 = new(1, 1), p01 = new(0, 1);
+                AddQuad(new Point3D(x1, baseY, z1), new Point3D(x1, baseY, z0), new Point3D(x1, top, z0), new Point3D(x1, top, z1), p01, p11, p10, p00, body);
+                AddQuad(new Point3D(x0, baseY, z0), new Point3D(x0, baseY, z1), new Point3D(x0, top, z1), new Point3D(x0, top, z0), p01, p11, p10, p00, body);
+                AddQuad(new Point3D(x1, baseY, z0), new Point3D(x0, baseY, z0), new Point3D(x0, top, z0), new Point3D(x1, top, z0), p01, p11, p10, p00, body);
+                AddQuad(new Point3D(x0, baseY, z1), new Point3D(x1, baseY, z1), new Point3D(x1, top, z1), new Point3D(x0, top, z1), p01, p11, p10, p00, body);
+
+                // 内腔填芯：口沿中间 4×4 的孔下面是暗色陶土内底（比口沿低 1 像素），不再透出背景或地面。
+                const double inset = 1.0 / 16.0;
+                DxMaterial inner = Solid(Color.FromRgb(0x3A, 0x24, 0x1A));
+                Box6(x0 + inset, x1 - inset, top - 4.0 / 16.0, top - 1.0 / 16.0, z0 + inset, z1 - inset,
+                    inner, inner, inner, inner, inner, inner);
+
+                // 口沿：flower_pot.png 的 x=5..11、y=5..11 原版空心环（1 像素外沿 + 4×4 孔），按 alpha 裁成不透明几何走实时抠图材质。
+                DxMaterial rim = Crop("flower_pot", 5.0 / 16.0, 5.0 / 16.0, 11.0 / 16.0, 11.0 / 16.0, cutout: true);
+                AddSpriteQuads(rim, "flower_pot", 5, 5, 11, 11,
+                    new Point3D(x0, top, z0), new Point3D(x1, top, z0),
+                    new Point3D(x0, top, z1), new Point3D(x1, top, z1));
+
                 if (plantTexture is null)
                 {
                     return;
                 }
-
-                Material plant = Crop(plantTexture, 0, 0, 1, 1, cutout: true);
-                double low = baseY + 6.0 / 16.0;
-                double high = baseY + 1.0;
-                double spread = bush ? 5.0 / 16.0 : 5.0 / 16.0;
-                AddQuad(
-                    new Point3D(cx - spread, low, cz), new Point3D(cx + spread, low, cz),
-                    new Point3D(cx + spread, high, cz), new Point3D(cx - spread, high, cz),
-                    new Point(0, 1), new Point(1, 1), new Point(1, 0), new Point(0, 0), plant);
-                AddQuad(
-                    new Point3D(cx, low, cz + spread), new Point3D(cx, low, cz - spread),
-                    new Point3D(cx, high, cz - spread), new Point3D(cx, high, cz + spread),
-                    new Point(0, 1), new Point(1, 1), new Point(1, 0), new Point(0, 0), plant);
+                PixelBuffer plantPixels = GetPixels(plantTexture);
+                if (plantPixels is null)
+                {
+                    return;
+                }
+                int bx0 = plantPixels.Width, by0 = plantPixels.Height, bx1 = 0, by1 = 0;
+                for (int py = 0; py < plantPixels.Height; py++)
+                {
+                    for (int px = 0; px < plantPixels.Width; px++)
+                    {
+                        if (plantPixels.Pixels[(py * plantPixels.Width + px) * 4 + 3] == 0)
+                        {
+                            continue;
+                        }
+                        bx0 = Math.Min(bx0, px);
+                        by0 = Math.Min(by0, py);
+                        bx1 = Math.Max(bx1, px + 1);
+                        by1 = Math.Max(by1, py + 1);
+                    }
+                }
+                if (bx1 <= bx0 || by1 <= by0)
+                {
+                    return;
+                }
+                // 植物纹素 1 像素 = 1/16 格：按各自不透明包围盒的宽高与中心等比放到盆口上方，底部对齐盆口。
+                double texW = plantPixels.Width;
+                double texH = plantPixels.Height;
+                DxMaterial plant = Crop(plantTexture, bx0 / texW, by0 / texH, bx1 / texW, by1 / texH, cutout: true);
+                double centerPx = (bx0 + bx1) / 2.0;
+                double left = cx + (bx0 - centerPx) / 16.0;
+                double right = cx + (bx1 - centerPx) / 16.0;
+                double bottom = top;
+                double high = top + (by1 - by0) / 16.0;
+                double near = cz + (bx0 - centerPx) / 16.0;
+                double far = cz + (bx1 - centerPx) / 16.0;
+                AddSpriteQuads(plant, plantTexture, bx0, by0, bx1, by1,
+                    new Point3D(left, high, cz), new Point3D(right, high, cz),
+                    new Point3D(left, bottom, cz), new Point3D(right, bottom, cz));
+                AddSpriteQuads(plant, plantTexture, bx0, by0, bx1, by1,
+                    new Point3D(cx, high, near), new Point3D(cx, high, far),
+                    new Point3D(cx, bottom, near), new Point3D(cx, bottom, far));
             }
 
-            private void BuildLanternStanding(double cx, double baseY, double cz, Vector3D bakeOffset)
+            private void BuildLanternStanding(double cx, double baseY, double cz)
             {
                 const double half = 3.0 / 16.0;
-                Material glass = Crop("lantern", 0, 3.0 / 48.0, 6.0 / 16.0, 8.0 / 48.0, emissive: true, light: PreviewLightKind.Lantern);
-                Material dark = Crop("lantern", 0, 8.0 / 48.0, 6.0 / 16.0, 12.0 / 48.0);
-                Material cap = Crop("lantern", 0, 2.0 / 48.0, 6.0 / 16.0, 4.0 / 48.0);
+                DxMaterial glass = Crop("lantern", 0, 3.0 / 48.0, 6.0 / 16.0, 8.0 / 48.0, emissive: true, light: PreviewLightKind.Lantern);
+                DxMaterial dark = Crop("lantern", 0, 8.0 / 48.0, 6.0 / 16.0, 15.0 / 48.0);
+                DxMaterial cap = Crop("lantern", 0, 2.0 / 48.0, 6.0 / 16.0, 4.0 / 48.0);
                 Box6(cx - half, cx + half, baseY, baseY + 3.0 / 16.0, cz - half, cz + half, dark, dark, dark, dark, dark, dark);
                 Box6(cx - half, cx + half, baseY + 3.0 / 16.0, baseY + 8.0 / 16.0, cz - half, cz + half, glass, glass, glass, glass, cap, dark);
                 Box6(cx - half, cx + half, baseY + 8.0 / 16.0, baseY + 10.0 / 16.0, cz - half, cz + half, cap, cap, cap, cap, cap, cap);
                 Box6(cx - 1.0 / 16.0, cx + 1.0 / 16.0, baseY + 10.0 / 16.0, baseY + 12.0 / 16.0, cz - 1.0 / 16.0, cz + 1.0 / 16.0, dark, dark, dark, dark, dark, dark);
                 Point3D pos = new(cx, baseY + 5.5 / 16.0, cz);
-                lights.Add(new PreviewLight(PreviewLightKind.Lantern, pos, Color.FromRgb(242, 164, 84), 5.0, 1.0, 0.5, 0.25, pos + bakeOffset));
+                lights.Add(new PreviewLight(PreviewLightKind.Lantern, pos, Color.FromRgb(242, 164, 84), 5.0, 1.0, 0.5, 0.25));
             }
 
-            private void BuildLanternHanging(double cx, double topY, double cz, Vector3D bakeOffset)
+            private void BuildLanternHanging(double cx, double topY, double cz)
             {
                 const double half = 3.0 / 16.0;
                 const double q = 1.0 / 16.0;
-                Material glass = Crop("lantern", 0, 3.0 / 48.0, 6.0 / 16.0, 8.0 / 48.0, emissive: true, light: PreviewLightKind.Lantern);
-                Material dark = Crop("lantern", 0, 8.0 / 48.0, 6.0 / 16.0, 12.0 / 48.0);
-                Material cap = Crop("lantern", 0, 2.0 / 48.0, 6.0 / 16.0, 4.0 / 48.0);
+                DxMaterial glass = Crop("lantern", 0, 3.0 / 48.0, 6.0 / 16.0, 8.0 / 48.0, emissive: true, light: PreviewLightKind.Lantern);
+                DxMaterial dark = Crop("lantern", 0, 8.0 / 48.0, 6.0 / 16.0, 15.0 / 48.0);
+                DxMaterial cap = Crop("lantern", 0, 2.0 / 48.0, 6.0 / 16.0, 4.0 / 48.0);
                 Box6(cx - q, cx + q, topY - 4.0 / 16.0, topY, cz - q, cz + q, dark, dark, dark, dark, dark, dark);
                 Box6(cx - half, cx + half, topY - 6.0 / 16.0, topY - 4.0 / 16.0, cz - half, cz + half, cap, cap, cap, cap, cap, cap);
                 Box6(cx - half, cx + half, topY - 11.0 / 16.0, topY - 6.0 / 16.0, cz - half, cz + half, glass, glass, glass, glass, cap, dark);
                 Box6(cx - half, cx + half, topY - 14.0 / 16.0, topY - 11.0 / 16.0, cz - half, cz + half, dark, dark, dark, dark, dark, dark);
                 Point3D pos = new(cx, topY - 8.5 / 16.0, cz);
-                lights.Add(new PreviewLight(PreviewLightKind.Lantern, pos, Color.FromRgb(242, 164, 84), 5.0, 1.0, 0.5, 0.25, pos + bakeOffset));
+                lights.Add(new PreviewLight(PreviewLightKind.Lantern, pos, Color.FromRgb(242, 164, 84), 5.0, 1.0, 0.5, 0.25));
             }
 
-            private void AddOrientedPrism(Point3D start, Vector3D axis, Vector3D side, double half, double length, Material material)
+            private void AddOrientedPrism(Point3D start, Vector3D axis, Vector3D side, double half, double length, DxMaterial material)
             {
                 Vector3D u = axis;
                 u.Normalize();
@@ -1138,20 +1088,22 @@ namespace CBHK.Model.Preview
                 Point3D wallPoint = onZWall ? new Point3D(across, mountY, wallCoord) : new Point3D(wallCoord, mountY, across);
                 Vector3D axis = onZWall ? new Vector3D(0, c, -s) : new Vector3D(s, c, 0);
                 Vector3D sideDir = onZWall ? new Vector3D(1, 0, 0) : new Vector3D(0, 0, 1);
-                Material stick = Crop("torch_on", 7.0 / 16.0, 8.0 / 16.0, 9.0 / 16.0, 1);
-                Material flame = Crop("torch_on", 7.0 / 16.0, 6.0 / 16.0, 9.0 / 16.0, 8.0 / 16.0, emissive: true, light: PreviewLightKind.Torch);
+                DxMaterial stick = Crop("torch_on", 7.0 / 16.0, 8.0 / 16.0, 9.0 / 16.0, 1);
+                DxMaterial flame = Crop("torch_on", 7.0 / 16.0, 6.0 / 16.0, 9.0 / 16.0, 8.0 / 16.0, emissive: true, light: PreviewLightKind.Torch);
                 AddOrientedPrism(wallPoint + axis * (-2.0 / 16.0), axis, sideDir, half, 8.0 / 16.0, stick);
                 AddOrientedPrism(wallPoint + axis * (6.0 / 16.0), axis, sideDir, half, 2.0 / 16.0, flame);
                 Point3D lightPos = wallPoint + axis * (7.0 / 16.0);
-                Point3D bakePos = onZWall ? new Point3D(across, lightPos.Y, wallCoord - 0.65) : new Point3D(wallCoord + 0.65, lightPos.Y, across);
-                lights.Add(new PreviewLight(PreviewLightKind.Torch, lightPos, Color.FromRgb(255, 196, 112), 6.5, 1.0, 0.4, 0.2, bakePos));
+                lights.Add(new PreviewLight(PreviewLightKind.Torch, lightPos, Color.FromRgb(255, 196, 112), 6.5, 1.0, 0.4, 0.2));
             }
 
-            private void CubeCell(int bx, int by, int bz, Material side, Material top = null, Material bottom = null)
-                => Box6(bx, bx + 1, by, by + 1, bz, bz + 1, side, side, side, side, top ?? side, bottom ?? side);
+            private void CubeCell(int bx, int by, int bz, DxMaterial side, DxMaterial top = null, DxMaterial bottom = null)
+            {
+                solids.Add((new Point3D(bx, by, bz), new Point3D(bx + 1, by + 1, bz + 1)));
+                Box6(bx, bx + 1, by, by + 1, bz, bz + 1, side, side, side, side, top ?? side, bottom ?? side);
+            }
 
             private void Box6(double x0, double x1, double y0, double y1, double z0, double z1,
-                Material east, Material west, Material north, Material south, Material top, Material bottom)
+                DxMaterial east, DxMaterial west, DxMaterial north, DxMaterial south, DxMaterial top, DxMaterial bottom)
             {
                 Point p00 = new(0, 0), p10 = new(1, 0), p11 = new(1, 1), p01 = new(0, 1);
                 AddQuad(new Point3D(x1, y0, z1), new Point3D(x1, y0, z0), new Point3D(x1, y1, z0), new Point3D(x1, y1, z1), p01, p11, p10, p00, east);
@@ -1166,8 +1118,8 @@ namespace CBHK.Model.Preview
             {
                 double y0 = by + (top ? 0.5 : 0.0);
                 double y1 = by + (top ? 1.0 : 0.5);
-                Material side = Crop(texture, 0, top ? 0.0 : 0.5, 1, top ? 0.5 : 1.0);
-                Material cap = Face(texture);
+                DxMaterial side = Crop(texture, 0, top ? 0.0 : 0.5, 1, top ? 0.5 : 1.0);
+                DxMaterial cap = Face(texture);
                 Box6(bx, bx + 1, y0, y1, bz, bz + 1, side, side, side, side, cap, cap);
             }
 
@@ -1175,9 +1127,9 @@ namespace CBHK.Model.Preview
             {
                 double z0 = towardNegativeZ ? wallZ - 3.0 / 16.0 : wallZ;
                 double z1 = towardNegativeZ ? wallZ : wallZ + 3.0 / 16.0;
-                Material face = Face(texture);
-                Material edgeX = Crop(texture, 0, 0, 3.0 / 16.0, 1);
-                Material edgeY = Crop(texture, 0, 0, 1, 3.0 / 16.0);
+                DxMaterial face = Face(texture);
+                DxMaterial edgeX = Crop(texture, 0, 0, 3.0 / 16.0, 1);
+                DxMaterial edgeY = Crop(texture, 0, 0, 1, 3.0 / 16.0);
                 Box6(bx, bx + 1, by, by + 1, z0, z1, edgeX, edgeX, face, face, edgeY, edgeY);
             }
 
@@ -1185,8 +1137,8 @@ namespace CBHK.Model.Preview
             {
                 double x0 = towardPositiveX ? wallX : wallX - 3.0 / 16.0;
                 double x1 = towardPositiveX ? wallX + 3.0 / 16.0 : wallX;
-                Material face = Face(texture);
-                Material edge = Crop(texture, 0, 0, 3.0 / 16.0, 1);
+                DxMaterial face = Face(texture);
+                DxMaterial edge = Crop(texture, 0, 0, 3.0 / 16.0, 1);
                 Box6(x0, x1, by, by + 1, bz, bz + 1, face, face, edge, edge, edge, edge);
             }
 
@@ -1194,12 +1146,12 @@ namespace CBHK.Model.Preview
             {
                 double y0 = by + (bottomHalf ? 0 : 13.0 / 16.0);
                 double y1 = by + (bottomHalf ? 3.0 / 16.0 : 1);
-                Material face = Face(texture);
-                Material edge = Crop(texture, 0, 0, 1, 3.0 / 16.0);
+                DxMaterial face = Face(texture);
+                DxMaterial edge = Crop(texture, 0, 0, 1, 3.0 / 16.0);
                 Box6(bx, bx + 1, y0, y1, bz, bz + 1, edge, edge, edge, edge, face, face);
             }
 
-            private void AddTopQuad(double x0, double x1, double z0, double z1, double y, Material material, int rotation)
+            private void AddTopQuad(double x0, double x1, double z0, double z1, double y, DxMaterial material, int rotation)
             {
                 Point3D p0 = new(x0, y, z1), p1 = new(x1, y, z1), p2 = new(x1, y, z0), p3 = new(x0, y, z0);
                 Point[] c = [new(0, 0), new(1, 0), new(1, 1), new(0, 1)];
@@ -1207,16 +1159,16 @@ namespace CBHK.Model.Preview
                 AddQuad(p0, p1, p2, p3, c[r], c[(r + 1) % 4], c[(r + 2) % 4], c[(r + 3) % 4], material);
             }
 
-            private BitmapSource LoadBitmap(string texture)
+            /// <summary>原始分辨率贴图（不放大）：图集反照率采样与 sprite alpha 裁剪用它，省掉逐张 512 放大拷贝。</summary>
+            private BitmapSource LoadSource(string texture)
             {
-                if (bitmaps.TryGetValue(texture, out BitmapSource cached))
+                if (rawBitmaps.TryGetValue(texture, out BitmapSource cached))
                 {
                     return cached;
                 }
                 BitmapSource source = ArmorTextureLoader.TryLoad(Path.Combine(textureDirectory, texture));
-                BitmapSource crisp = source is null ? null : UpscaleNearest(source);
-                bitmaps[texture] = crisp;
-                if (crisp is not null)
+                rawBitmaps[texture] = source;
+                if (source is not null)
                 {
                     textures.Add(texture);
                 }
@@ -1224,8 +1176,9 @@ namespace CBHK.Model.Preview
                 {
                     missing.Add(texture);
                 }
-                return crisp;
+                return source;
             }
+
 
             /// <summary>最近邻整数倍放大：让 16×16 的方块纹素在 3D 双线性采样下仍保持清晰边界。</summary>
             private static BitmapSource UpscaleNearest(BitmapSource source)
@@ -1278,139 +1231,153 @@ namespace CBHK.Model.Preview
                 return crisp;
             }
 
+            /// <summary>只占位不建位图的材质：面片最终进运行时图集，几何只拿它作 paints 键，反照率由 GetPixels 直接采原始贴图。</summary>
+            private DxMaterial CreateAtlasStub(StagePaint paint)
+            {
+                DxDiffuseMaterial stub = new()
+                {
+                    DiffuseColor = new DxColor4(1, 1, 1, 1),
+                    EnableUnLit = true,
+                };
+                stub.Freeze();
+                paints[stub] = paint;
+                return stub;
+            }
+
+            /// <summary>把原始像素块（B,G,R,A）裁成独立纹理并生成最近邻采样的无光照实时材质。</summary>
+            private DxMaterial CreateLiveMaterial(PixelBuffer buffer, int x, int y, int width, int height)
+            {
+                byte[] pixels = new byte[width * height * 4];
+                for (int row = 0; row < height; row++)
+                {
+                    int source = ((y + row) * buffer.Width + x) * 4;
+                    int target = row * width * 4;
+                    for (int column = 0; column < width; column++)
+                    {
+                        pixels[target] = buffer.Pixels[source];
+                        pixels[target + 1] = buffer.Pixels[source + 1];
+                        pixels[target + 2] = buffer.Pixels[source + 2];
+                        pixels[target + 3] = 255;
+                        source += 4;
+                        target += 4;
+                    }
+                }
+                DxTextureModel texture = new(pixels, DxFormat.B8G8R8A8_UNorm, width, height);
+                DxDiffuseMaterial material = new()
+                {
+                    DiffuseColor = new DxColor4(1, 1, 1, 1),
+                    DiffuseMap = texture,
+                    DiffuseMapSampler = DxSampler.PointSamplerWrap,
+                    EnableUnLit = true,
+                };
+                material.Freeze();
+                return material;
+            }
+
             /// <summary>按方块单位平铺的贴图材质（UV 1 单位 = 1 格 = 1 张完整贴图）。</summary>
-            private Material Texture(string texture, bool emissive = false, PreviewLightKind? light = null)
+            private DxMaterial Texture(string texture, bool emissive = false, PreviewLightKind? light = null)
             {
                 string key = (emissive ? "tile-em:" : "tile:") + (light is null ? "" : "light:" + light + ":") + texture;
-                if (materials.TryGetValue(key, out Material cached))
+                if (materials.TryGetValue(key, out DxMaterial cached))
                 {
                     return cached;
                 }
-                BitmapSource bitmap = LoadBitmap(texture);
-                Material material;
-                if (bitmap is null)
+                StagePaint paint = new(StagePaintMode.Texture, texture, 0, 0, 1, 1, Colors.Transparent, emissive, false, light);
+                DxMaterial material;
+                if (LoadSource(texture) is null)
                 {
                     material = Solid(FallbackColor(texture), emissive, light);
                 }
+                else if (light is null)
+                {
+                    material = CreateAtlasStub(paint);
+                }
                 else
                 {
-                    ImageBrush brush = new(bitmap)
-                    {
-                        TileMode = TileMode.Tile,
-                        ViewportUnits = BrushMappingMode.Absolute,
-                        Viewport = new Rect(0, 0, 1, 1),
-                        Stretch = Stretch.Fill,
-                    };
-                    brush.Freeze();
-                    material = Wrap(brush, emissive);
-                    paints[material] = new StagePaint(StagePaintMode.Texture, texture, 0, 0, 1, 1, Colors.Transparent, emissive, false, light);
+                    PixelBuffer buffer = GetPixels(texture);
+                    material = CreateLiveMaterial(buffer, 0, 0, buffer.Width, buffer.Height);
+                    paints[material] = paint;
                 }
                 materials[key] = material;
                 return material;
             }
 
             /// <summary>单面整图映射（UV 归一化 0..1，不平铺、不裁剪）。</summary>
-            private Material Face(string texture, bool emissive = false, PreviewLightKind? light = null)
+            private DxMaterial Face(string texture, bool emissive = false, PreviewLightKind? light = null)
             {
                 string key = (emissive ? "face-em:" : "face:") + (light is null ? "" : "light:" + light + ":") + texture;
-                if (materials.TryGetValue(key, out Material cached))
+                if (materials.TryGetValue(key, out DxMaterial cached))
                 {
                     return cached;
                 }
-                BitmapSource bitmap = LoadBitmap(texture);
-                Material material;
-                if (bitmap is null)
+                StagePaint paint = new(StagePaintMode.Face, texture, 0, 0, 1, 1, Colors.Transparent, emissive, false, light);
+                DxMaterial material;
+                if (LoadSource(texture) is null)
                 {
                     material = Solid(FallbackColor(texture), emissive, light);
                 }
+                else if (light is null)
+                {
+                    material = CreateAtlasStub(paint);
+                }
                 else
                 {
-                    ImageBrush brush = new(bitmap)
-                    {
-                        TileMode = TileMode.None,
-                        Stretch = Stretch.Fill,
-                    };
-                    brush.Freeze();
-                    material = Wrap(brush, emissive);
-                    paints[material] = new StagePaint(StagePaintMode.Face, texture, 0, 0, 1, 1, Colors.Transparent, emissive, false, light);
+                    PixelBuffer buffer = GetPixels(texture);
+                    material = CreateLiveMaterial(buffer, 0, 0, buffer.Width, buffer.Height);
+                    paints[material] = paint;
                 }
                 materials[key] = material;
                 return material;
             }
 
-            /// <summary>裁剪原贴图的一块子矩形（按原图归一化 0..1 的 u0,v0,u1,v1，v 从图像顶部往下）贴到整个面；<paramref name="cutout"/> 为透明抠图面（不进烘焙图集），<paramref name="light"/> 标出受该灯具等级控制的发光面（实时切换亮/灭材质）。</summary>
-            private Material Crop(string texture, double u0, double v0, double u1, double v1, bool emissive = false, bool cutout = false, PreviewLightKind? light = null)
+            /// <summary>裁剪原贴图的一块子矩形（按原图归一化 0..1 的 u0,v0,u1,v1，v 从图像顶部往下）贴到整个面；<paramref name="cutout"/> 为透明抠图面（非发光抠图面并入运行时图集，仅受控发光面走实时材质），<paramref name="light"/> 标出受该灯具等级控制的发光面（实时切换亮/灭材质），<paramref name="live"/> 强制要一张最近邻放大的清晰实时位图（如木柴/蜡烛这类需要亮灭成对切换的外观）。</summary>
+            private DxMaterial Crop(string texture, double u0, double v0, double u1, double v1, bool emissive = false, bool cutout = false, PreviewLightKind? light = null, bool live = false)
             {
-                string key = (emissive ? "crop-em:" : "crop:") + (cutout ? "cut:" : "") + (light is null ? "" : "light:" + light + ":") + texture + ":"
+                string key = (emissive ? "crop-em:" : "crop:") + (live ? "live:" : "") + (cutout ? "cut:" : "") + (light is null ? "" : "light:" + light + ":") + texture + ":"
                     + u0.ToString("R") + ":" + v0.ToString("R") + ":" + u1.ToString("R") + ":" + v1.ToString("R");
-                if (materials.TryGetValue(key, out Material cached))
+                if (materials.TryGetValue(key, out DxMaterial cached))
                 {
                     return cached;
                 }
-                BitmapSource bitmap = LoadBitmap(texture);
                 bool isCutout = cutout || (texture != "flower_pot" && texture.StartsWith("flower_", StringComparison.Ordinal));
-                Material material;
-                if (bitmap is null)
+                StagePaint paint = new(StagePaintMode.Crop, texture, u0, v0, u1, v1, Colors.Transparent, emissive, isCutout, light);
+                bool needsBitmap = live || emissive || cutout || isCutout || light is not null;
+                // 非发光的透明抠图面（花盆口沿、盆栽植株）不再建实时纹理：像普通面一样只留图集占位，像素由 AddSpriteQuads 直接读取源贴图。
+                bool cutoutAtlasOnly = isCutout && light is null;
+                DxMaterial material;
+                if (LoadSource(texture) is null)
                 {
                     material = Solid(FallbackColor(texture), emissive, light, isCutout);
                 }
+                else if (!needsBitmap || cutoutAtlasOnly)
+                {
+                    material = CreateAtlasStub(paint);
+                }
                 else
                 {
-                    int x = Math.Clamp((int)Math.Round(u0 * bitmap.PixelWidth), 0, bitmap.PixelWidth - 1);
-                    int y = Math.Clamp((int)Math.Round(v0 * bitmap.PixelHeight), 0, bitmap.PixelHeight - 1);
-                    int x2 = Math.Clamp((int)Math.Round(u1 * bitmap.PixelWidth), x + 1, bitmap.PixelWidth);
-                    int y2 = Math.Clamp((int)Math.Round(v1 * bitmap.PixelHeight), y + 1, bitmap.PixelHeight);
-                    CroppedBitmap cropped = new(bitmap, new Int32Rect(x, y, x2 - x, y2 - y));
-                    cropped.Freeze();
-                    ImageBrush brush = new(cropped)
-                    {
-                        TileMode = TileMode.None,
-                        Stretch = Stretch.Fill,
-                    };
-                    brush.Freeze();
-                    material = Wrap(brush, emissive);
-                    paints[material] = new StagePaint(StagePaintMode.Crop, texture, u0, v0, u1, v1, Colors.Transparent, emissive, isCutout, light);
+                    PixelBuffer buffer = GetPixels(texture);
+                    int x = Math.Clamp((int)Math.Round(u0 * buffer.Width), 0, buffer.Width - 1);
+                    int y = Math.Clamp((int)Math.Round(v0 * buffer.Height), 0, buffer.Height - 1);
+                    int x2 = Math.Clamp((int)Math.Round(u1 * buffer.Width), x + 1, buffer.Width);
+                    int y2 = Math.Clamp((int)Math.Round(v1 * buffer.Height), y + 1, buffer.Height);
+                    material = CreateLiveMaterial(buffer, x, y, x2 - x, y2 - y);
+                    paints[material] = paint;
                 }
                 materials[key] = material;
                 return material;
             }
 
-            private static Material Wrap(Brush brush, bool emissive)
-            {
-                DiffuseMaterial diffuse = new(brush);
-                diffuse.Freeze();
-                if (!emissive)
-                {
-                    return diffuse;
-                }
-                EmissiveMaterial glow = new(brush);
-                glow.Freeze();
-                MaterialGroup group = new();
-                group.Children.Add(diffuse);
-                group.Children.Add(glow);
-                group.Freeze();
-                return group;
-            }
 
-            private Material Solid(Color color, bool emissive = false, PreviewLightKind? light = null, bool cutout = false)
+            private DxMaterial Solid(Color color, bool emissive = false, PreviewLightKind? light = null, bool cutout = false)
             {
-                SolidColorBrush brush = new(color);
-                brush.Freeze();
-                DiffuseMaterial diffuse = new(brush);
-                diffuse.Freeze();
-                if (!emissive)
+                DxDiffuseMaterial material = new()
                 {
-                    paints[diffuse] = new StagePaint(StagePaintMode.Solid, "", 0, 0, 1, 1, color, false, cutout, light);
-                    return diffuse;
-                }
-                EmissiveMaterial glow = new(brush);
-                glow.Freeze();
-                MaterialGroup group = new();
-                group.Children.Add(diffuse);
-                group.Children.Add(glow);
-                group.Freeze();
-                paints[group] = new StagePaint(StagePaintMode.Solid, "", 0, 0, 1, 1, color, true, cutout, light);
-                return group;
+                    DiffuseColor = new DxColor4(color.R / 255f, color.G / 255f, color.B / 255f, 1f),
+                    EnableUnLit = true,
+                };
+                material.Freeze();
+                paints[material] = new StagePaint(StagePaintMode.Solid, "", 0, 0, 1, 1, color, emissive, cutout, light);
+                return material;
             }
 
             private static Color FallbackColor(string texture)
@@ -1475,14 +1442,15 @@ namespace CBHK.Model.Preview
                 };
             }
 
-            private void AddBox(Point3D min, Point3D max, Material all, params (BoxFace Face, Material Material)[] overrides)
+            private void AddBox(Point3D min, Point3D max, DxMaterial all, params (BoxFace Face, DxMaterial DxMaterial)[] overrides)
                 => AddBoxFaces(min, max, all, normalized: false, overrides);
 
-            private void AddBoxNormalized(Point3D min, Point3D max, Material all, params (BoxFace Face, Material Material)[] overrides)
+            private void AddBoxNormalized(Point3D min, Point3D max, DxMaterial all, params (BoxFace Face, DxMaterial DxMaterial)[] overrides)
                 => AddBoxFaces(min, max, all, normalized: true, overrides);
 
-            private void AddBoxFaces(Point3D min, Point3D max, Material all, bool normalized, (BoxFace Face, Material Material)[] overrides)
+            private void AddBoxFaces(Point3D min, Point3D max, DxMaterial all, bool normalized, (BoxFace Face, DxMaterial DxMaterial)[] overrides)
             {
+                solids.Add((min, max));
                 double x0 = min.X, y0 = min.Y, z0 = min.Z;
                 double x1 = max.X, y1 = max.Y, z1 = max.Z;
                 double w = x1 - x0, h = y1 - y0, d = z1 - z0;
@@ -1523,9 +1491,9 @@ namespace CBHK.Model.Preview
                     Pick(all, overrides, BoxFace.Bottom));
             }
 
-            private static Material Pick(Material fallback, (BoxFace Face, Material Material)[] overrides, BoxFace face)
+            private static DxMaterial Pick(DxMaterial fallback, (BoxFace Face, DxMaterial DxMaterial)[] overrides, BoxFace face)
             {
-                foreach ((BoxFace key, Material material) in overrides)
+                foreach ((BoxFace key, DxMaterial material) in overrides)
                 {
                     if (key == face && material is not null)
                     {
@@ -1535,57 +1503,28 @@ namespace CBHK.Model.Preview
                 return fallback;
             }
 
-            /// <summary>夜间把花朵等实时抠图面压暗：图集已烘焙夜色，这几片透明面仍走实时漫反射；火焰等自发光 MaterialGroup 保持原样。</summary>
-            private static Material CreateUnlitGlowMaterial(Material lit)
+            /// <summary>受控发光面（篝火火焰、蜡烛火苗等）在对应灯具 0 级时切到的压暗材质：把亮材质贴图乘固定暗蓝灰并保持无光照。</summary>
+            private static DxMaterial CreateUnlitGlowMaterial(DxMaterial lit)
             {
-                Brush brush = null;
-                if (lit is MaterialGroup group)
+                DxTextureModel map = null;
+                if (lit is DxDiffuseMaterial diffuse)
                 {
-                    foreach (Material child in group.Children)
-                    {
-                        if (child is DiffuseMaterial childDiffuse && childDiffuse.Brush is not null)
-                        {
-                            brush = childDiffuse.Brush;
-                            break;
-                        }
-                    }
+                    map = diffuse.DiffuseMap;
                 }
-                else if (lit is DiffuseMaterial diffuse)
+                Color dim = Color.FromRgb(0x3C, 0x42, 0x54);
+                DxDiffuseMaterial unlit = new()
                 {
-                    brush = diffuse.Brush;
-                }
-                if (brush is null)
-                {
-                    SolidColorBrush fallback = new(Color.FromRgb(0x3C, 0x42, 0x54));
-                    fallback.Freeze();
-                    brush = fallback;
-                }
-                DiffuseMaterial unlit = new(brush)
-                {
-                    Color = Color.FromRgb(0x3C, 0x42, 0x54),
-                    AmbientColor = Color.FromRgb(0x3C, 0x42, 0x54),
+                    DiffuseColor = new DxColor4(dim.R / 255f, dim.G / 255f, dim.B / 255f, 1f),
+                    DiffuseMap = map,
+                    DiffuseMapSampler = DxSampler.PointSamplerWrap,
+                    EnableUnLit = true,
                 };
                 unlit.Freeze();
                 return unlit;
             }
 
-            private static Material CreateNightCutoutMaterial(Material day)
-            {
-                if (day is DiffuseMaterial diffuse && diffuse.Brush is not null)
-                {
-                    DiffuseMaterial night = new(diffuse.Brush)
-                    {
-                        Color = Color.FromRgb(0x3C, 0x42, 0x54),
-                        AmbientColor = Color.FromRgb(0x3C, 0x42, 0x54),
-                    };
-                    night.Freeze();
-                    return night;
-                }
-                return day;
-            }
-
             private void AddQuad(Point3D p0, Point3D p1, Point3D p2, Point3D p3,
-                Point t0, Point t1, Point t2, Point t3, Material material)
+                Point t0, Point t1, Point t2, Point t3, DxMaterial material)
             {
                 double minX = Math.Min(Math.Min(p0.X, p1.X), Math.Min(p2.X, p3.X));
                 double minY = Math.Min(Math.Min(p0.Y, p1.Y), Math.Min(p2.Y, p3.Y));
@@ -1598,69 +1537,328 @@ namespace CBHK.Model.Preview
                 StagePaint paint = paints.TryGetValue(material, out StagePaint known)
                     ? known
                     : new StagePaint(StagePaintMode.Solid, "", 0, 0, 1, 1, Colors.Magenta, false, false);
-                Point u0 = t0;
-                Point u1 = t1;
-                Point u2 = t2;
-                Point u3 = t3;
-                Material faceMaterial = material;
+                // 只有受灯具等级控制的发光面（灯笼玻璃、火焰裁片等）走实时切换槽；
+                // 普通面与非发光透明裁片（花盆口沿、盆栽）统一进运行时图集，参与方块光场、AO 与日/夜切换。
+                if (paint.Light is not null)
+                {
+                    LiveSlot slot = GetPaintSlot(material, paint);
+                    AddSlotQuad(slot, p0, p1, p2, p3, t0, t1, t2, t3);
+                    return;
+                }
+                Vector3D du = p1 - p0;
+                Vector3D dv = p3 - p0;
+                Vector3D normal = Vector3D.CrossProduct(du, dv);
+                if (normal.LengthSquared < 1e-12)
+                {
+                    return;
+                }
+                normal.Normalize();
+                if (IsAxisAligned(du, out int axisU, out double lenU) && IsAxisAligned(dv, out int axisV, out double lenV) && axisU != axisV)
+                {
+                    List<double> aCuts = CutParameters(p0, du, axisU);
+                    List<double> bCuts = CutParameters(p0, dv, axisV);
+                    for (int i = 0; i + 1 < aCuts.Count; i++)
+                    {
+                        double a0 = aCuts[i];
+                        double a1 = aCuts[i + 1];
+                        for (int j = 0; j + 1 < bCuts.Count; j++)
+                        {
+                            double b0 = bCuts[j];
+                            double b1 = bCuts[j + 1];
+                            AddPatch(
+                                BilinearPoint(p0, p1, p2, p3, a0, b0), BilinearPoint(p0, p1, p2, p3, a1, b0),
+                                BilinearPoint(p0, p1, p2, p3, a1, b1), BilinearPoint(p0, p1, p2, p3, a0, b1),
+                                BilinearCoord(t0, t1, t2, t3, a0, b0), BilinearCoord(t0, t1, t2, t3, a1, b0),
+                                BilinearCoord(t0, t1, t2, t3, a1, b1), BilinearCoord(t0, t1, t2, t3, a0, b1),
+                                normal, paint, Math.Abs(lenU) * (a1 - a0), Math.Abs(lenV) * (b1 - b0));
+                        }
+                    }
+                    return;
+                }
+                AddPatch(p0, p1, p2, p3, t0, t1, t2, t3, normal, paint, du.Length, dv.Length);
+            }
+
+
+            /// <summary>取受控发光面的实时槽：亮材质即 <paramref name="material"/>，灭灯材质由 <see cref="CreateUnlitGlowMaterial"/> 生成；只服务 <see cref="StagePaint.Light"/> 非空的面。</summary>
+            private LiveSlot GetPaintSlot(DxMaterial material, StagePaint paint)
+            {
+                if (paintSlots.TryGetValue(material, out LiveSlot cached))
+                {
+                    return cached;
+                }
+                LiveSlot slot = new(material, CreateUnlitGlowMaterial(material), paint.Light.Value);
+                paintSlots[material] = slot;
+                liveSlots.Add(slot);
+                return slot;
+            }
+
+            private LiveSlot GetCustomGlowSlot(string key, DxMaterial lit, DxMaterial unlit, PreviewLightKind kind)
+            {
+                if (customSlots.TryGetValue(key, out LiveSlot cached))
+                {
+                    return cached;
+                }
+                LiveSlot slot = new(lit, unlit, kind);
+                customSlots[key] = slot;
+                liveSlots.Add(slot);
+                return slot;
+            }
+
+            private void AddSlotQuad(LiveSlot slot, Point3D p0, Point3D p1, Point3D p2, Point3D p3,
+                Point t0, Point t1, Point t2, Point t3)
+            {
+                double minX = Math.Min(Math.Min(p0.X, p1.X), Math.Min(p2.X, p3.X));
+                double minY = Math.Min(Math.Min(p0.Y, p1.Y), Math.Min(p2.Y, p3.Y));
+                double minZ = Math.Min(Math.Min(p0.Z, p1.Z), Math.Min(p2.Z, p3.Z));
+                double maxX = Math.Max(Math.Max(p0.X, p1.X), Math.Max(p2.X, p3.X));
+                double maxY = Math.Max(Math.Max(p0.Y, p1.Y), Math.Max(p2.Y, p3.Y));
+                double maxZ = Math.Max(Math.Max(p0.Z, p1.Z), Math.Max(p2.Z, p3.Z));
+                bounds.Union(new Rect3D(minX, minY, minZ, maxX - minX, maxY - minY, maxZ - minZ));
+                int b = slot.Positions.Count;
+                slot.Positions.Add(p0);
+                slot.Positions.Add(p1);
+                slot.Positions.Add(p2);
+                slot.Positions.Add(p3);
+                slot.TextureCoordinates.Add(t0);
+                slot.TextureCoordinates.Add(t1);
+                slot.TextureCoordinates.Add(t2);
+                slot.TextureCoordinates.Add(t3);
+                slot.TriangleIndices.Add(b);
+                slot.TriangleIndices.Add(b + 1);
+                slot.TriangleIndices.Add(b + 2);
+                slot.TriangleIndices.Add(b);
+                slot.TriangleIndices.Add(b + 2);
+                slot.TriangleIndices.Add(b + 3);
+            }
+
+            /// <summary>
+            /// 按源贴图的不透明像素（alpha&gt;0）生成贴合轮廓的几何：逐行合并连续不透明像素段，每段一块小四边形，
+            /// 源像素矩形映射到 topLeft/topRight/bottomLeft/bottomRight 围成的世界平行四边形，UV 相对材质裁片归一化。
+            /// 材质的透明区完全不留几何，所以火焰、花盆口沿、植物不会再把透明像素画成不透明矩形。
+            /// 受灯具等级控制的发光裁片（篝火火焰、蜡烛火苗）走实时切换槽；其余非发光裁片（花盆口沿、盆栽植株）
+            /// 每段生成一张运行时图集 patch，与周围方块共用方块光场、逐顶点平滑光照、AO 与日/夜切换。
+            /// </summary>
+            private void AddSpriteQuads(DxMaterial material, string texture, int srcX0, int srcY0, int srcX1, int srcY1,
+                Point3D topLeft, Point3D topRight, Point3D bottomLeft, Point3D bottomRight)
+            {
+                StagePaint paint = paints.TryGetValue(material, out StagePaint known)
+                    ? known
+                    : new StagePaint(StagePaintMode.Solid, "", 0, 0, 1, 1, Colors.Magenta, false, false);
                 bool controlledGlow = paint.Light is not null;
-                bool bakedFace = bake is not null && !paint.Cutout && !controlledGlow
-                    && bake.NextRect < PreviewStageBakeData.FaceCount;
-                if (bakedFace)
+                PixelBuffer buffer = GetPixels(texture);
+                if (buffer is null)
                 {
-                    int index = bake.NextRect * 4;
-                    bake.NextRect++;
-                    int[] rects = PreviewStageBakeData.Rects;
-                    double rx = rects[index];
-                    double ry = rects[index + 1];
-                    double rw = rects[index + 2];
-                    double rh = rects[index + 3];
-                    double aw = PreviewStageBakeData.Width;
-                    double ah = PreviewStageBakeData.Height;
-                    u0 = new Point(rx / aw, ry / ah);
-                    u1 = new Point((rx + rw) / aw, ry / ah);
-                    u2 = new Point((rx + rw) / aw, (ry + rh) / ah);
-                    u3 = new Point(rx / aw, (ry + rh) / ah);
-                    faceMaterial = bake.DayMaterial;
+                    AddQuad(bottomLeft, bottomRight, topRight, topLeft, new Point(0, 1), new Point(1, 1), new Point(1, 0), new Point(0, 0), material);
+                    return;
                 }
+                LiveSlot slot = controlledGlow ? GetPaintSlot(material, paint) : null;
+                double sx0 = Math.Clamp(srcX0, 0, buffer.Width);
+                double sy0 = Math.Clamp(srcY0, 0, buffer.Height);
+                double sx1 = Math.Clamp(srcX1, 0, buffer.Width);
+                double sy1 = Math.Clamp(srcY1, 0, buffer.Height);
+                double spanX = Math.Max(1.0, sx1 - sx0);
+                double spanY = Math.Max(1.0, sy1 - sy0);
+                Vector3D across = topRight - topLeft;
+                Vector3D down = bottomLeft - topLeft;
+                // 竖直裁片（花草交叉片）双面可见，法线水平翻到朝向房间中心的一侧：
+                // 书架上的盆栽背靠后墙/顶板，若法线朝墙，ComputeCornerLight 的采样点会落进实体墙格而几乎收不到灯光。
+                double roomCenterX = bounds.X + bounds.SizeX * 0.5;
+                double roomCenterZ = bounds.Z + bounds.SizeZ * 0.5;
+                Point3D quadCenter = new(
+                    (topLeft.X + topRight.X + bottomLeft.X + bottomRight.X) * 0.25,
+                    (topLeft.Y + topRight.Y + bottomLeft.Y + bottomRight.Y) * 0.25,
+                    (topLeft.Z + topRight.Z + bottomLeft.Z + bottomRight.Z) * 0.25);
+                Point3D Map(double px, double py)
+                {
+                    double u = (px - sx0) / spanX;
+                    double v = (py - sy0) / spanY;
+                    return new Point3D(topLeft.X + across.X * u + down.X * v, topLeft.Y + across.Y * u + down.Y * v, topLeft.Z + across.Z * u + down.Z * v);
+                }
+                int xStart = Math.Clamp(srcX0, 0, buffer.Width);
+                int xEnd = Math.Clamp(srcX1, 0, buffer.Width);
+                int yStart = Math.Clamp(srcY0, 0, buffer.Height);
+                int yEnd = Math.Clamp(srcY1, 0, buffer.Height);
+                for (int py = yStart; py < yEnd; py++)
+                {
+                    int px = xStart;
+                    while (px < xEnd)
+                    {
+                        if (buffer.Pixels[(py * buffer.Width + px) * 4 + 3] == 0)
+                        {
+                            px++;
+                            continue;
+                        }
+                        int runStart = px;
+                        while (px < xEnd && buffer.Pixels[(py * buffer.Width + px) * 4 + 3] != 0)
+                        {
+                            px++;
+                        }
+                        int runEnd = px;
+                        double u0 = (runStart - srcX0) / spanX;
+                        double u1 = (runEnd - srcX0) / spanX;
+                        double vTop = (py - srcY0) / spanY;
+                        double vBottom = (py + 1 - srcY0) / spanY;
+                        Point3D p0 = Map(runStart, py + 1);
+                        Point3D p1 = Map(runEnd, py + 1);
+                        Point3D p2 = Map(runEnd, py);
+                        Point3D p3 = Map(runStart, py);
+                        Point t0 = new(u0, vBottom);
+                        Point t1 = new(u1, vBottom);
+                        Point t2 = new(u1, vTop);
+                        Point t3 = new(u0, vTop);
+                        if (slot is not null)
+                        {
+                            AddSlotQuad(slot, p0, p1, p2, p3, t0, t1, t2, t3);
+                            continue;
+                        }
+                        Vector3D normal = Vector3D.CrossProduct(p1 - p0, p3 - p0);
+                        if (normal.LengthSquared < 1e-12)
+                        {
+                            continue;
+                        }
+                        normal.Normalize();
+                        if (Math.Abs(normal.Y) < 0.5
+                            && normal.X * (roomCenterX - quadCenter.X) + normal.Z * (roomCenterZ - quadCenter.Z) < 0)
+                        {
+                            normal = -normal;
+                        }
+                        double widthBlocks = across.Length * (u1 - u0);
+                        double heightBlocks = down.Length * (vBottom - vTop);
+                        AddPatch(p0, p1, p2, p3, t0, t1, t2, t3, normal, paint, widthBlocks, heightBlocks);
+                        double minX = Math.Min(Math.Min(p0.X, p1.X), Math.Min(p2.X, p3.X));
+                        double minY = Math.Min(Math.Min(p0.Y, p1.Y), Math.Min(p2.Y, p3.Y));
+                        double minZ = Math.Min(Math.Min(p0.Z, p1.Z), Math.Min(p2.Z, p3.Z));
+                        double maxX = Math.Max(Math.Max(p0.X, p1.X), Math.Max(p2.X, p3.X));
+                        double maxY = Math.Max(Math.Max(p0.Y, p1.Y), Math.Max(p2.Y, p3.Y));
+                        double maxZ = Math.Max(Math.Max(p0.Z, p1.Z), Math.Max(p2.Z, p3.Z));
+                        bounds.Union(new Rect3D(minX, minY, minZ, maxX - minX, maxY - minY, maxZ - minZ));
+                    }
+                }
+            }
 
-                MeshGeometry3D mesh = new();
-                mesh.Positions.Add(p0);
-                mesh.Positions.Add(p1);
-                mesh.Positions.Add(p2);
-                mesh.Positions.Add(p3);
-                mesh.TextureCoordinates.Add(u0);
-                mesh.TextureCoordinates.Add(u1);
-                mesh.TextureCoordinates.Add(u2);
-                mesh.TextureCoordinates.Add(u3);
-                mesh.TriangleIndices.Add(0);
-                mesh.TriangleIndices.Add(1);
-                mesh.TriangleIndices.Add(2);
-                mesh.TriangleIndices.Add(0);
-                mesh.TriangleIndices.Add(2);
-                mesh.TriangleIndices.Add(3);
-                mesh.Freeze();
+            /// <summary>把一块盒体的六个面直接排进预先分配的实时槽位（蜡烛、木柴这类亮/灭材质成对切换的物体）。</summary>
+            private void AddBoxFacesToSlots(double x0, double x1, double y0, double y1, double z0, double z1,
+                LiveSlot east, LiveSlot west, LiveSlot north, LiveSlot south, LiveSlot top, LiveSlot bottom)
+            {
+                Point p00 = new(0, 0), p10 = new(1, 0), p11 = new(1, 1), p01 = new(0, 1);
+                AddSlotQuad(east, new Point3D(x1, y0, z1), new Point3D(x1, y0, z0), new Point3D(x1, y1, z0), new Point3D(x1, y1, z1), p01, p11, p10, p00);
+                AddSlotQuad(west, new Point3D(x0, y0, z0), new Point3D(x0, y0, z1), new Point3D(x0, y1, z1), new Point3D(x0, y1, z0), p01, p11, p10, p00);
+                AddSlotQuad(north, new Point3D(x1, y0, z0), new Point3D(x0, y0, z0), new Point3D(x0, y1, z0), new Point3D(x1, y1, z0), p01, p11, p10, p00);
+                AddSlotQuad(south, new Point3D(x0, y0, z1), new Point3D(x1, y0, z1), new Point3D(x1, y1, z1), new Point3D(x0, y1, z1), p01, p11, p10, p00);
+                AddSlotQuad(top, new Point3D(x0, y1, z1), new Point3D(x1, y1, z1), new Point3D(x1, y1, z0), new Point3D(x0, y1, z0), p00, p10, p11, p01);
+                AddSlotQuad(bottom, new Point3D(x0, y0, z0), new Point3D(x1, y0, z0), new Point3D(x1, y0, z1), new Point3D(x0, y0, z1), p00, p10, p11, p01);
+            }
+            private void AddPatch(Point3D p0, Point3D p1, Point3D p2, Point3D p3,
+                Point t0, Point t1, Point t2, Point t3, Vector3D normal, StagePaint paint, double widthBlocks, double heightBlocks)
+            {
+                int width = Math.Max(1, (int)Math.Round(widthBlocks * PixelsPerBlock));
+                int height = Math.Max(1, (int)Math.Round(heightBlocks * PixelsPerBlock));
+                surfaces.Add(new StageSurface
+                {
+                    P0 = p0,
+                    P1 = p1,
+                    P2 = p2,
+                    P3 = p3,
+                    T0 = t0,
+                    T1 = t1,
+                    T2 = t2,
+                    T3 = t3,
+                    Normal = normal,
+                    Paint = paint,
+                    Width = width,
+                    Height = height,
+                });
+            }
 
-                GeometryModel3D model = new(mesh, faceMaterial) { BackMaterial = faceMaterial };
-                if (controlledGlow)
+            private static double Coordinate(Point3D point, int axis)
+                => axis == 0 ? point.X : axis == 1 ? point.Y : point.Z;
+
+            private static double Coordinate(Vector3D vector, int axis)
+                => axis == 0 ? vector.X : axis == 1 ? vector.Y : vector.Z;
+
+            private static bool IsAxisAligned(Vector3D vector, out int axis, out double length)
+            {
+                double ax = Math.Abs(vector.X);
+                double ay = Math.Abs(vector.Y);
+                double az = Math.Abs(vector.Z);
+                axis = 0;
+                length = 0;
+                if (ax >= ay && ax >= az)
                 {
-                    glows.Add(new SwitchableGlow(model, faceMaterial, CreateUnlitGlowMaterial(faceMaterial), paint.Light.Value));
+                    if (ay > 1e-6 || az > 1e-6)
+                    {
+                        return false;
+                    }
+                    axis = 0;
+                    length = vector.X;
                 }
-                else if (bakedFace)
+                else if (ay >= az)
                 {
-                    bake.Models.Add(model);
-                }
-                else if (bake is not null)
-                {
-                    bake.Cutouts.Add(new CutoutModel(model, faceMaterial, CreateNightCutoutMaterial(faceMaterial)));
+                    if (ax > 1e-6 || az > 1e-6)
+                    {
+                        return false;
+                    }
+                    axis = 1;
+                    length = vector.Y;
                 }
                 else
                 {
-                    model.Freeze();
+                    if (ax > 1e-6 || ay > 1e-6)
+                    {
+                        return false;
+                    }
+                    axis = 2;
+                    length = vector.Z;
                 }
-                group.Children.Add(model);
-                models.Add(model);
-                faces.Add(new StageFace(p0, p1, p2, p3, t0, t1, t2, t3, paint));
+                return Math.Abs(length) >= 1.0 - 1e-6;
+            }
+
+            /// <summary>沿 du/dv 方向按世界整数方块边界切分参数区间（0..1），返回含 0 与 1 的切点表。</summary>
+            private static List<double> CutParameters(Point3D start, Vector3D delta, int axis)
+            {
+                List<double> cuts = [0.0, 1.0];
+                double deltaCoord = Coordinate(delta, axis);
+                double c0 = Coordinate(start, axis);
+                double c1 = c0 + deltaCoord;
+                double lo = Math.Min(c0, c1);
+                double hi = Math.Max(c0, c1);
+                for (int k = (int)Math.Ceiling(lo + 1e-6); k < hi - 1e-6; k++)
+                {
+                    double t = (k - c0) / deltaCoord;
+                    if (t > 1e-6 && t < 1.0 - 1e-6)
+                    {
+                        cuts.Add(t);
+                    }
+                }
+                cuts.Sort();
+                return cuts;
+            }
+
+            private static Point3D BilinearPoint(Point3D p0, Point3D p1, Point3D p2, Point3D p3, double a, double b)
+            {
+                double ia = 1.0 - a;
+                double ib = 1.0 - b;
+                double w0 = ia * ib;
+                double w1 = a * ib;
+                double w2 = a * b;
+                double w3 = ia * b;
+                return new Point3D(
+                    p0.X * w0 + p1.X * w1 + p2.X * w2 + p3.X * w3,
+                    p0.Y * w0 + p1.Y * w1 + p2.Y * w2 + p3.Y * w3,
+                    p0.Z * w0 + p1.Z * w1 + p2.Z * w2 + p3.Z * w3);
+            }
+
+            private static Point BilinearCoord(Point t0, Point t1, Point t2, Point t3, double a, double b)
+            {
+                double ia = 1.0 - a;
+                double ib = 1.0 - b;
+                double w0 = ia * ib;
+                double w1 = a * ib;
+                double w2 = a * b;
+                double w3 = ia * b;
+                return new Point(
+                    t0.X * w0 + t1.X * w1 + t2.X * w2 + t3.X * w3,
+                    t0.Y * w0 + t1.Y * w1 + t2.Y * w2 + t3.Y * w3);
             }
             #endregion
         }

@@ -4,14 +4,13 @@ using System.Collections.Immutable;
 using System.Windows;
 using System.Windows.Media.Media3D;
 using CBHK.Model.Geo;
-using HelixToolkit.Wpf;
 
 namespace CBHK.Utility.Data
 {
     /// <summary>
     /// 把解析出来的 geo.json 折成 Helix 的三维网格。
     /// <para>
-    /// 几何一律交给 <see cref="MeshBuilder"/> 生成：顶点、三角面、法线都由它算，本层只提供
+    /// 几何一律交给 <see cref="PreviewMeshBuilder"/> 生成：顶点、三角面、法线都由它算，本层只提供
     /// "每个面的四个角 + 四个贴图坐标"。这样视口一侧拿到的就是 Helix 自己的产物，
     /// 不需要为了迁就手搓网格写任何适配。
     /// </para>
@@ -173,7 +172,7 @@ namespace CBHK.Utility.Data
         private static MeshGeometry3D BuildMesh(GeoBone bone, Matrix3D world, int textureWidth, int textureHeight,
             double extraInflate, string label, List<string> diagnostics, bool mirrorX)
         {
-            MeshBuilder builder = new();
+            PreviewMeshBuilder builder = new();
 
             if (bone.HasCubes)
             {
@@ -196,7 +195,7 @@ namespace CBHK.Utility.Data
         /// 一个立方体拆成六个四边形。顶点不共享：每个面要自己的法线与 UV。
         /// `boneInflate` 是骨骼级放大（盔甲层用它把盔甲撑在身体外面），与立方体自身的 inflate 相加。
         /// </summary>
-        private static void AddCube(MeshBuilder builder, GeoCube cube, Matrix3D world, int textureWidth, int textureHeight,
+        private static void AddCube(PreviewMeshBuilder builder, GeoCube cube, Matrix3D world, int textureWidth, int textureHeight,
             double boneInflate, bool mirrorX)
         {
             double inflate = cube.Inflate + boneInflate;
@@ -246,7 +245,7 @@ namespace CBHK.Utility.Data
             => new(point.X / PixelsPerBlock, point.Y / PixelsPerBlock, point.Z / PixelsPerBlock);
 
         /// <summary>
-        /// 面的四个角，顺序保证 (p1-p0)×(p2-p0) 指向外侧——MeshBuilder 按绕序算法线，绕对了法线才朝外。
+        /// 面的四个角，顺序保证 (p1-p0)×(p2-p0) 指向外侧——PreviewMeshBuilder 按绕序算法线，绕对了法线才朝外。
         /// </summary>
         private static Point3D[] FaceCorners(string face, double x0, double x1, double y0, double y1, double z0, double z1)
         {

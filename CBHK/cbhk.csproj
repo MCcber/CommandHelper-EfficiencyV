@@ -136,6 +136,7 @@
     <Resource Include="Resource\CBHK\Image\Generator\VillagerTrade.png" />
     <Resource Include="Resource\CBHK\Image\Generator\WorldClock.png" />
     <Resource Include="Resource\CBHK\Image\Generator\VariantResource.png" />
+    <Resource Include="Resource\CBHK\Image\Generator\displayEntitiesAnimation.png" />
     <Resource Include="Resource\CBHK\Image\Generator\Biome.png" />
     <Resource Include="Resource\CBHK\Image\Generator\ConfiguredCarver.png" />
     <Resource Include="Resource\CBHK\Image\Generator\ConfiguredFeature.png" />
@@ -200,6 +201,7 @@
     </Resource>
     <Resource Include="Resource\CBHK\Image\More\github.png" />
     <Resource Include="Resource\Common\Fonts\MinecraftAE.ttf" />
+    <Resource Include="Resource\Configs\WrittenBook\Font\*.ttf" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Resource\CBHK\Image\cbhk_group.jpg" />
@@ -244,7 +246,7 @@
     <PackageReference Include="CommunityToolkit.Mvvm">
       <Version>8.4.2</Version>
     </PackageReference>
-    <PackageReference Include="HelixToolkit.Core.Wpf" Version="2.27.3" />
+    <PackageReference Include="HelixToolkit.Wpf.SharpDX" Version="3.1.2" />
     <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.161" />
     <PackageReference Include="Newtonsoft.Json">
@@ -699,30 +701,25 @@
     <Content Include="Resource\Common\Image\Block\potted_azalea_bush_plant.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="Resource\Common\Image\Block\campfire.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resource\Common\Image\Block\candles\white_candle_lit.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
-    <None Remove="Resource\Common\Image\StageBake\**\*" />
-    <Content Include="Resource\Common\Image\StageBake\stage_day.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resource\Common\Image\StageBake\stage_night.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resource\Common\Image\StageBake\stage_light_torch.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resource\Common\Image\StageBake\stage_light_lantern.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resource\Common\Image\StageBake\stage_light_candle.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Resource\Common\Image\StageBake\stage_light_fireplace.png">
+    <!-- MinGit 便携版（不入仓，见 .gitignore 与 docs/adr/0002-model-assets-ship-outside-repo.md）：
+         解压到 Utility\MinGit-* 后随输出目录复制，运行期供 GitCliRepository 优先使用。 -->
+    <None Remove="Utility\MinGit-*\**\*" />
+    <Content Include="Utility\MinGit-*\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\MinecraftLanguageModelLibrary\MinecraftLanguageModelLibrary.csproj" />
     <ProjectReference Include="..\CBHK.Domain\CBHK.Domain.csproj" />
+    <ProjectReference Include="..\CBHK.Lighting\CBHK.Lighting.csproj" />
+    <ProjectReference Include="..\..\MinecraftLanguageServer\MinecraftLanguageServer.csproj" />
   </ItemGroup>
 </Project>

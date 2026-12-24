@@ -1,0 +1,88 @@
+<UserControl
+    x:Class="CBHK.View.Component.WrittenBook.WrittenBookStyleLibrary"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:VectorButton="clr-namespace:CBHK.CustomControl.VectorButton"
+    xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
+    x:Name="Root"
+    Padding="4,4,4,2"
+    BorderBrush="{Binding ThemeBaseBrush}"
+    BorderThickness="1"
+    SnapsToDevicePixels="True">
+    <UserControl.Resources>
+        <Container:VectorContextMenu x:Key="StyleChipMenu" Style="{DynamicResource VectorContextMenuStyle}" ThemeBackground="{Binding Tag.PopupBackgroundBrush}" Background="{Binding Tag.PopupBackgroundBrush}" DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}" FontFamily="{DynamicResource GlobalFont}" FontSize="12">
+            <Container:VectorTextMenuItem Style="{DynamicResource VectorTextMenuItemStyle}" ThemeBackground="{Binding Tag.PopupBackgroundBrush}" Foreground="{Binding Tag.ThemeForegroundBrush}" Header="{Binding DataContext.UpdateMenuHeader}" Command="{Binding Tag.UpdateTextStyleToSelectionCommand}" CommandParameter="{Binding DataContext}" />
+            <Container:VectorTextMenuItem Style="{DynamicResource VectorTextMenuItemStyle}" ThemeBackground="{Binding Tag.PopupBackgroundBrush}" Foreground="{Binding Tag.ThemeForegroundBrush}" Header="修改" Command="{Binding Tag.EditTextStyleCommand}" CommandParameter="{Binding DataContext}" />
+            <Container:VectorTextMenuItem Style="{DynamicResource VectorTextMenuItemStyle}" ThemeBackground="{Binding Tag.PopupBackgroundBrush}" Foreground="{Binding Tag.ThemeForegroundBrush}" Header="{Binding DataContext.SelectInstancesMenuHeader}" Command="{Binding Tag.SelectTextStyleInstancesCommand}" CommandParameter="{Binding DataContext}" />
+            <Container:VectorTextMenuItem Style="{DynamicResource VectorTextMenuItemStyle}" ThemeBackground="{Binding Tag.PopupBackgroundBrush}" Foreground="{Binding Tag.ThemeForegroundBrush}" Header="重命名" Command="{Binding Tag.RenameTextStyleCommand}" CommandParameter="{Binding DataContext}" />
+            <Container:VectorTextMenuItem Style="{DynamicResource VectorTextMenuItemStyle}" ThemeBackground="{Binding Tag.PopupBackgroundBrush}" Foreground="{Binding Tag.ThemeForegroundBrush}" Header="从样式库中删除" Command="{Binding Tag.DeleteTextStyleCommand}" CommandParameter="{Binding DataContext}" />
+        </Container:VectorContextMenu>
+        <ItemsPanelTemplate x:Key="StyleGrid">
+            <UniformGrid Columns="4" />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="StyleChipTemplate">
+            <VectorButton:VectorFlatTextButton Height="24" Margin="0,0,4,2" Text="{Binding Name}" ToolTip="{Binding Name}" Style="{DynamicResource WrittenBookStyleChipStyle}" Command="{Binding DataContext.ApplyTextStyleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}" ContextMenu="{StaticResource StyleChipMenu}" />
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <ScrollViewer Grid.Column="0" MaxHeight="78" VerticalAlignment="Center" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden" Focusable="False">
+            <ItemsControl ItemTemplate="{StaticResource StyleChipTemplate}" ItemsPanel="{StaticResource StyleGrid}" ItemsSource="{Binding TextStyles}" />
+        </ScrollViewer>
+        <ToggleButton
+            x:Name="ExpandButton"
+            Grid.Column="1"
+            Width="22"
+            Height="24"
+            Margin="2,0,0,2"
+            VerticalAlignment="Center"
+            Cursor="Hand"
+            Focusable="False"
+            ToolTip="展开样式库面板">
+            <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="2">
+                        <Path Width="10" Height="6" HorizontalAlignment="Center" VerticalAlignment="Center" Data="{StaticResource WrittenBookIconChevronDownGeometry}" Fill="{DynamicResource CommonForeground}" Stretch="Uniform" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#16000000" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#26000000" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </ToggleButton.Template>
+        </ToggleButton>
+        <Popup
+            x:Name="ExpandPopup"
+            AllowsTransparency="True"
+            Closed="ExpandPopup_Closed"
+            DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
+            HorizontalOffset="-316"
+            IsOpen="{Binding IsChecked, ElementName=ExpandButton, Mode=TwoWay}"
+            Placement="Bottom"
+            PlacementTarget="{Binding ElementName=ExpandButton}"
+            StaysOpen="False"
+            VerticalOffset="2">
+            <Border Width="340" Padding="8" Background="{Binding PopupBackgroundBrush}" BorderBrush="{Binding ThemeBaseBrush}" BorderThickness="1" CornerRadius="4">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" Direction="270" Opacity="0.18" ShadowDepth="2" />
+                </Border.Effect>
+                <StackPanel>
+                    <WrapPanel Margin="0,0,0,6" Orientation="Horizontal">
+                        <VectorButton:VectorFlatIconTextButton Height="24" Margin="0,0,4,2" Command="{Binding NewTextStyleCommand}" Icon="{StaticResource WrittenBookIconNewGeometry}" Style="{DynamicResource VectorFlatIconTextButtonCompactStyle}" Text="创建样式" ToolTip="创建样式" />
+                        <VectorButton:VectorFlatIconTextButton Height="24" Margin="0,0,4,2" Command="{Binding ClearFormattingCommand}" Icon="{StaticResource WrittenBookIconResetGeometry}" Style="{DynamicResource VectorFlatIconTextButtonCompactStyle}" Text="清除格式" ToolTip="清除选中 Entry 的文字格式" />
+                        <VectorButton:VectorFlatIconTextButton Height="24" Margin="0,0,4,2" Command="{Binding ApplyStyleFromPickerCommand}" Icon="{StaticResource WrittenBookIconBodyStyleGeometry}" Style="{DynamicResource VectorFlatIconTextButtonCompactStyle}" Text="应用样式" ToolTip="从样式库中选择样式应用" />
+                    </WrapPanel>
+                    <Border Height="1" Margin="0,0,0,6" Background="{DynamicResource CommonBackground}" />
+                    <ItemsControl ItemTemplate="{StaticResource StyleChipTemplate}" ItemsPanel="{StaticResource StyleGrid}" ItemsSource="{Binding TextStyles}" />
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

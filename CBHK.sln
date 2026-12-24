@@ -7,6 +7,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CBHK", "CBHK\CBHK.csproj", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CBHK.Domain", "CBHK.Domain\CBHK.Domain.csproj", "{B2BA9649-030E-422F-AD74-8B1B66815818}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "CBHK.Lighting", "CBHK.Lighting\CBHK.Lighting.csproj", "{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MinecraftLanguageModelLibrary", "..\MinecraftLanguageModelLibrary\MinecraftLanguageModelLibrary.csproj", "{895087A9-BC65-1149-1BFF-1AAD50314301}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MinecraftLanguageServer", "..\MinecraftLanguageServer\MinecraftLanguageServer.csproj", "{C471B3CD-9B81-BA81-37C9-F261E9614D39}"
@@ -47,6 +49,18 @@ Global
 		{B2BA9649-030E-422F-AD74-8B1B66815818}.Release|x64.Build.0 = Release|Any CPU
 		{B2BA9649-030E-422F-AD74-8B1B66815818}.Release|x86.ActiveCfg = Release|Any CPU
 		{B2BA9649-030E-422F-AD74-8B1B66815818}.Release|x86.Build.0 = Release|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Debug|x64.Build.0 = Debug|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Debug|x86.Build.0 = Debug|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Release|x64.ActiveCfg = Release|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Release|x64.Build.0 = Release|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Release|x86.ActiveCfg = Release|Any CPU
+		{6A5F5A5E-6C92-4E7D-9B8E-2E6B5B7C8D91}.Release|x86.Build.0 = Release|Any CPU
 		{895087A9-BC65-1149-1BFF-1AAD50314301}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{895087A9-BC65-1149-1BFF-1AAD50314301}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{895087A9-BC65-1149-1BFF-1AAD50314301}.Debug|x64.ActiveCfg = Debug|Any CPU

@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -46,6 +48,35 @@ namespace CBHK.Utility.Data.Mcdoc
         }
 
         private string lastSelectedPath;
+
+        /// <summary>当前多选中的行（仅 Extended 模式可包含多行；单行模式返回当前选中行）。</summary>
+        public IReadOnlyList<McdocRow> SelectedRows => SelectedItems.OfType<McdocRow>().ToList();
+
+        /// <summary>在投影刷新后恢复选区。原先没有选择时清除重建过程中的临时选择。</summary>
+        internal void RestoreSelection(IReadOnlyList<McdocRow> rows, bool focus)
+        {
+            if (SelectionMode == SelectionMode.Single)
+                SelectedItem = rows.FirstOrDefault();
+            else
+                SelectRows(rows);
+            if (SelectedItem is not McdocRow first) return;
+            ScrollIntoView(first);
+            if (focus) Focus();
+        }
+
+        /// <summary>程序化多选：清空选择后按顺序选中给定行。仅用于允许 Extended 选择的树。</summary>
+        public void SelectRows(IReadOnlyList<McdocRow> rows)
+        {
+            UnselectAll();
+            if (rows is null) return;
+            foreach (McdocRow row in rows)
+            {
+                if (row is not null && Items.Contains(row))
+                {
+                    SelectedItems.Add(row);
+                }
+            }
+        }
 
         /// <summary>页面级文档动作（复制/另存 JSON）：快捷键统一在这里接，页面不用各写按钮。</summary>
         private IMcdocDocumentActions DocumentActions => DataContext as IMcdocDocumentActions;
@@ -93,6 +124,13 @@ namespace CBHK.Utility.Data.Mcdoc
             var row = RowFrom(target);
             var index = row is null ? -1 : Items.IndexOf(row);
             if (index < 0) { base.OnPreviewKeyDown(e); return; }
+            // 多选树的 Ctrl/Shift + 方向键/Home/End 交给 ListBox 原生的扩选行为，不被单行导航吞掉。
+            if ((modifiers & (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift)) != 0
+                && e.Key is System.Windows.Input.Key.Up or System.Windows.Input.Key.Down or System.Windows.Input.Key.Left or System.Windows.Input.Key.Right or System.Windows.Input.Key.Home or System.Windows.Input.Key.End)
+            {
+                base.OnPreviewKeyDown(e);
+                return;
+            }
             switch (e.Key)
             {
                 case System.Windows.Input.Key.Down: SelectRow(Math.Min(Items.Count - 1, index + 1)); e.Handled = true; break;

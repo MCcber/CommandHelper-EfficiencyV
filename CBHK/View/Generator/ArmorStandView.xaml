@@ -154,7 +154,7 @@
                 IsChecked="{Binding ShowGeneratorResult, Mode=OneWayToSource}"
                 Style="{DynamicResource VectorToggleIconTextButtonStyle}"
                 Text="显示结果" />
-            <!--  四盏灯的光照强度滑块：姿态页同款完整滑块，图标取自 ImageSet（灯笼/红蜡烛/火把/篝火）放在滑块左侧、四组横排，紧挨撤销按钮左侧；拖动后 80ms 合并刷新烘焙图集混光  -->
+            <!--  四盏灯的光照强度滑块：姿态页同款完整滑块，图标取自 ImageSet（灯笼/红蜡烛/火把/篝火）放在滑块左侧、四组横排，紧挨撤销按钮左侧；拖动后 80ms 合并刷新小景的运行时图集光照  -->
             <StackPanel
                 Margin="8,0,0,0"
                 VerticalAlignment="Center"
@@ -335,6 +335,7 @@
                     BorderThickness="1">
                     <ThreeD:ModelViewport
                         x:Name="ModelViewer"
+                        KeepSceneOnTop="True"
                         Pose="{Binding PoseEditor.PreviewPose, Mode=TwoWay}"
                         Scene="{Binding PreviewScene}"
                         Stage="{Binding PreviewStage}" />
@@ -370,9 +371,10 @@
                     VerticalAlignment="Top"
                     Panel.ZIndex="1">
                     <VectorButton:VectorFlatImageButton
-                        Width="25"
-                        Height="25"
+                        Width="36"
+                        Height="36"
                         Margin="0,0,0,5"
+                        HorizontalAlignment="Center"
                         Command="{Binding TogglePreviewMenuCommand, ElementName=ModelViewer}"
                         Image="{StaticResource IconVisible}"
                         Style="{DynamicResource VectorFlatImageButtonStyle}"
@@ -386,9 +388,10 @@
                         </VectorButton:VectorFlatImageButton.ToolTip>
                     </VectorButton:VectorFlatImageButton>
                     <VectorButton:VectorFlatImageButton
-                        Width="25"
-                        Height="25"
+                        Width="36"
+                        Height="36"
                         Margin="0,0,0,5"
+                        HorizontalAlignment="Center"
                         Command="{Binding ResetCameraCommand, ElementName=ModelViewer}"
                         Image="{StaticResource IconReset}"
                         Style="{DynamicResource VectorFlatImageButtonStyle}"
@@ -404,8 +407,8 @@
                     </VectorButton:VectorFlatImageButton>
                     <VectorButton:VectorFlatImageButton
                         Uid="Watch"
-                        Width="25"
-                        Height="25"
+                        Width="36"
+                        Height="36"
                         Margin="0,0,0,5"
                         HorizontalAlignment="Center"
                         Background="Transparent"
@@ -427,8 +430,8 @@
                     </VectorButton:VectorFlatImageButton>
                     <VectorButton:VectorFlatImageButton
                         Uid="Free"
-                        Width="25"
-                        Height="25"
+                        Width="36"
+                        Height="36"
                         Margin="0,0,0,5"
                         HorizontalAlignment="Center"
                         Background="Transparent"
@@ -450,9 +453,9 @@
                     </VectorButton:VectorFlatImageButton>
                     <VectorButton:VectorFlatImageButton
                         Uid="NaturalLight"
-                        Width="40"
-                        Height="40"
-                        Margin="0,4,0,0"
+                        Width="36"
+                        Height="36"
+                        Margin="0,0,0,5"
                         HorizontalAlignment="Center"
                         Background="Transparent"
                         Command="{Binding ToggleNaturalLightCommand, ElementName=ModelViewer}"
@@ -465,6 +468,25 @@
                             <ToolTip
                                 Background="#424242"
                                 Content="开启/关闭自然光"
+                                Foreground="White" />
+                        </VectorButton:VectorFlatImageButton.ToolTip>
+                    </VectorButton:VectorFlatImageButton>
+                    <VectorButton:VectorFlatImageButton
+                        Uid="Topmost"
+                        Width="36"
+                        Height="36"
+                        HorizontalAlignment="Center"
+                        Background="Transparent"
+                        Command="{Binding ToggleKeepSceneOnTopCommand, ElementName=ModelViewer}"
+                        Image="{StaticResource IconTopmost}"
+                        Style="{DynamicResource VectorFlatImageButtonStyle}"
+                        ToolTipService.BetweenShowDelay="0"
+                        ToolTipService.InitialShowDelay="0"
+                        Visibility="{Binding MenuVisibility, ElementName=ModelViewer}">
+                        <VectorButton:VectorFlatImageButton.ToolTip>
+                            <ToolTip
+                                Background="#424242"
+                                Content="开启/关闭置顶显示（盔甲架与装备不被场景遮挡）"
                                 Foreground="White" />
                         </VectorButton:VectorFlatImageButton.ToolTip>
                     </VectorButton:VectorFlatImageButton>

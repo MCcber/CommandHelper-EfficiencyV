@@ -1,0 +1,31 @@
+<Container:VectorWindow
+    x:Class="CBHK.View.Component.WrittenBook.WrittenBookStylePickerDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
+    xmlns:VectorButton="clr-namespace:CBHK.CustomControl.VectorButton"
+    Title="应用样式"
+    Width="360"
+    Height="380"
+    MinWidth="320"
+    MinHeight="300"
+    Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="Heading" Grid.Row="0" Margin="0,0,0,8" FontFamily="{DynamicResource GlobalFont}" FontSize="15" FontWeight="SemiBold" Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}" Text="应用样式" />
+        <Border Grid.Row="1" Padding="8" Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}" BorderBrush="{DynamicResource CommonBackground}" BorderThickness="1" CornerRadius="3">
+            <Container:VectorListView Foreground="{Binding ThemeForegroundBrush}" Style="{DynamicResource VectorListViewStyle}" x:Name="StyleList" Background="Transparent" BorderThickness="0" DisplayMemberPath="Name" FontFamily="{DynamicResource GlobalFont}" FontSize="13" MouseDoubleClick="StyleList_MouseDoubleClick" />
+        </Border>
+        <StackPanel Grid.Row="2" Margin="0,12,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <VectorButton:VectorTextButton Width="86" Height="30" Margin="0,0,8,0" Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}" Click="CancelButton_Click" Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}" IsCancel="True" OriginBottomHeight="3" Style="{DynamicResource VectorTextButtonStyle}" Text="取消" />
+            <VectorButton:VectorTextButton x:Name="Accept" Width="124" Height="30" Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}" Click="ConfirmButton_Click" Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}" IsDefault="True" OriginBottomHeight="3" Style="{DynamicResource VectorTextButtonStyle}" Text="应用" />
+        </StackPanel>
+    </Grid>
+</Container:VectorWindow>

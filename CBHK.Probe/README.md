@@ -1,6 +1,6 @@
 # CBHK.Probe
 
-判据探针：不参与产品构建，只用来回答「这条行为对不对」「这次改快了多少」。
+判据探针：围绕展示实体动画编辑与数据包编辑（mcdoc 生成器、数据包页面、注册表/资源路径等）的共用模型与渲染管线，回答「这条行为对不对」「这次改快了多少」。成书、盔甲架、烟花、模型视口、主页搜索框等不相关探针已移除。
 
 退出码约定：`0` 全绿，`1` 有红，`2` 环境不足（不许当成 SKIP 混过去）。
 
@@ -13,13 +13,14 @@ dotnet build CBHK.Probe\CBHK.Probe.csproj -c Debug /p:SkipComInterop=true `
 
 `skip-com-interop.targets` 让被引用的 CBHK 项目跳过 tlbimp，改用已生成的 Interop 程序集（没有它每次都要重新跑 COM 引用解析）。
 
-## 全量回归
+## 回归
 
 ```powershell
-.\CBHK.Probe\regress.ps1
+pwsh -File CBHK.Probe/regress.ps1 -Mode Quick   # 数据包/生成器冒烟子集
+pwsh -File CBHK.Probe/regress.ps1 -Mode Full    # 全部已注册 --case + 三个内置 gate
 ```
 
-按 `Program.cs` 里注册的 `--case` 逐个跑一遍，再跑三个内置 gate，末行 `ALL GREEN <条数>` 或 `FAILED: <清单>`。
+按 `Program.cs` 里注册的 `--case` 逐个启动探针进程，输出到 `.probe-tmp/regress/<timestamp>/` 并生成 `results.csv` 与 `summary.json`；退出码 0 全绿、1 有红、2 缺少前置条件（如视觉测试所需资源）。支持 `-SkipBuild` 复用已通过验证的构建。
 
 ## 入口
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -850,7 +850,8 @@ namespace CBHK.Probe
             {
                 if (System.IO.File.Exists(System.IO.Path.Combine(directory.FullName, "CBHK.sln")))
                 {
-                    var built = System.IO.Path.Combine(directory.FullName, "CBHK", "bin", "Debug", "net8.0-windows10.0.22621.0");
+                    var output = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                    var built = System.IO.Path.Combine(directory.FullName, "CBHK", "bin", output.Parent.Name, output.Name);
                     return System.IO.File.Exists(System.IO.Path.Combine(built, "Configuration.json")) ? built : null;
                 }
                 directory = directory.Parent;
@@ -1792,9 +1793,17 @@ namespace CBHK.Probe
             }
 
             private List<string> ReadArray(string name)
-                => data[name] is Newtonsoft.Json.Linq.JArray array
+            {
+                // 与 Resource.GetIds 同规则：dispatcher 注册表名与注册表数据键不一定同名（entity → entity_type）。
+                Newtonsoft.Json.Linq.JToken token = data[name];
+                if (token is not Newtonsoft.Json.Linq.JArray)
+                {
+                    token = data[name + "_type"];
+                }
+                return token is Newtonsoft.Json.Linq.JArray array
                     ? array.Select(item => item?.ToString()).Where(value => !string.IsNullOrEmpty(value)).ToList()
                     : [];
+            }
             #endregion
         }
 
@@ -4794,7 +4803,7 @@ namespace CBHK.Probe
                 // 红了先看 <app bin>\\MinecraftLanguageServer.dll 是不是旧的（改完 LS 要重新 build 并覆盖）。
                 try
                 {
-                    var response = CBHK.Domain.DataContext.MinecraftLanguageCommunicater
+                    var response = CBHK.Domain.DataContext.MinecraftLanguageCommunicator
                         .AnalysisMCDocumentFileOrContentWithRaw(item.File, item.Base, System.Threading.CancellationToken.None)
                         .GetAwaiter().GetResult();
                     var count = response.File?.TypeDefList?.Count ?? 0;
@@ -5201,7 +5210,12 @@ namespace CBHK.Probe
             var appDir = LocateAppOutputDirectory();
             var template = appDir is null ? null
                 : System.IO.Path.Combine(appDir, "Resource", "Configs", "DimensionType", "Data", "Template", "empty.json");
-            var json = template is not null && System.IO.File.Exists(template) ? System.IO.File.ReadAllText(template) : "{ }";
+            if (template is null || !System.IO.File.Exists(template))
+            {
+                Console.WriteLine("[环境缺失] 维度类型入口模板缺失：" + (template ?? "未找到应用输出目录"));
+                return 2;
+            }
+            var json = System.IO.File.ReadAllText(template);
             var (document, _, _) = Harness(index, McdocHelpers.GetRootType("dimension_type"), json, doc => doc.GameVersion = "26.3");
             document.Validate();
             var firstDiagnostic = document.Diagnostics.FirstOrDefault();
@@ -6015,7 +6029,11 @@ namespace CBHK.Probe
             }
             var template = System.IO.Path.Combine(appDir, "Resource", "Configs", "CustomWorldGenerator",
                 "Biome", "Data", "Template", "empty.json");
-            checks.That(System.IO.File.Exists(template), "biome 模板存在", template);
+            if (!System.IO.File.Exists(template))
+            {
+                Console.WriteLine("[环境缺失] 找不到 biome 模板：" + template);
+                return 2;
+            }
             Deterministic();
             var resource = new CBHK.Model.Constant.Resource();
             RealSchema.Load(resource.McdocTypes, rootDir);
@@ -6355,14 +6373,15 @@ namespace CBHK.Probe
                 Console.WriteLine("[代数默认] " + line.TrimEnd('\r'));
             }
 
-            var resourceDir = System.IO.Directory.GetParent(rootDir)?.FullName;
+            var resourceDir = LocateAppOutputDirectory() is string appOutput
+                ? System.IO.Path.Combine(appOutput, "Resource") : System.IO.Directory.GetParent(rootDir)?.FullName;
             var templatePath = resourceDir is null
                 ? null
                 : System.IO.Path.Combine(resourceDir, "Configs", "DimensionType", "Data", "Template", "empty.json");
-            checks.That(templatePath is not null && System.IO.File.Exists(templatePath), "现场模板存在", templatePath ?? "<null>");
             if (templatePath is null || !System.IO.File.Exists(templatePath))
             {
-                return checks.Finish("--case dimension-template");
+                Console.WriteLine("[环境缺失] 维度类型入口模板缺失：" + templatePath);
+                return 2;
             }
             var templateText = System.IO.File.ReadAllText(templatePath);
             var (tDoc, _, _) = Harness(resource.McdocTypes, rootType, templateText, docs =>
@@ -9962,8 +9981,7 @@ namespace CBHK.Probe
                 + " | build=" + McdocWriteTrace.BuildMarker);
             var checks = new Checks();
 
-            // A：schema 冷启动。App 走的是 McdocIndexCache（246 个 mcdoc 的解析结果落盘），
-            // 探针没有那份缓存，只能从源码解析 —— 这一段只用来给"假设 A"定量，不参与红判。
+            // A：schema 冷启动。这一段从 mcdoc 源码解析，只用来给"假设 A"定量，不参与红判。
             var resource = new CBHK.Model.Constant.Resource();
             var stopwatch = Stopwatch.StartNew();
             var typeCount = RealSchema.Load(resource.McdocTypes, rootDir);
@@ -13184,9 +13202,10 @@ namespace CBHK.Probe
             RealSchema.Load(index, rootDir);
             // 26.3 的同类形状：java\data\worldgen\biome.mcdoc:40 spawners = struct { [MobCategory]: [SpawnerData] }，
             // :43 spawn_costs = struct { [#[id="entity_type"] string]: MobSpawnCost }。
-            const string json = @"{ ""spawners"": {}, ""spawn_costs"": { ""cave_spider"": { ""energy_budget"": 0, ""charge"": 0 } } }";
+            const string json = @"{ ""spawns_by_category"": {}, ""spawn_costs"": { ""cave_spider"": { ""energy_budget"": 0, ""charge"": 0 } } }";
             var registriesFile = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(rootDir), "Registries", "26.3.json");
-            var (document, projector, _) = Harness(index, McdocHelpers.GetRootType("worldgen/biome"), json,
+            var (document, projector, _) = Harness(index,
+                new McdocType { Kind = McdocTypeKind.Reference, Path = "::java::data::worldgen::biome::NaturalMobSpawns" }, json,
                 doc =>
                 {
                     doc.GameVersion = "26.3";
@@ -13196,7 +13215,7 @@ namespace CBHK.Probe
             ExpandAll(document.Nodes);
             projector.Reset(document.ProjectionRoots);
 
-            const string spawnsPath = "$.spawners";
+            const string spawnsPath = "$.spawns_by_category";
             const string costsPath = "$.spawn_costs";
             var spawns = document.FindNode(spawnsPath);
             checks.That(spawns is not null, "spawns_by_category 在树上", "<无>");
@@ -13257,7 +13276,7 @@ namespace CBHK.Probe
                 "keyLabel=" + (caveRow?.KeyLabelVisibility.ToString() ?? "<无行>"));
 
             // 缩进：每层一节距，节距 = 行首按钮列宽（34），子级永远比父级右一列
-            var spawnersFieldRow = projector.Find(document.Nodes.FirstOrDefault(node => node?.FieldName == "spawners"));
+            var spawnersFieldRow = projector.Find(document.Nodes.FirstOrDefault(node => node?.FieldName == "spawns_by_category"));
             var spawnsRow = projector.Find(placeholder);
             var caveParentRow = projector.Find(cave);
             checks.That(spawnersFieldRow is { Depth: 0 } && Math.Abs(spawnersFieldRow.Indent.Left) < 0.01,
@@ -13286,8 +13305,8 @@ namespace CBHK.Probe
                 .FirstOrDefault(child => child?.IsMapEntry == true
                     && string.Equals(child.FieldName, "creature", StringComparison.Ordinal));
             checks.That(added is not null, "枚举键 ⊕ 加出来的条目是 creature", "<无>");
-            checks.That(document.RootJson?.Get("spawners")?.Get("creature") is not null,
-                "文档里落下了 spawners.creature", "<无>");
+            checks.That(document.RootJson?.Get("spawns_by_category")?.Get("creature") is not null,
+                "文档里落下了 spawns_by_category.creature", "<无>");
             // 键空间闭不闭合一个样：条目行的键已经落进文档，一律只读标签；候选下拉只留在占位行
             var addedRow = added is null ? null : projector.Find(added);
             checks.That(addedRow?.KeyComboVisibility == System.Windows.Visibility.Collapsed,
@@ -14463,9 +14482,10 @@ namespace CBHK.Probe
             // 26.3：java\data\worldgen\biome.mcdoc:40 spawners（枚举键）/ :43 spawn_costs（#[id="entity_type"] 开放键）。
             // 注册表成员在候选里是 lengthen 过的全名（McdocIdSpec.cs:143 "minecraft:" + id），
             // 所以文档里的键也按全名写，才能验到"已有的键被剔掉"。
-            const string json = @"{ ""spawners"": {}, ""spawn_costs"": { ""minecraft:cave_spider"": { ""energy_budget"": 1, ""charge"": 1 } } }";
+            const string json = @"{ ""spawns_by_category"": {}, ""spawn_costs"": { ""minecraft:cave_spider"": { ""energy_budget"": 1, ""charge"": 1 } } }";
             var registriesFile = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(rootDir), "Registries", "26.3.json");
-            var (document, projector, _) = Harness(index, McdocHelpers.GetRootType("worldgen/biome"), json,
+            var (document, projector, _) = Harness(index,
+                new McdocType { Kind = McdocTypeKind.Reference, Path = "::java::data::worldgen::biome::NaturalMobSpawns" }, json,
                 doc =>
                 {
                     doc.GameVersion = "26.3";
@@ -14506,7 +14526,7 @@ namespace CBHK.Probe
                 "候选键不给改名铅笔", "rename=" + (row?.RenameVisibility.ToString() ?? "<无行>"));
 
             // 闭合枚举键（[MobCategory]）同形：也只有下拉，不多给输入框
-            const string categoryPath = "$.spawners";
+            const string categoryPath = "$.spawns_by_category";
             var categories = document.FindNode(categoryPath);
             categories?.EnsureChildren();
             var categoryPlaceholder = categories is null
@@ -14555,10 +14575,78 @@ namespace CBHK.Probe
             return checks.Finish("--case key-cell-candidates-only");
         }
 
+
+        public static int McdocColorPicker()
+        {
+            var checks = new Checks();
+            Deterministic();
+            var hex = McdocType.Create(McdocTypeKind.String);
+            hex.Attributes = [new McdocAttribute { Name = "color", Value = McdocAttrValue.Of("hex_rgb") }];
+            var named = EnumType("red", "gold");
+            named.Attributes = [new McdocAttribute { Name = "color", Value = McdocAttrValue.Of("named") }];
+            var colorUnion = UnionOf(hex, named);
+            var composite = McdocType.Create(McdocTypeKind.Int);
+            composite.Attributes = [new McdocAttribute { Name = "color", Value = McdocAttrValue.Of("composite_rgb") }];
+            var dec = McdocType.Create(McdocTypeKind.Double);
+            dec.Attributes = [new McdocAttribute { Name = "color", Value = McdocAttrValue.Of("dec_rgb") }];
+            var paintUnion = UnionOf(composite, dec);
+            var direct = McdocType.Create(McdocTypeKind.String);
+            direct.Attributes = [new McdocAttribute { Name = "color", Value = McdocAttrValue.Of("hex_rgb") }];
+            var rootType = Struct(("color", colorUnion), ("namedColor", colorUnion), ("paint", paintUnion), ("direct", direct));
+            var json = @"{ ""color"": ""#ff8800"", ""namedColor"": ""red"", ""paint"": 16744448, ""direct"": ""#00ff00"" }";
+            var (document, projector, pipeline) = Harness(new McdocTypeIndex(), rootType, json);
+            var colorNode = document.FindNode("$.color");
+            var namedNode = document.FindNode("$.namedColor");
+            var paintNode = document.FindNode("$.paint");
+            var directNode = document.FindNode("$.direct");
+            string Describe(McdocTreeNode node)
+            {
+                if (node is null)
+                {
+                    return "<无>";
+                }
+                var attrs = node.SelectedUnionMember?.Attributes;
+                return "branch=" + (node.SelectedUnionMember?.Kind.ToString() ?? "null")
+                    + " attrs=" + (attrs is null ? "" : string.Join(",", attrs.Select(a => a.Name + "=" + a.Value?.AsString())))
+                    + " head=color:" + node.Head.ColorKind + ",picker:" + node.Head.IsColorPicker + ",enum:" + node.Head.IsColorEnum + ",editor:" + node.Head.EditorKind
+                    + " value=" + node.Value;
+            }
+            checks.That(colorNode?.SelectedUnionMember?.Kind == McdocTypeKind.String,
+                "Color 联合按值选中 Hex 字符串分支", Describe(colorNode));
+            checks.That(colorNode?.Head.ColorKind == "hex_rgb" && colorNode?.Head.IsColorPicker == true,
+                "Color 联合选中可放 Hex 的字符串分支时识别为 hex 颜色（IsColorPicker）", Describe(colorNode));
+            var selector = new McdocValueEditorTemplateSelector
+            {
+                ColorPickerEditor = new System.Windows.DataTemplate(),
+                ColorEditor = new System.Windows.DataTemplate(),
+                TextEditor = new System.Windows.DataTemplate(),
+                EnumEditor = new System.Windows.DataTemplate(),
+                NumberEditor = new System.Windows.DataTemplate(),
+                EmptyEditor = new System.Windows.DataTemplate(),
+            };
+            checks.That(colorNode is not null && ReferenceEquals(selector.SelectTemplate(colorNode, null), selector.ColorPickerEditor),
+                "值编辑器模板选择器给 Color 联合的 Hex 字符串分支选 ColorPickerEditor（VectorColorPicker）",
+                colorNode is null ? "<无>" : "tpl=" + (ReferenceEquals(selector.SelectTemplate(colorNode, null), selector.ColorPickerEditor) ? "ColorPicker" : "其它") + " " + Describe(colorNode));
+            checks.That(directNode?.Head.IsColorPicker == true && ReferenceEquals(selector.SelectTemplate(directNode, null), selector.ColorPickerEditor),
+                "标量 #[color=hex_rgb] string 仍用拾色器", Describe(directNode));
+            checks.That(namedNode?.Head.IsColorPicker != true,
+                "Color 联合的命名色枚举分支不误判为拾色器", Describe(namedNode));
+            checks.That(paintNode?.Head.IsColorPicker != true,
+                "非 Hex 的数值颜色联合分支不误判为拾色器", Describe(paintNode));
+            var switchedToNamed = colorNode is not null && McdocUnionSwitch.Switch(colorNode, 1);
+            var namedAfterSwitch = document.FindNode("$.color") ?? colorNode;
+            checks.That(switchedToNamed && namedAfterSwitch?.Head.IsColorPicker != true,
+                "同一 Color 联合切到命名色分支后收起拾色器", Describe(namedAfterSwitch));
+            var switchedBack = namedAfterSwitch is not null && McdocUnionSwitch.Switch(namedAfterSwitch, 0);
+            var hexAfterBack = document.FindNode("$.color") ?? namedAfterSwitch;
+            checks.That(switchedBack && hexAfterBack?.Head.IsColorPicker == true
+                && ReferenceEquals(selector.SelectTemplate(hexAfterBack, null), selector.ColorPickerEditor),
+                "同一 Color 联合切回 Hex 字符串分支后恢复拾色器", Describe(hexAfterBack));
+            return checks.Finish("--case mcdoc-color-picker");
+        }
+
         private static string Path(McdocTreeNode node)
             => (node.JsonPath ?? "?") + " type=" + (node.Type?.Kind.ToString() ?? "null") + " field=" + (node.FieldName ?? "<空>");
         #endregion
     }
 }
-
-

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 
@@ -8,11 +9,23 @@ namespace CBHK.Utility.Common
     {
         public int Compare(string x, string y)
         {
-            string xNumber = Regex.Match(Path.GetFileNameWithoutExtension(x), @"\d+$").ToString();
-            string yNumber = Regex.Match(Path.GetFileNameWithoutExtension(y), @"\d+$").ToString();
-            int xInt = int.Parse(xNumber);
-            int yInt = int.Parse(yNumber);
-            return yInt.CompareTo(xInt);
+            string xName = Path.GetFileNameWithoutExtension(x);
+            string yName = Path.GetFileNameWithoutExtension(y);
+            bool xHasNumber = int.TryParse(Regex.Match(xName, @"\d+$").ToString(), out int xNumber);
+            bool yHasNumber = int.TryParse(Regex.Match(yName, @"\d+$").ToString(), out int yNumber);
+            if (xHasNumber && yHasNumber)
+            {
+                int result = yNumber.CompareTo(xNumber);
+                if (result != 0)
+                {
+                    return result;
+                }
+            }
+            else if (xHasNumber != yHasNumber)
+            {
+                return xHasNumber ? -1 : 1;
+            }
+            return string.Compare(x, y, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

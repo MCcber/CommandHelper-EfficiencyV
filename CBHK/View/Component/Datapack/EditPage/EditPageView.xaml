@@ -24,8 +24,6 @@
     </behavior:Interaction.Triggers>
 
     <Page.Resources>
-        <ImageBrush x:Key="BackToHomePage" ImageSource="/CBHK;component/Resource/CBHK/Image/IconHome.png" />
-        <ImageBrush x:Key="LeftArrow" ImageSource="/CBHK;component/Resource/Common/Image/IconArrowLeft.png" />
         <ImageBrush x:Key="RightArrow" ImageSource="/CBHK;component/Resource/Common/Image/IconArrowRight.png" />
         <ImageBrush x:Key="EditBox" ImageSource="/CBHK;component/Resource/Common/Image/TextEditBox.png" />
         <ContextMenu
@@ -804,51 +802,26 @@
                 MinWidth="200"
                 MaxWidth="600" />
         </Grid.ColumnDefinitions>
-        <VectorButton:VectorFlatIconButton
+        <VectorButton:VectorFlatImageButton
             Grid.Row="0"
             Grid.Column="0"
             Width="25"
             Height="25"
-            HorizontalContentAlignment="Center"
-            VerticalContentAlignment="Center"
-            BorderThickness="0"
             Command="{Binding BackToHomePageCommand}"
-            CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Container:VectorWindow}}"
-            FontSize="15"
-            Icon="{StaticResource BackToHomePage}"
-            IconBrush="White"
-            Style="{DynamicResource VectorFlatIconButtonStyle}"
-            ToolTipService.BetweenShowDelay="0"
-            ToolTipService.InitialShowDelay="0">
-            <VectorButton:VectorFlatIconButton.ToolTip>
-                <ToolTip
-                    Background="#484848"
-                    Content="返回起始页"
-                    Foreground="White" />
-            </VectorButton:VectorFlatIconButton.ToolTip>
-        </VectorButton:VectorFlatIconButton>
-        <VectorButton:VectorFlatIconButton
+            Image="/CBHK;component/Resource/CBHK/Image/IconHome.png"
+            Style="{DynamicResource VectorFlatImageButtonStyle}"
+            ToolTip="返回起始页"
+            ToolTipService.InitialShowDelay="0" />
+        <VectorButton:VectorFlatImageButton
             Grid.Row="0"
             Grid.Column="1"
             Width="25"
             Height="25"
-            HorizontalContentAlignment="Center"
-            VerticalContentAlignment="Center"
-            Background="{StaticResource LeftArrow}"
-            BorderThickness="0"
             Command="{Binding ReturnCommand}"
-            CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Container:VectorWindow}}"
-            FontSize="15"
-            Style="{DynamicResource VectorFlatIconButtonStyle}"
-            ToolTipService.BetweenShowDelay="0"
-            ToolTipService.InitialShowDelay="0">
-            <VectorButton:VectorFlatIconButton.ToolTip>
-                <ToolTip
-                    Background="#484848"
-                    Content="ESC:返回主页"
-                    Foreground="White" />
-            </VectorButton:VectorFlatIconButton.ToolTip>
-        </VectorButton:VectorFlatIconButton>
+            Image="/CBHK;component/Resource/Common/Image/IconArrowLeft.png"
+            Style="{DynamicResource VectorFlatImageButtonStyle}"
+            ToolTip="返回主页"
+            ToolTipService.InitialShowDelay="0" />
         <Menu
             Grid.Row="0"
             Grid.Column="2"

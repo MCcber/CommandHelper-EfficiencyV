@@ -8,12 +8,13 @@
     <Style x:Key="VectorNumbericUpDownStyle" TargetType="{x:Type Input:VectorNumbericUpDown}">
         <Style.Setters>
             <Setter Property="Validation.ErrorTemplate" Value="{x:Null}" />
+            <Setter Property="MinHeight" Value="40" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Input:VectorNumbericUpDown}">
                         <Grid HorizontalAlignment="{TemplateBinding HorizontalAlignment}" VerticalAlignment="{TemplateBinding VerticalAlignment}">
                             <Grid.RowDefinitions>
-                                <RowDefinition MinHeight="40" />
+                                <RowDefinition />
                             </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="3*" />

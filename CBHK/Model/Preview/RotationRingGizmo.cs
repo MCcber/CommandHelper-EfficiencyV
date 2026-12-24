@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using CBHK.Model.Generator.ArmorStand;
-using HelixToolkit.Wpf;
+using CBHK.Utility.Data;
 
 namespace CBHK.Model.Preview
 {
@@ -215,7 +215,7 @@ namespace CBHK.Model.Preview
         }
 
         /// <summary>
-        /// 一个环：用 Helix Toolkit 自带的 <see cref="MeshBuilder.AddTube"/> 沿圆周路径扫出闭合圆管，
+        /// 一个环：用 <see cref="PreviewMeshBuilder.AddTube"/> 沿圆周路径扫出闭合圆管，
         /// 管截面八边形、整圈 64 个路径点；外表面与背面由视口材质一起画。
         /// </summary>
         public static MeshGeometry3D BuildTorus(Point3D center, RotationRingAxis axis, double radius, double tubeRadius)
@@ -228,7 +228,7 @@ namespace CBHK.Model.Preview
                 spine.Add(center + radius * (Math.Cos(theta) * u + Math.Sin(theta) * v));
             }
 
-            MeshBuilder builder = new();
+            PreviewMeshBuilder builder = new();
             builder.AddTube(spine, 2 * tubeRadius, Sides, isTubeClosed: true, frontCap: false, backCap: false);
             return builder.ToMesh(true);
         }

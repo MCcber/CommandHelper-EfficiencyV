@@ -1,19 +1,21 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using PerspectiveCamera = HelixToolkit.Wpf.SharpDX.PerspectiveCamera;
 
 namespace CBHK.Model.Preview
 {
     /// <summary>
     /// 把三维架体投到屏幕上做成整架统一的白色轮廓。
     /// <para>
-    /// 每个可见骨骼的球（格）先按当前姿态与根缩放变换到世界，再逐顶点投到视口坐标、取凸包，
-    /// 最后把所有凸包并成一个填充区域。白底垫在三维视口下面，模型挡住中间，露出来的就是整架一圈连续的白边；
-    /// 各部位交界处的内部面不会单独成边，所以不会出现把架体切成一块一块的白色横缝。
+    /// 每个可见部件（头、身、臂、腿、底盘等）的原始网格先按当前姿态与根缩放变换到世界，再逐顶点投到视口坐标、取凸包，
+    /// 最后把所有凸包并成一个填充区域（整份模型的真实剪影）。白边叠在三维视口上面：沿剪影边界向内收一圈细带，
+    /// 只留整架一圈连续的白边；各部位交界处的内部面不会单独成边，所以不会出现把架体切成一块一块的白色横缝，
+    /// 白边整体落在模型轮廓上，不向外撑大体积。
     /// </para>
-    /// GPU 着色器在 WPF 3D 里不可用，轮廓放在 2D 层用同一台相机投影，得到与模型对齐的描边。
+    /// 不依赖 GPU 着色器：轮廓放在 2D 层，用同一台相机投影（SharpDX 相机的 FieldOfView 是垂直视场角），得到与真实模型对齐的描边。
     /// </summary>
     public static class ModelOutline
     {
@@ -52,13 +54,15 @@ namespace CBHK.Model.Preview
                 return false;
             }
 
-            // WPF 的 PerspectiveCamera.FieldOfView 是水平视角；垂直半角正切按宽高比换算。
-            double tanX = Math.Tan(camera.FieldOfView * Math.PI / 360.0);
-            if (double.IsNaN(tanX) || tanX <= 1e-12)
+            // HelixToolkit.Wpf.SharpDX 的相机把 FieldOfView 直接当作垂直视场角交给 SharpDX 的
+            // PerspectiveFovRH/LH（不是 WPF 原生相机的水平角），投影矩阵里它就是垂直半角正切；
+            // 水平半角正切再按视口宽高比放大。若误按水平角处理，白边会比实际渲染的模型大一圈。
+            double tanY = Math.Tan(camera.FieldOfView * Math.PI / 360.0);
+            if (double.IsNaN(tanY) || tanY <= 1e-12)
             {
                 return false;
             }
-            double tanY = tanX * height / width;
+            double tanX = tanY * width / height;
 
             screen = new Point(
                 width / 2 * (1 + Vector3D.DotProduct(offset, right) / (depth * tanX)),
@@ -160,6 +164,74 @@ namespace CBHK.Model.Preview
             }
 
             PathGeometry flattened = PathGeometry.CreateFromGeometry(combined);
+            flattened.Freeze();
+            return flattened;
+        }
+
+        /// <summary>从外轮廓里挖掉内轮廓（例如模型自身的投影），返回冻结的环带几何；挖完为空时返回 null。</summary>
+        public static Geometry Exclude(Geometry outer, Geometry inner)
+        {
+            if (outer is null)
+            {
+                return null;
+            }
+            if (inner is null)
+            {
+                return outer;
+            }
+            // 白边只有零点几个屏幕像素宽，用绝对容差避免默认容差把薄环带抹平。
+            Geometry combined = Geometry.Combine(outer, inner, GeometryCombineMode.Exclude, null, 0.01, ToleranceType.Absolute);
+            if (combined is null || combined.Bounds.IsEmpty)
+            {
+                return null;
+            }
+            PathGeometry flattened = PathGeometry.CreateFromGeometry(combined);
+            if (flattened.Figures.Count == 0)
+            {
+                return null;
+            }
+            flattened.Freeze();
+            return flattened;
+        }
+
+        /// <summary>
+        /// 沿剪影的边界向内收一条宽度为 <paramref name="thickness"/>（与剪影同一屏幕坐标系）的连续环带。
+        /// 先取剪影的边界中心线，按两倍线宽向两侧加宽，再把加宽结果与剪影求交：只保留完全落在剪影内侧的部分，
+        /// 整圈沿外轮廓走、没有按部件切出的内部白缝。剪影为空或线宽无效时返回 null。
+        /// </summary>
+        public static Geometry InsetBand(Geometry silhouette, double thickness)
+        {
+            if (silhouette is null || thickness <= 0 || double.IsNaN(thickness) || double.IsInfinity(thickness))
+            {
+                return null;
+            }
+
+            PathGeometry outline = silhouette.GetOutlinedPathGeometry(0.01, ToleranceType.Absolute);
+            if (outline is null || outline.Bounds.IsEmpty)
+            {
+                return null;
+            }
+            Pen pen = new(Brushes.White, thickness * 2)
+            {
+                LineJoin = PenLineJoin.Round,
+                StartLineCap = PenLineCap.Round,
+                EndLineCap = PenLineCap.Round
+            };
+            PathGeometry widened = outline.GetWidenedPathGeometry(pen, 0.01, ToleranceType.Absolute);
+            if (widened is null || widened.Bounds.IsEmpty)
+            {
+                return null;
+            }
+            Geometry clipped = Geometry.Combine(silhouette, widened, GeometryCombineMode.Intersect, null, 0.01, ToleranceType.Absolute);
+            if (clipped is null || clipped.Bounds.IsEmpty)
+            {
+                return null;
+            }
+            PathGeometry flattened = PathGeometry.CreateFromGeometry(clipped);
+            if (flattened.Figures.Count == 0)
+            {
+                return null;
+            }
             flattened.Freeze();
             return flattened;
         }

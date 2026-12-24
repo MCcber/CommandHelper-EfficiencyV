@@ -27,5 +27,8 @@ namespace CBHK.Domain.Model
         /// 自定义窗体背景色#00FFFFFF
         /// </summary>
         public required string CustomWindowBackground { get; set; }
+
+        /// <summary>界面语言（zh-CN 简体中文 / en-US English），对应 ControlDictionary 下的本地化资源字典。</summary>
+        public required string Language { get; set; }
     }
 }

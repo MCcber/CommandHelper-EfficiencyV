@@ -5,7 +5,6 @@
     xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
     xmlns:behavior="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:hx="http://helix-toolkit.org/wpf"
     xmlns:Input="clr-namespace:CBHK.CustomControl.Input"
     xmlns:local="clr-namespace:CBHK.View.Component.FireworkRocket"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -98,30 +97,13 @@
                 </Viewbox>
             </ControlTemplate>
         </Grid.Resources>
-        <hx:HelixViewport3D
+        <Viewport3D
             x:Name="PreviewViewport"
             Grid.Row="0"
             Grid.RowSpan="2"
             Grid.Column="1"
-            Panel.ZIndex="0"
-            Background="Transparent"
-            CameraMode="Inspect"
-            CameraRotationMode="Turntable"
-            CoordinateSystemHorizontalPosition="Right"
-            FixedRotationPoint="{Binding RocketFocusPoint}"
-            FixedRotationPointEnabled="True"
-            CoordinateSystemVerticalPosition="Top"
-            IsHeadLightEnabled="False"
-            IsPanEnabled="False"
-            ModelUpDirection="0,1,0"
-            RenderOptions.BitmapScalingMode="Linear"
-            RenderOptions.EdgeMode="Aliased"
-            RotateAroundMouseDownPoint="False"
-            ShowCameraTarget="False"
-            ShowCoordinateSystem="True"
-            ShowViewCube="False"
-            ZoomAroundMouseDownPoint="False"
-            ZoomExtentsWhenLoaded="False">
+            ClipToBounds="True"
+            Panel.ZIndex="0">
             <ModelVisual3D>
                 <ModelVisual3D.Content>
                     <!--
@@ -141,7 +123,7 @@
             <ModelVisual3D Content="{Binding RocketFocusAnchor}" />
             <ModelVisual3D Content="{Binding ParticleContent}" />
             <ModelVisual3D Content="{Binding FlashContent}" />
-        </hx:HelixViewport3D>
+        </Viewport3D>
         <!--  拖拽提示：视口左右两侧的半透明手掌与右键鼠标图标，实际旋转视角时隐藏  -->
         <StackPanel
             x:Name="LeftOrbitHint"

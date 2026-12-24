@@ -74,16 +74,29 @@ namespace CBHK.Domain
                 return;
             }
 
-            foreach (string file in Directory.GetFiles(RegistryDirectoryPath, "*.json"))
+            // 48 个版本文件共约 27 MB，JSON 解析相互独立：并行解析后按文件名顺序收进字典，
+            // 单文件成败与串行时完全一致（坏文件跳过、键为去扩展名的文件名）。
+            string[] files = Directory.GetFiles(RegistryDirectoryPath, "*.json");
+            string[] keys = new string[files.Length];
+            JObject[] parsed = new JObject[files.Length];
+            System.Threading.Tasks.Parallel.For(0, files.Length, index =>
             {
                 try
                 {
-                    JObject data = JObject.Parse(File.ReadAllText(file));
-                    versions[Path.GetFileNameWithoutExtension(file)] = data;
+                    JObject data = JObject.Parse(File.ReadAllText(files[index]));
+                    keys[index] = Path.GetFileNameWithoutExtension(files[index]);
+                    parsed[index] = data;
                 }
                 // 单个坏文件不该让整批注册表失效：跳过，其余照常可用
                 catch
                 {
+                }
+            });
+            for (int index = 0; index < files.Length; index++)
+            {
+                if (parsed[index] is not null)
+                {
+                    versions[keys[index]] = parsed[index];
                 }
             }
 

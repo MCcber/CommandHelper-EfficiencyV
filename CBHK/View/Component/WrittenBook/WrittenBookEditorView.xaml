@@ -1,0 +1,255 @@
+<UserControl
+    x:Class="CBHK.View.Component.WrittenBook.WrittenBookEditorView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:behavior="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
+    xmlns:gen="clr-namespace:CBHK.View.Component.WrittenBook"
+    xmlns:Input="clr-namespace:CBHK.CustomControl.Input"
+    xmlns:local="clr-namespace:CBHK.View.Component.WrittenBook"
+    xmlns:Mcdoc="clr-namespace:CBHK.Utility.Data.Mcdoc"
+    xmlns:Utility="clr-namespace:CBHK.Utility.Data"
+    xmlns:VectorButton="clr-namespace:CBHK.CustomControl.VectorButton"
+    xmlns:wbModel="clr-namespace:CBHK.Model.Generator.WrittenBook">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <Utility:ThemeTintBrushConverter x:Key="ThemeTintBrushConverter" />
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  编辑工作区：数据树 + 各视图呈现 + 可选导航窗格  -->
+        <Grid Grid.Row="0" ClipToBounds="True">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{Binding LeftPaneWidth}" MinWidth="{Binding LeftPaneMinWidth}" />
+                <ColumnDefinition Width="{Binding SplitterWidth}" />
+                <ColumnDefinition Width="{Binding PreviewPaneWidth}" />
+            </Grid.ColumnDefinitions>
+
+            <!--  左侧：成书数据树  -->
+            <Grid Grid.Column="0" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}" Visibility="{Binding ShowTreePane, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Padding="12,8" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.60}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.45}" BorderThickness="0,0,0,1">
+                    <DockPanel>
+                        <TextBlock HorizontalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="14" FontWeight="Bold" Foreground="#222222" Text="成书数据" />
+                    </DockPanel>
+                </Border>
+                <Border Grid.Row="1" Margin="10,8,10,8" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.55}" BorderThickness="1" CornerRadius="4">
+                    <Mcdoc:McdocTreeRowView x:Name="BookTree" SelectionMode="Extended" FontFamily="{x:Static wbModel:WrittenBookFonts.Editor}" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}" ItemContainerStyle="{StaticResource McdocRowItemContainerStyle}" ItemTemplateSelector="{StaticResource McdocRowTemplateSelector}" ItemsSource="{Binding Rows}" />
+                </Border>
+                <!--  页面面板：页面管理命令与拖拽重排入口（单窗格与分屏各自可用，共享同一 ViewModel）  -->
+                <Border Grid.Row="2" MaxHeight="230" Margin="10,0,10,8" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.55}" BorderThickness="1" CornerRadius="4">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Padding="8,5" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.68}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.55}" BorderThickness="0,0,0,1" CornerRadius="3,3,0,0">
+                            <DockPanel>
+                                <TextBlock VerticalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="13" FontWeight="Bold" Foreground="#222222" Text="页面" />
+                                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="10" Foreground="DimGray" Text="拖动调整页序" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </Border>
+                        <WrapPanel Grid.Row="1" Margin="6,5,4,2">
+                            <VectorButton:VectorTextButton Width="44" Height="26" Margin="0,0,4,3" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}" Command="{Binding AddBlankPageCommand}" FontSize="11" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="新建" ToolTip="在当前页后新建空白页" />
+                            <VectorButton:VectorTextButton Width="44" Height="26" Margin="0,0,4,3" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}" Command="{Binding DuplicateCurrentPageCommand}" FontSize="11" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="复制" ToolTip="复制当前正文页" />
+                            <VectorButton:VectorTextButton Width="44" Height="26" Margin="0,0,4,3" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}" Command="{Binding MoveCurrentPageUpCommand}" FontSize="11" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="上移" ToolTip="当前页上移一位" />
+                            <VectorButton:VectorTextButton Width="44" Height="26" Margin="0,0,4,3" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}" Command="{Binding MoveCurrentPageDownCommand}" FontSize="11" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="下移" ToolTip="当前页下移一位" />
+                            <VectorButton:VectorTextButton Width="44" Height="26" Margin="0,0,4,3" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}" Command="{Binding DeleteCurrentPageCommand}" FontSize="11" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="删除" ToolTip="删除当前页（至少保留 1 页）" />
+                            <VectorButton:VectorTextButton Width="44" Height="26" Margin="0,0,4,3" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}" Command="{Binding MergeCurrentWithNextCommand}" FontSize="11" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="合并" ToolTip="与下一页合并（超过单页上限时拒绝）" />
+                            <VectorButton:VectorTextButton Width="44" Height="26" Margin="0,0,4,3" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}" Command="{Binding SplitCurrentPageAtCaretCommand}" FontSize="11" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="拆分" ToolTip="以光标或选区为界拆分为两页" />
+                        </WrapPanel>
+                        <ListBox
+                            x:Name="PageList"
+                            Grid.Row="2"
+                            MaxHeight="132"
+                            Margin="4,0,4,4"
+                            AllowDrop="True"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            DragOver="PageList_DragOver"
+                            Drop="PageList_Drop"
+                            Foreground="#222222"
+                            ItemsSource="{Binding PageEntries}"
+                            PreviewMouseLeftButtonDown="PageList_PreviewMouseLeftButtonDown"
+                            PreviewMouseMove="PageList_PreviewMouseMove"
+                            SelectedItem="{Binding SelectedPageEntry, Mode=TwoWay}"
+                            SelectionMode="Single">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Padding" Value="6,3" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Foreground" Value="#222222" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock FontFamily="Microsoft YaHei UI" FontSize="12" FontWeight="SemiBold" Foreground="#222222" Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock FontFamily="Microsoft YaHei UI" FontSize="11" Foreground="DimGray" Text="{Binding Preview}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ShowsPreview="False" Focusable="False" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.62}" Visibility="{Binding ShowTreePane, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+            <!--  右侧：预览区（可选导航窗格 + 各视图）  -->
+            <Grid Grid.Column="2" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.72}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Padding="12,8" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.60}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.45}" BorderThickness="0,0,0,1" Visibility="{Binding IsPreviewHeaderVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <DockPanel>
+                        <TextBlock HorizontalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="14" FontWeight="Bold" Foreground="#222222" Text="成书预览" />
+                    </DockPanel>
+                </Border>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <!--  导航窗格：约 220px，可随开关折叠  -->
+                    <Border Grid.Column="0" Width="220" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.55}" BorderThickness="0,0,1,0" Visibility="{Binding ShowNavigationPaneVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Padding="8,6" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.70}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.55}" BorderThickness="0,0,0,1">
+                                <TextBlock FontFamily="Microsoft YaHei UI" FontSize="13" FontWeight="Bold" Foreground="#222222" Text="导航" />
+                            </Border>
+                            <Container:VectorScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Style="{DynamicResource VectorScrollViewerStyle}" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl Margin="4,4" ItemsSource="{Binding NavigationItems}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Margin="{Binding Margin}" Background="Transparent" Cursor="Hand" MouseLeftButtonDown="NavigationItem_MouseLeftButtonDown" Tag="{Binding}">
+                                                <StackPanel>
+                                                    <TextBlock FontFamily="Microsoft YaHei UI" FontSize="12" FontWeight="{Binding TitleWeight}" Foreground="#222222" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock FontFamily="Microsoft YaHei UI" FontSize="11" Foreground="DimGray" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Container:VectorScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Column="1">
+                        <!--  页面视图 / 阅读视图 / 专注 / 沉浸式：单页纹理预览  -->
+                        <Container:VectorScrollViewer x:Name="PreviewScrollViewer" HorizontalScrollBarVisibility="Auto" Style="{DynamicResource VectorScrollViewerStyle}" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsSinglePageMode, Converter={StaticResource BooleanToVisibilityConverter}}" PreviewMouseWheel="PreviewScrollViewer_PreviewMouseWheel">
+                            <StackPanel x:Name="SinglePreviewStack" Margin="4" HorizontalAlignment="Center" Orientation="Vertical" VerticalAlignment="Center">
+                                <!--  沉浸式翻页按钮不随缩放，紧贴成书贴图左右两侧  -->
+                                <StackPanel x:Name="SinglePreviewPageRow" HorizontalAlignment="Center" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <VectorButton:VectorTextButton x:Name="ImmersivePreviousButton" Width="96" Height="48" Margin="0,0,8,0" VerticalAlignment="Center" Background="#CC6B4A2E" Command="{Binding PreviousPageCommand}" Foreground="White" IsEnabled="{Binding CanGoPrevious}" OriginBottomHeight="3" Style="{DynamicResource VectorTextButtonStyle}" Text="上一页" Visibility="{Binding IsImmersiveChromeVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    <StackPanel x:Name="SinglePreviewPage" HorizontalAlignment="Center" Orientation="Vertical" VerticalAlignment="Center">
+                                        <StackPanel.LayoutTransform>
+                                            <ScaleTransform ScaleX="{Binding ZoomScale}" ScaleY="{Binding ZoomScale}" />
+                                        </StackPanel.LayoutTransform>
+                                        <StackPanel.RenderTransform>
+                                            <TranslateTransform x:Name="PreviewSlideTransform" />
+                                        </StackPanel.RenderTransform>
+                                        <gen:WrittenBookRuler Width="540" Height="18" Margin="18,0,0,0" HorizontalAlignment="Left" Length="540" Orientation="Horizontal" TextEnd="{x:Static wbModel:WrittenBookPageMetrics.TextRight}" TextStart="{x:Static wbModel:WrittenBookPageMetrics.TextLeft}" Visibility="{Binding ShowRuler, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <gen:WrittenBookRuler Width="18" Height="666" Length="666" Orientation="Vertical" TextEnd="{x:Static wbModel:WrittenBookPageMetrics.TextBottom}" TextStart="{x:Static wbModel:WrittenBookPageMetrics.TextTop}" Visibility="{Binding ShowRuler, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                            <local:WrittenBookPageSurface x:Name="PagePreviewSurface" ShowGridLines="{Binding ShowGridLines}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <VectorButton:VectorTextButton x:Name="ImmersiveNextButton" Width="96" Height="48" Margin="8,0,0,0" VerticalAlignment="Center" Background="#CC6B4A2E" Command="{Binding NextPageCommand}" Foreground="White" IsEnabled="{Binding CanGoNext}" OriginBottomHeight="3" Style="{DynamicResource VectorTextButtonStyle}" Text="下一页" Visibility="{Binding IsImmersiveChromeVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Container:VectorScrollViewer>
+
+                        <!--  Web 版式视图：连续只读页面卡片，保留样式/事件/混淆/批注高亮  -->
+                        <Container:VectorScrollViewer x:Name="WebScrollViewer" HorizontalScrollBarVisibility="Disabled" Style="{DynamicResource VectorScrollViewerStyle}" VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowWebView, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <ItemsControl Margin="12" HorizontalAlignment="Stretch" ItemsSource="{Binding WebPages}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <gen:WrittenBookRichPageView Loaded="RichPageView_Loaded" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Container:VectorScrollViewer>
+
+                        <!--  大纲视图：可点击目录/书签分组与页/段落节点  -->
+                        <Container:VectorScrollViewer x:Name="OutlineScrollViewer" HorizontalScrollBarVisibility="Disabled" Style="{DynamicResource VectorScrollViewerStyle}" VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowOutlineView, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <ItemsControl Margin="14,10" ItemsSource="{Binding OutlineItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="{Binding Margin}" Background="Transparent" Cursor="Hand" IsHitTestVisible="{Binding IsClickable}" MouseLeftButtonDown="OutlineItem_MouseLeftButtonDown" Tag="{Binding}">
+                                            <StackPanel>
+                                                <TextBlock FontFamily="Microsoft YaHei UI" FontSize="{Binding TitleFontSize}" FontWeight="{Binding TitleWeight}" Foreground="{Binding Foreground}" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                <TextBlock FontFamily="Microsoft YaHei UI" FontSize="11" Foreground="DimGray" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Container:VectorScrollViewer>
+
+                        <!--  草稿视图：每页紧凑只读纯文本卡片  -->
+                        <Container:VectorScrollViewer x:Name="DraftScrollViewer" HorizontalScrollBarVisibility="Disabled" Style="{DynamicResource VectorScrollViewerStyle}" VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowDraftView, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <ItemsControl Margin="12" HorizontalAlignment="Stretch" ItemsSource="{Binding DraftPages}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border MaxWidth="620" Margin="0,0,0,12" Padding="18,12" HorizontalAlignment="Stretch" Background="White" BorderBrush="#D0C8B8" BorderThickness="1" CornerRadius="3">
+                                            <StackPanel>
+                                                <TextBlock Margin="0,0,0,8" FontFamily="Microsoft YaHei UI" FontSize="14" FontWeight="SemiBold" Foreground="#3A2A1A" Text="{Binding Header}" />
+                                                <TextBlock FontFamily="Microsoft YaHei UI" FontSize="15" Foreground="#333333" Text="{Binding Text}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Container:VectorScrollViewer>
+
+                        <!--  沉浸式阅读器悬浮控制：退出固定在右上；上一页/下一页紧贴成书贴图两侧  -->
+                        <Grid x:Name="ImmersiveOverlay" Panel.ZIndex="20" Visibility="{Binding IsImmersiveChromeVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <VectorButton:VectorTextButton HorizontalAlignment="Right" VerticalAlignment="Top" Width="96" Height="44" Margin="0,16,18,0" Background="#CC6B4A2E" Command="{Binding ExitImmersiveReaderCommand}" Foreground="White" OriginBottomHeight="3" Style="{DynamicResource VectorTextButtonStyle}" Text="退出" />
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!--  底部状态栏：行为记录器 + 页码导航  -->
+        <Border Grid.Row="1" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.92}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.62}" BorderThickness="0,1,0,0" Visibility="{Binding IsStatusBarVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Grid Margin="8,4,8,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Height="27" VerticalAlignment="Center" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.90}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.58}" BorderThickness="1" CornerRadius="2">
+                    <Container:VectorScrollViewer Margin="4,1" HorizontalScrollBarVisibility="Disabled" Style="{DynamicResource VectorScrollViewerStyle}" VerticalScrollBarVisibility="Auto">
+                        <TextBlock FontFamily="Microsoft YaHei UI" FontSize="16" Foreground="#222222" Text="{Binding BehaviorLogText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </Container:VectorScrollViewer>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Orientation="Horizontal">
+                    <VectorButton:VectorTextButton Width="64" Height="27" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}" Command="{Binding PreviousPageCommand}" Foreground="#222222" IsEnabled="{Binding CanGoPrevious}" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="上一页" />
+                    <TextBlock Margin="10,0" VerticalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#222222" Text="{Binding PageData}" />
+                    <VectorButton:VectorTextButton Width="64" Height="27" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}" Command="{Binding NextPageCommand}" Foreground="#222222" IsEnabled="{Binding CanGoNext}" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="下一页" />
+                    <Input:VectorNumbericUpDown Width="122" Height="27" MinHeight="27" Margin="10,0,0,0" Foreground="#222222" Style="{DynamicResource VectorNumbericUpDownStyle}" Value="{Binding JumpSpecificPageNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" WaterMarkerBrush="Gray" WaterMarkerMargin="5 0 0 0" WaterMarkerText="跳转到">
+                        <behavior:Interaction.Triggers>
+                            <behavior:EventTrigger EventName="KeyDown">
+                                <behavior:CallMethodAction MethodName="JumpToSpecificPage_KeyDown" TargetObject="{Binding}" />
+                            </behavior:EventTrigger>
+                        </behavior:Interaction.Triggers>
+                    </Input:VectorNumbericUpDown>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

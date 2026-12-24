@@ -1,0 +1,115 @@
+<Container:VectorWindow
+    x:Class="CBHK.View.Component.WrittenBook.WrittenBookTocOptionsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
+    xmlns:VectorButton="clr-namespace:CBHK.CustomControl.VectorButton"
+    xmlns:VectorCheckBox="clr-namespace:CBHK.CustomControl.VectorCheckBox"
+    xmlns:VectorComboBox="clr-namespace:CBHK.CustomControl.VectorComboBox"
+    Title="自定义目录"
+    Width="440"
+    Height="330"
+    MinWidth="400"
+    MinHeight="300"
+    Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock
+            x:Name="TitleText"
+            Grid.Row="0"
+            Margin="0,0,0,8"
+            FontFamily="{DynamicResource GlobalFont}"
+            FontSize="15"
+            FontWeight="SemiBold"
+            Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+            Text="自定义目录" />
+        <Border
+            Grid.Row="1"
+            Padding="12"
+            Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}"
+            BorderBrush="{DynamicResource CommonBackground}"
+            BorderThickness="1"
+            CornerRadius="3">
+            <StackPanel>
+                <TextBlock
+                    Margin="0,0,0,10"
+                    FontFamily="{DynamicResource GlobalFont}"
+                    FontSize="12"
+                    Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+                    Text="设置自动目录的显示方式；目录条目仍在“目录”面板中维护。"
+                    TextWrapping="Wrap" />
+                <VectorCheckBox:VectorTextCheckBox
+                    x:Name="ShowPageNumbersCheck"
+                    Margin="0,0,0,8"
+                    Checked="ShowPageNumbersCheck_Changed"
+                    FontSize="12"
+                    Style="{DynamicResource VectorTextCheckBoxStyle}"
+                    Text="显示页码"
+                    Unchecked="ShowPageNumbersCheck_Changed" />
+                <VectorCheckBox:VectorTextCheckBox
+                    x:Name="RightAlignCheck"
+                    Margin="0,0,0,12"
+                    FontSize="12"
+                    Style="{DynamicResource VectorTextCheckBoxStyle}"
+                    Text="页码右对齐" />
+                <StackPanel Margin="0,0,0,10" Orientation="Horizontal">
+                    <TextBlock
+                        Width="86"
+                        VerticalAlignment="Center"
+                        FontFamily="{DynamicResource GlobalFont}"
+                        FontSize="12"
+                        Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+                        Text="制表符前导符" />
+                    <VectorComboBox:VectorTextComboBox
+                        x:Name="LeaderCombo"
+                        Width="170"
+                        Height="30"
+                        Style="{DynamicResource VectorTextComboBoxStyle}"
+                        Title="前导符" />
+                </StackPanel>
+                <TextBlock
+                    FontFamily="{DynamicResource GlobalFont}"
+                    FontSize="11"
+                    Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+                    Text="前导符与右对齐只影响目录页的文本呈现，不改变成书命令格式。"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+        <StackPanel
+            Grid.Row="2"
+            Margin="0,12,0,0"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal">
+            <VectorButton:VectorTextButton
+                x:Name="CancelButton"
+                Width="86"
+                Height="30"
+                Margin="0,0,8,0"
+                Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}"
+                Click="CancelButton_Click"
+                Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+                IsCancel="True"
+                OriginBottomHeight="3"
+                Style="{DynamicResource VectorTextButtonStyle}"
+                Text="取消" />
+            <VectorButton:VectorTextButton
+                x:Name="ConfirmButton"
+                Width="124"
+                Height="30"
+                Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}"
+                Click="ConfirmButton_Click"
+                Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+                IsDefault="True"
+                OriginBottomHeight="3"
+                Style="{DynamicResource VectorTextButtonStyle}"
+                Text="确定" />
+        </StackPanel>
+    </Grid>
+</Container:VectorWindow>

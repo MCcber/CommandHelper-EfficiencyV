@@ -1,0 +1,100 @@
+<Container:VectorWindow
+    x:Class="CBHK.View.Component.WrittenBook.WrittenBookZoomDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
+    xmlns:Input="clr-namespace:CBHK.CustomControl.Input"
+    xmlns:VectorButton="clr-namespace:CBHK.CustomControl.VectorButton"
+    Title="缩放"
+    Width="380"
+    Height="250"
+    MinWidth="340"
+    MinHeight="220"
+    Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock
+            x:Name="TitleText"
+            Grid.Row="0"
+            Margin="0,0,0,8"
+            FontFamily="{DynamicResource GlobalFont}"
+            FontSize="15"
+            FontWeight="SemiBold"
+            Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+            Text="缩放" />
+        <Border
+            Grid.Row="1"
+            Padding="12"
+            Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}"
+            BorderBrush="{DynamicResource CommonBackground}"
+            BorderThickness="1"
+            CornerRadius="3">
+            <StackPanel>
+                <TextBlock
+                    Margin="0,0,0,8"
+                    FontFamily="{DynamicResource GlobalFont}"
+                    FontSize="12"
+                    Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+                    Text="输入缩放百分比（50%–200%）" />
+                <StackPanel Orientation="Horizontal">
+                    <Input:VectorNumbericUpDown
+                        x:Name="PercentInput"
+                        Width="140"
+                        Height="32"
+                        MinHeight="32"
+                        Style="{DynamicResource VectorNumbericUpDownStyle}" />
+                    <TextBlock
+                        Margin="6,0,0,0"
+                        VerticalAlignment="Center"
+                        FontFamily="{DynamicResource GlobalFont}"
+                        FontSize="12"
+                        Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+                        Text="%" />
+                </StackPanel>
+                <TextBlock
+                    Margin="0,12,0,0"
+                    FontFamily="{DynamicResource GlobalFont}"
+                    FontSize="11"
+                    Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+                    Text="缩放只影响显示比例，不改变成书页面与生成结果。"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+        <StackPanel
+            Grid.Row="2"
+            Margin="0,12,0,0"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal">
+            <VectorButton:VectorTextButton
+                x:Name="CancelButton"
+                Width="86"
+                Height="30"
+                Margin="0,0,8,0"
+                Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}"
+                Click="CancelButton_Click"
+                Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+                IsCancel="True"
+                OriginBottomHeight="3"
+                Style="{DynamicResource VectorTextButtonStyle}"
+                Text="取消" />
+            <VectorButton:VectorTextButton
+                x:Name="ConfirmButton"
+                Width="124"
+                Height="30"
+                Background="{Binding PopupBackgroundBrush, FallbackValue={StaticResource CommonBackground}}"
+                Click="ConfirmButton_Click"
+                Foreground="{Binding ThemeForegroundBrush, FallbackValue={StaticResource CommonForeground}}"
+                IsDefault="True"
+                OriginBottomHeight="3"
+                Style="{DynamicResource VectorTextButtonStyle}"
+                Text="确定" />
+        </StackPanel>
+    </Grid>
+</Container:VectorWindow>

@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Windows.Media.Media3D;
+using PerspectiveCamera = HelixToolkit.Wpf.SharpDX.PerspectiveCamera;
 
 namespace CBHK.Model.Preview
 {
@@ -39,9 +40,10 @@ namespace CBHK.Model.Preview
     /// 整个房间都收进画面，但注视点仍是模型包围盒中心（没有模型时才退回小景中心）。
     /// </para>
     /// <para>
-    /// 透视投影：垂直 FOV 45°、近裁 1/16 格（0.0625）、远裁 30000/16 格（1875）；WPF 的
-    /// <see cref="PerspectiveCamera.FieldOfView"/> 是水平视场角，所以还要按视口宽高比（Aspect）把垂直 45°
-    /// 换算成水平角。俯仰角总范围锁死 180°（-90° 到 +90°），轨道与自由视角共用同一个
+    /// 透视投影：垂直 FOV 45°、近裁 1/16 格（0.0625）、远裁 30000/16 格（1875）；HelixToolkit.Wpf.SharpDX 的
+    /// <see cref="PerspectiveCamera.FieldOfView"/> 会被 SharpDX 的透视矩阵当作垂直视场角，所以直接写 45°；
+    /// 投影到屏幕时水平半角再由垂直半角按视口宽高比（Aspect）换算（见 <see cref="ModelOutline.TryProject"/>）。
+    /// 俯仰角总范围锁死 180°（-90° 到 +90°），轨道与自由视角共用同一个
     /// <see cref="ClampPitch"/>；上方向随方位角/俯仰角一起算，到正上方/正下方也不会出现相机矩阵退化。
     /// </para>
     /// <para>
@@ -61,7 +63,10 @@ namespace CBHK.Model.Preview
         /// <summary>世界空间的默认机位：Blockbench 默认机位经朝向旋转换算（正面 +X）。</summary>
         public static readonly Point3D DefaultPosition = ModelOrientation.ToWorld(BlockbenchPosition);
 
-        /// <summary>垂直视场角（度）。WPF 的 FieldOfView 是水平角，见 <see cref="HorizontalFieldOfView"/>。</summary>
+        /// <summary>
+        /// 垂直视场角（度）。HelixToolkit.Wpf.SharpDX 的相机把 FieldOfView 直接交给 SharpDX 的
+        /// PerspectiveFovRH/LH 作为垂直视场角（见 <see cref="ModelOutline.TryProject"/>），所以直接写入即可。
+        /// </summary>
         public const double FieldOfViewDegrees = 45;
 
         /// <summary>近裁面：1/16 格。</summary>
@@ -206,8 +211,9 @@ namespace CBHK.Model.Preview
                 && bounds.SizeX >= 0 && bounds.SizeY >= 0 && bounds.SizeZ >= 0;
 
         /// <summary>
-        /// 垂直视场角 + 视口宽高比（宽/高）→ WPF 相机的水平视场角。
+        /// 垂直视场角 + 视口宽高比（宽/高）→ 水平视场角。
         /// 垂直半角正切为 tan(v/2)，水平半角正切为宽高比 × tan(v/2)。宽高比无效时按 1:1 处理。
+        /// 供需要水平视场角的调用方换算；Helix SharpDX 相机本身用垂直视场角，见 <see cref="ApplyLens"/>。
         /// </summary>
         public static double HorizontalFieldOfView(double verticalFovDegrees, double aspect)
         {
@@ -221,7 +227,10 @@ namespace CBHK.Model.Preview
         }
 
         /// <summary>
-        /// 把透视投影参数写进相机：水平 FOV 由垂直 45° 与视口宽高比（宽/高）换算，近裁/远裁固定。
+        /// 把透视投影参数写进相机：HelixToolkit.Wpf.SharpDX 的 <see cref="PerspectiveCamera"/> 会把
+        /// FieldOfView 原样交给 SharpDX 的 PerspectiveFovRH/LH 当作垂直视场角，所以这里直接写垂直 45°，
+        /// 不能按 WPF 原生相机的惯例先换算成水平角（否则渲染视场会随宽高比变大，白边投影也对不上）。
+        /// 近裁/远裁固定。
         /// </summary>
         public static void ApplyLens(PerspectiveCamera camera, double width, double height)
         {
@@ -229,8 +238,7 @@ namespace CBHK.Model.Preview
             {
                 return;
             }
-            double aspect = width > 0 && height > 0 ? width / height : 1;
-            camera.FieldOfView = HorizontalFieldOfView(FieldOfViewDegrees, aspect);
+            camera.FieldOfView = FieldOfViewDegrees;
             camera.NearPlaneDistance = NearPlaneDistance;
             camera.FarPlaneDistance = FarPlaneDistance;
         }

@@ -1,88 +1,48 @@
-﻿<UserControl
-    x:Class="CBHK.View.Component.Datapack.TemplateSelectPage.SolutionTemplateItems"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:local="clr-namespace:CBHK.View.Component.Datapack.TemplateSelectPage"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Margin="0,2"
-    d:DesignHeight="45"
-    d:DesignWidth="500"
-    mc:Ignorable="d">
+<UserControl x:Class="CBHK.View.Component.Datapack.TemplateSelectPage.SolutionTemplateItems"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:CBHK.View.Component.Datapack.TemplateSelectPage"
+             Margin="8,4"
+             Background="Transparent"
+             Foreground="{DynamicResource CommonForeground}"
+             PreviewMouseLeftButtonUp="OnPreviewMouseLeftButtonUp"
+             ToolTip="单击展开或收起详细描述，双击选择该模板">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <Image
-            x:Name="Icon"
-            Grid.Row="0"
-            Grid.RowSpan="2"
-            Grid.Column="0"
-            Width="35"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Center"
-            RenderOptions.BitmapScalingMode="NearestNeighbor"
-            Source="/CBHK;component/Resource\Common\Image\Datapack\IconTemplate.png" />
-        <TextBlock
-            x:Name="SolutionName"
-            Grid.Row="0"
-            Grid.Column="1"
-            Margin="5,0,0,0"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Center"
-            Foreground="White"
-            Text="Solution"
-            TextWrapping="NoWrap" />
-        <TextBlock
-            x:Name="Description"
-            Grid.Row="1"
-            Grid.Column="1"
-            Grid.ColumnSpan="4"
-            Margin="5,0,0,0"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Center"
-            Foreground="White"
-            Text="Description"
-            TextTrimming="CharacterEllipsis" />
-        <DockPanel
-            x:Name="TypePanel"
-            Grid.Row="2"
-            Grid.Column="1"
-            Grid.ColumnSpan="4"
-            Height="20" />
-        <TextBlock
-            Grid.Row="0"
-            Grid.Column="2"
-            Margin="5,0"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Center"
-            Foreground="White"
-            Text="作者" />
-        <TextBlock
-            x:Name="Developer"
-            Grid.Row="0"
-            Grid.Column="2"
-            Margin="35,0,0,0"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Center"
-            Foreground="White"
-            Text="Developer" />
-        <TextBlock
-            x:Name="Version"
-            Grid.Row="0"
-            Grid.Column="4"
-            Margin="10,0"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Center"
-            Foreground="White"
-            Text="Version" />
+        <Image Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Width="35" Height="35"
+               HorizontalAlignment="Left" VerticalAlignment="Center"
+               RenderOptions.BitmapScalingMode="NearestNeighbor"
+               Source="{Binding IconImageSource, RelativeSource={RelativeSource AncestorType={x:Type local:SolutionTemplateItems}}}" />
+        <TextBlock Grid.Row="0" Grid.Column="1" Margin="8,0,0,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                   Text="{Binding SolutionName, RelativeSource={RelativeSource AncestorType={x:Type local:SolutionTemplateItems}}}" />
+        <WrapPanel Grid.Row="1" Grid.Column="1" Margin="8,3,0,0" Orientation="Horizontal">
+            <TextBlock Margin="0,0,16,0" FontSize="12" Opacity="0.75"
+                       Text="{Binding AuthorText, RelativeSource={RelativeSource AncestorType={x:Type local:SolutionTemplateItems}}}" />
+            <TextBlock Margin="0,0,16,0" FontSize="12" Opacity="0.75"
+                       Text="{Binding PackageVersionText, RelativeSource={RelativeSource AncestorType={x:Type local:SolutionTemplateItems}}}" />
+            <TextBlock FontSize="12" Opacity="0.75"
+                       Text="{Binding CategoryText, RelativeSource={RelativeSource AncestorType={x:Type local:SolutionTemplateItems}}}" />
+        </WrapPanel>
+        <TextBlock Grid.Row="2" Grid.Column="1" Margin="8,5,0,0" FontSize="12" Opacity="0.85" TextWrapping="Wrap"
+                   Text="{Binding Description, RelativeSource={RelativeSource AncestorType={x:Type local:SolutionTemplateItems}}}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsExpanded, RelativeSource={RelativeSource AncestorType={x:Type local:SolutionTemplateItems}}}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
     </Grid>
 </UserControl>

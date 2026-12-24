@@ -29,6 +29,7 @@ namespace CBHK.ViewModel.Generator
         private McdocType sessionRootType;
 
         private McdocTreeDocument document;
+        protected McdocJsonValue CurrentTreeRoot => document?.RootJson;
         /// <summary>同步时序（结构变更 / 物化不动点 / 定向重建）的唯一实现，探针跑同一份。</summary>
         private McdocPipeline pipeline;
 
@@ -36,8 +37,7 @@ namespace CBHK.ViewModel.Generator
         [ObservableProperty]
         private EnumMember selectedGameVersionOption;
 
-        /// <summary>等运行数据最多等这么久（Init 给索引留了 90 秒预算，这里比它再宽松一点）。</summary>
-        private const int RuntimeRefreshAttempts = 120;
+        private readonly McdocRuntimeCoordinator runtimeCoordinator = new();
 
         [ObservableProperty]
         private string mdocStatus = "";
@@ -159,8 +159,6 @@ namespace CBHK.ViewModel.Generator
         /// </summary>
         protected string EntryDocumentPathOverride { get; set; }
 
-        /// <summary>等运行数据就绪的轮询定时器（每个页面只挂一个）。</summary>
-        private System.Windows.Threading.DispatcherTimer runtimeRefreshTimer;
         #endregion
 
         #region Property
@@ -402,57 +400,35 @@ namespace CBHK.ViewModel.Generator
             OnPropertyChanged(nameof(SelectedGameVersionOption));
         }
 
-        /// <summary>
-        /// 运行数据是否齐了：注册表（#[id] 候选）+ 符号表（mcdoc 类型索引）缺一不可 ——
-        /// 只有注册表时每条 #[id] 都有候选、可所有结构仍是 any，页面照样"没有内容"。
-        /// </summary>
-        private bool IsRuntimeReady()
-            => resource?.RunningDataObject is { Count: > 0 } && resource.McdocTypes.TypeDefCount > 0;
+        private bool IsRuntimeReady() => (sessionSymbols != null && !ReferenceEquals(sessionSymbols, resource?.McdocTypes))
+            || McdocRuntimeCoordinator.IsUsable(resource);
 
+        protected void CancelRuntimeRefresh() => runtimeCoordinator.Cancel();
 
-        /// <summary>
-        /// Resource.Init() 是异步的（236 个 mcdoc 走命名管道），页面可能在它完成前就被点开：
-        /// 那时默认文档只能是降级品（数据没到时 dispatcher 解不开 → any → {}）。
-        /// 这里每秒看一次"运行数据是否就绪"，就绪后按"用户动没动过文档"重生成一次，之后靠用户操作；
-        /// 等不到也要留一句可见的归因（页面"一个字段都没有"不许静默）。
-        /// </summary>
-        private void ScheduleRuntimeRefresh()
+        protected void ScheduleRuntimeRefresh()
         {
-            if (resource is null)
-            {
-                return;
-            }
+            if (resource == null || !needsRuntimeRefresh) return;
             if (IsRuntimeReady())
             {
-                RefreshWithReadyRuntime();
+                RuntimeSettled();
                 return;
             }
-            if (runtimeRefreshTimer is not null)
+            runtimeCoordinator.Observe(resource.IndexCompletion, RuntimeSettled,
+                error => MdocStatus = "运行数据刷新失败：" + error.Message);
+        }
+
+        private void RuntimeSettled()
+        {
+            if (!needsRuntimeRefresh) return;
+            if (!IsRuntimeReady())
             {
+                needsRuntimeRefresh = false;
+                MdocStatus = "运行数据未就绪，保留当前文档" + IndexFailureSuffix() + " | " + MdocStatus;
                 return;
             }
-            var attempts = 0;
-            runtimeRefreshTimer = new System.Windows.Threading.DispatcherTimer
-            {
-                Interval = TimeSpan.FromSeconds(1)
-            };
-            runtimeRefreshTimer.Tick += (_, _) =>
-            {
-                var ready = IsRuntimeReady();
-                if (!ready && ++attempts <= RuntimeRefreshAttempts)
-                {
-                    return;
-                }
-                runtimeRefreshTimer?.Stop();
-                runtimeRefreshTimer = null;
-                if (!ready)
-                {
-                    MdocStatus = "运行数据未就绪（注册表或符号表为空），当前只有降级默认文档 | " + MdocStatus;
-                    return;
-                }
-                RefreshWithReadyRuntime();
-            };
-            runtimeRefreshTimer.Start();
+            RefreshWithReadyRuntime();
+            if (resource?.IndexStatus == McdocIndexStatus.Partial)
+                MdocStatus = "索引部分加载" + IndexFailureSuffix() + " | " + MdocStatus;
         }
 
         /// <summary>
@@ -465,39 +441,22 @@ namespace CBHK.ViewModel.Generator
             {
                 return;   // 建树时数据就是齐的：正常路径一次都不用重来
             }
+            var target = JsonText;
+            bool regenerate = defaultDocumentDegraded && defaultDocumentText != null
+                && string.Equals(target, defaultDocumentText, StringComparison.Ordinal);
             needsRuntimeRefresh = false;
             defaultDocumentDegraded = false;
             FillGameVersionOptions();
-            // 页面在注册表到位前建过文档时，document.GameVersion 停在兜底版本上；这里下拉已经换成注册表版本。
-            // 版本过滤读的是 document.GameVersion，只换下拉不换文档就是"下拉写着新版本、树上还是老字段"
-            // （#[until] 该隐的没隐、#[since] 该出的没出）—— 版本一变就必须重来一遍文档。
-            var versionChanged = !string.Equals(SelectedGameVersionName, document?.GameVersion, StringComparison.Ordinal);
-            var untouched = string.IsNullOrWhiteSpace(JsonText)
-                || (defaultDocumentText is not null && string.Equals(JsonText, defaultDocumentText, StringComparison.Ordinal));
-            if (untouched && !versionChanged)
-            {
-                // 入口文件就是这份文档：按同一份来源重来（换成 LoadDefault 会把文件内容换成代数默认值）
-                if (defaultDocumentText is not null)
-                {
-                    LoadMcdocTree(defaultDocumentText);
-                }
-                else
-                {
-                    LoadDefault();
-                }
-                return;
-            }
-            // 用户没动过文档：换了版本就按同一份来源重新起一份（别把老默认文档当用户数据重放一遍）
-            var target = untouched ? defaultDocumentText : JsonText;
-            if (string.IsNullOrWhiteSpace(target))
+            if (regenerate)
             {
                 LoadDefault();
                 return;
             }
+            // 重建必须采用新版本的注册表。保留正在输入的内容，不能把空白输入当作默认文档。
             CreateDocument();
             try
             {
-                LoadMcdocTree(target);
+                LoadMcdocTreeCore(target, preserveInput: true);
             }
             catch (Exception error)
             {
@@ -840,6 +799,14 @@ namespace CBHK.ViewModel.Generator
         {
             if (!ReferenceEquals(jsonEditor, editor))
             {
+                CancelRuntimeRefresh();
+                if (jsonEditor != null)
+                {
+                    jsonEditor.Unloaded -= RuntimeEditorUnloaded;
+                    jsonEditor.Loaded -= RuntimeEditorLoaded;
+                }
+                editor.Unloaded += RuntimeEditorUnloaded;
+                editor.Loaded += RuntimeEditorLoaded;
                 syntaxOverlay?.Clear();
                 syntaxOverlay = null;
             }
@@ -878,6 +845,9 @@ namespace CBHK.ViewModel.Generator
             }
             ScheduleRuntimeRefresh();
         }
+
+        private void RuntimeEditorUnloaded(object sender, RoutedEventArgs args) => CancelRuntimeRefresh();
+        private void RuntimeEditorLoaded(object sender, RoutedEventArgs args) => ScheduleRuntimeRefresh();
 
 
         /// <summary>
@@ -1591,6 +1561,8 @@ namespace CBHK.ViewModel.Generator
             McdocTypeIndex symbols, McdocType rootType, string json)
         {
             sessionSymbols = symbols ?? resource?.McdocTypes;
+            defaultDocumentText = null;
+            defaultDocumentDegraded = false;
             sessionRootType = rootType;
             EntryId = entryId;
             // 版本候选只在第一次建立；之后切实体/切 dispatcher 不能清空重填：
@@ -1631,10 +1603,10 @@ namespace CBHK.ViewModel.Generator
             // 换版本会重新走 CreateDocument，所以注册一次即可按版本刷新。
             McdocBlockStates.Register(sessionSymbols ?? resource.McdocTypes, SelectedGameVersionName);
             // 数据没就绪就建的文档：必选判别键只能落成空串，等数据到位要按同一份来源重来一次
-            if (!IsRuntimeReady())
-            {
-                needsRuntimeRefresh = true;
-            }
+            runtimeCoordinator.Cancel();
+            needsRuntimeRefresh = !IsRuntimeReady();
+            if (needsRuntimeRefresh && jsonEditor?.IsLoaded == true)
+                ScheduleRuntimeRefresh();
             // 日志第一行就暴露"跑的是哪一版"：VS 调试用的是启动那一刻装进内存的 DLL，重新生成不会换掉它，
             // 没有这行标记，就分不清"代码没生效"和"跑的是旧进程"。
             McdocWriteTrace.Trace("mcdoc-build", "marker=" + McdocWriteTrace.BuildMarker
@@ -2115,9 +2087,19 @@ namespace CBHK.ViewModel.Generator
         private string IndexFailureSuffix()
         {
             var failures = resource?.McdocIndexFailures;
-            var suffix = failures is { Count: > 0 }
-                ? " | ⚠ 索引失败 " + failures.Count + "：" + string.Join("；", failures.Take(2))
-                : "";
+            var suffix = "";
+            if (failures is { Count: > 0 })
+            {
+                // 低完整性级别进程连不上中完整性的语言服务器管道时，247 个文档会全部报同一句 Access denied；
+                // 状态栏只显示前两条，必须先给出可操作的归因，不能让人误以为是 mcdoc 语法坏了。
+                bool pipeAccessDenied = failures.Any(failure =>
+                    !string.IsNullOrEmpty(failure)
+                    && (failure.Contains("Access to the path is denied", StringComparison.OrdinalIgnoreCase)
+                        || failure.Contains("拒绝访问", StringComparison.Ordinal)));
+                suffix = pipeAccessDenied
+                    ? " | ⚠ 索引失败 " + failures.Count + "：语言服务器管道访问被拒绝（当前进程完整性级别低于语言服务器；请检查工作区目录权限/完整性标签）"
+                    : " | ⚠ 索引失败 " + failures.Count + "：" + string.Join("；", failures.Take(2));
+            }
             // 符号表为空 = 任何 schema 都解不出来（页面只剩一份空文档）：这条必须看得见，
             // 否则"载入后没有内容"永远归因不到数据源上
             if (resource?.McdocTypes is { TypeDefCount: 0 })
@@ -2185,6 +2167,8 @@ namespace CBHK.ViewModel.Generator
                 MdocStatus = "建树失败：" + error.Message;
                 return;
             }
+            // 初次投影可能补全必填字段或调整缩进，用实际展示的文本识别是否仍是默认文档。
+            defaultDocumentText = JsonText;
             // 文档来源必须摆在状态栏：只看到"没有内容"却不知道它本该从哪个文件来，等于没归因
             if (sourceNote.Length > 0)
             {
@@ -2352,6 +2336,9 @@ namespace CBHK.ViewModel.Generator
 
         /// <summary>从文本重建树（切换版本 / 载入草稿时用）。</summary>
         public void LoadMcdocTree(string text)
+            => LoadMcdocTreeCore(text, preserveInput: false);
+
+        private void LoadMcdocTreeCore(string text, bool preserveInput)
         {
             if (string.IsNullOrWhiteSpace(text))
             {
@@ -2407,12 +2394,12 @@ namespace CBHK.ViewModel.Generator
             }
             // 必填闭合下拉的"默认选中"落盘 + 重建：依赖它的 spread/调度器才会展开（advancement.criteria.*.trigger）。
             // 这一次是"渲染完毕"：行上显示的数字/bool/union 标量默认值也一起落盘（所见即所得）
-            var materializedOnLoad = MaterializeUntilStable(includeDisplayedDefaults: true);
+            var materializedOnLoad = preserveInput ? 0 : MaterializeUntilStable(includeDisplayedDefaults: true);
             projector.Reset(document.ProjectionRoots);
             // 投影会把"记住的展开态"里的子树就地建出来（补物化的钩子只在**展开手势**那条路上跑），
             // 于是载入这一拍是"行上已经显示、物化还没跑"：派发器成员解出的必填字段（type_specific.variant）
             // 只在行上。这里再跑一次不动点，才算真的"渲染完毕"→ 文本也才是所见即所得。
-            var materializedAfterProjection = MaterializeUntilStable();
+            var materializedAfterProjection = preserveInput ? 0 : MaterializeUntilStable();
             if (materializedAfterProjection > 0)
             {
                 materializedOnLoad += materializedAfterProjection;
@@ -2420,7 +2407,11 @@ namespace CBHK.ViewModel.Generator
             }
             // 物化写过键：物化改的是 AST，编辑器里的文本还是旧的 —— 必须以根 JSON 为准推一次，
             // 否则右侧 JSON 视图看不到刚落的默认值（"渲染完毕但 JSON 没有"就是这么来的）。
-            if (materializedOnLoad == 0)
+            if (preserveInput)
+            {
+                PushJsonText(text);
+            }
+            else if (materializedOnLoad == 0)
             {
                 PushJsonText(jsonEditor?.Text ?? McdocJsonFormatter.Format(document.RootJson));
             }

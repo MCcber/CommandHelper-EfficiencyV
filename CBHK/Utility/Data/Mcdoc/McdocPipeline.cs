@@ -1120,9 +1120,11 @@ namespace CBHK.Utility.Data.Mcdoc
                 McdocType target = null;
                 try
                 {
+                    // 判定只是启发式：只查不记账（PeekTypeDef），未绑定的泛型形参（如 Filterable<T> 的 T）
+                    // 查不到是正常的，不许经 GetTypeDef 进 MissedReferences（否则状态栏假报「未解析 1」）。
                     target = string.IsNullOrEmpty(type.Path)
                         ? null
-                        : Document?.Symbols?.GetTypeDef(type.Path, Document.DocumentUri ?? "",
+                        : Document?.Symbols?.PeekTypeDef(type.Path, Document.DocumentUri ?? "",
                             string.IsNullOrEmpty(type.Module) ? Document.ModulePath : type.Module);
                 }
                 catch (Exception)

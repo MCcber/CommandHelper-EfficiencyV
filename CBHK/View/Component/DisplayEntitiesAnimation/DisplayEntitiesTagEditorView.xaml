@@ -1,0 +1,81 @@
+<Container:VectorWindow
+    x:Class="CBHK.View.Component.DisplayEntitiesAnimation.DisplayEntitiesTagEditorView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
+    xmlns:Input="clr-namespace:CBHK.CustomControl.Input"
+    xmlns:Utility="clr-namespace:CBHK.Utility.Data"
+    xmlns:VectorButton="clr-namespace:CBHK.CustomControl.VectorButton"
+    xmlns:b="clr-namespace:CBHK.View.Component.DisplayEntitiesAnimation.Behaviors"
+    Title="管理标签" Width="460" SizeToContent="Height"
+    ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" WindowStyle="None"
+    b:DialogCloseBehavior.ViewModel="{Binding}"
+    b:DisplayEntitiesViewLifecycleBehavior.Lifecycle="{Binding}">
+    <Container:VectorWindow.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
+    </Container:VectorWindow.InputBindings>
+    <Container:VectorWindow.Resources>
+        <Utility:ThemeTintBrushConverter x:Key="Tint" />
+        <Style TargetType="VectorButton:VectorFlatTextButton" BasedOn="{StaticResource VectorFlatTextButtonStyle}">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinWidth" Value="76" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+    </Container:VectorWindow.Resources>
+    <Border Padding="18,16" TextElement.Foreground="{Binding ThemeForegroundBrush}"
+            Background="{Binding ThemePanelBrush}">
+        <StackPanel>
+            <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding SolutionName}" TextTrimming="CharacterEllipsis" />
+            <DockPanel Margin="0,12,0,10">
+                <VectorButton:VectorFlatTextButton DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding AddCommand}" Text="添加" />
+                <Input:VectorTextBox x:Name="TagInput" Height="32" Padding="6,0" VerticalContentAlignment="Center"
+                                     ThemeBackground="Transparent" Background="Transparent"
+                                     BorderBrush="{Binding ThemeBaseBrush}" LocateLineBrush="{Binding ThemeBaseBrush}"
+                                     Foreground="{Binding ThemeForegroundBrush}" CaretBrush="{Binding ThemeForegroundBrush}"
+                                     WaterMarkerBrush="{Binding ThemeMutedForegroundBrush}"
+                                     Style="{DynamicResource VectorTextBoxStyle}" WaterMarkerText="输入标签，按回车添加"
+                                     b:FocusOnLoadedBehavior.FocusOnLoad="True"
+                                     Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}">
+                    <Input:VectorTextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding AddCommand}" />
+                    </Input:VectorTextBox.InputBindings>
+                </Input:VectorTextBox>
+            </DockPanel>
+            <Grid Height="174">
+                <ListBox ItemsSource="{Binding Tags}" SelectedItem="{Binding SelectedTag, Mode=TwoWay}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                         BorderThickness="1" BorderBrush="{Binding ThemeBaseBrush}" Foreground="{Binding ThemeForegroundBrush}"
+                         Background="{Binding ThemeBaseBrush, Converter={StaticResource Tint}, ConverterParameter=Lighten:0.78}">
+                    <ListBox.InputBindings>
+                        <KeyBinding Key="Delete" Command="{Binding RemoveCommand}" />
+                    </ListBox.InputBindings>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" Margin="6,4" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="暂无标签" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{Binding ThemeMutedForegroundBrush}" IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Tags.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <DockPanel Margin="0,8,0,0" LastChildFill="False">
+                <VectorButton:VectorFlatTextButton Command="{Binding RemoveCommand}" Text="删除选中" Width="92" />
+                <VectorButton:VectorFlatTextButton DockPanel.Dock="Right" Command="{Binding SaveCommand}" Text="保存" />
+                <VectorButton:VectorFlatTextButton DockPanel.Dock="Right" Command="{Binding CancelCommand}" Text="取消" Margin="0,0,8,0" />
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</Container:VectorWindow>

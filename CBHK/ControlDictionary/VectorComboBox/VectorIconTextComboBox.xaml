@@ -4,7 +4,7 @@
     xmlns:VectorComboBox="clr-namespace:CBHK.CustomControl.VectorComboBox">
 
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="/ControlDictionary/VectorComboBox/VectorTextComboBox.xaml" />
+        <ResourceDictionary Source="/CBHK;component/ControlDictionary/VectorComboBox/VectorTextComboBox.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <DataTemplate x:Key="VectorIconTextComboBoxItemTemplate">

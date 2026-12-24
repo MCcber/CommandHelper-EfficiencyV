@@ -41,15 +41,7 @@ namespace CBHK.Utility.Visual
             Storyboard.SetTargetProperty(animation, new PropertyPath("(Shape.Fill).(SolidColorBrush.Color)"));
             storyBoard.Children.Add(animation);
 
-            rectangle.IsVisibleChanged += (s,e)=> 
-            {
-                if(e.NewValue is Visibility visibility && visibility is Visibility.Collapsed)
-                {
-                    storyBoard.Stop();
-                }
-            };
-
-            storyBoard.Begin(rectangle, true);
+            StartStoryboard(rectangle, storyBoard);
         }
 
         /// <summary>
@@ -90,15 +82,65 @@ namespace CBHK.Utility.Visual
             Storyboard.SetTargetProperty(doubleAnimation, new PropertyPath("(Shape.Fill).(LinearGradientBrush.GradientStops)[1].(GradientStop.Offset)"));
             storyBoard.Children.Add(doubleAnimation);
 
-            rectangle.IsVisibleChanged += (s, e) =>
-            {
-                if (e.NewValue is Visibility visibility && visibility is Visibility.Collapsed)
-                {
-                    storyBoard.Stop();
-                }
-            };
-
-            storyBoard.Begin(rectangle, true);
+            StartStoryboard(rectangle, storyBoard);
         }
+
+        #region 动画生命周期
+        private static readonly DependencyProperty ActiveStoryboardProperty =
+            DependencyProperty.RegisterAttached(
+                "ActiveStoryboard",
+                typeof(Storyboard),
+                typeof(SkeletonAnimationFactory),
+                new PropertyMetadata(null));
+
+        private static readonly DependencyProperty VisibilityHandlerAttachedProperty =
+            DependencyProperty.RegisterAttached(
+                "VisibilityHandlerAttached",
+                typeof(bool),
+                typeof(SkeletonAnimationFactory),
+                new PropertyMetadata(false));
+
+        private static void StartStoryboard(Rectangle rectangle, Storyboard storyboard)
+        {
+            if (rectangle.GetValue(ActiveStoryboardProperty) is Storyboard previous && !ReferenceEquals(previous, storyboard))
+            {
+                previous.Stop();
+            }
+
+            rectangle.SetValue(ActiveStoryboardProperty, storyboard);
+            if (!(bool)rectangle.GetValue(VisibilityHandlerAttachedProperty))
+            {
+                rectangle.SetValue(VisibilityHandlerAttachedProperty, true);
+                rectangle.IsVisibleChanged += Rectangle_IsVisibleChanged;
+            }
+
+            // 骨架屏已经收起（主题切换等场景会再次走这里）就不要再起时钟，否则会一直空转
+            if (rectangle.IsVisible)
+            {
+                storyboard.Begin(rectangle, true);
+            }
+        }
+
+        private static void Rectangle_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            // IsVisibleChanged 的 NewValue 是 bool：原来按 Visibility 判断永远不成立，
+            // 骨架收起后 84 条 Storyboard 继续在后台空转，占着 UI 线程让启动一直发卡。
+            if (sender is not Rectangle rectangle
+                || e.NewValue is not bool isVisible
+                || rectangle.GetValue(ActiveStoryboardProperty) is not Storyboard storyboard)
+            {
+                return;
+            }
+
+            if (isVisible)
+            {
+                storyboard.Begin(rectangle, true);
+            }
+            else
+            {
+                storyboard.Stop();
+            }
+        }
+        #endregion
     }
 }

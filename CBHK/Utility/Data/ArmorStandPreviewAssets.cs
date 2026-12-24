@@ -44,7 +44,7 @@ namespace CBHK.Utility.Data
         /// 读当前版本的架体贴图做成材质。缺版本图时退回现代档，再缺退回旧位置；都没有就返回 <c>null</c>（场景退回纯灰），
         /// 并把期望路径写进 <paramref name="note"/>。
         /// </summary>
-        public static Material LoadStandMaterial(string version, out string note)
+        public static HelixToolkit.Wpf.SharpDX.Material LoadStandMaterial(string version, out string note)
         {
             note = "";
             string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
@@ -61,7 +61,7 @@ namespace CBHK.Utility.Data
                 BitmapSource image = ArmorTextureLoader.TryLoad(Path.Combine(baseDirectory, relative));
                 if (image is not null)
                 {
-                    return TextureMaterialFactory.Create(image);
+                    return SharpDxPreviewFactory.CreateLitMaterial(image);
                 }
             }
 

@@ -2,216 +2,1472 @@
     x:Class="CBHK.View.Generator.WrittenBookView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
-    xmlns:Input="clr-namespace:CBHK.CustomControl.Input"
-    xmlns:VectorButton="clr-namespace:CBHK.CustomControl.VectorButton"
-    xmlns:VectorComboBox="clr-namespace:CBHK.CustomControl.VectorComboBox"
     xmlns:behavior="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:Input="clr-namespace:CBHK.CustomControl.Input"
+    xmlns:local="clr-namespace:CBHK.View.Component.WrittenBook"
+    xmlns:Mcdoc="clr-namespace:CBHK.Utility.Data.Mcdoc"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:prism="http://prismlibrary.com/"
+    xmlns:Utility="clr-namespace:CBHK.Utility.Data"
+    xmlns:VectorButton="clr-namespace:CBHK.CustomControl.VectorButton"
+    xmlns:VectorCheckBox="clr-namespace:CBHK.CustomControl.VectorCheckBox"
+    xmlns:VectorComboBox="clr-namespace:CBHK.CustomControl.VectorComboBox"
     Title="成书生成器"
-    Width="490"
-    Height="760"
-    prism:ViewModelLocator.AutoWireViewModel="True"
+    Width="1440"
+    Height="1000"
+    MinWidth="1040"
+    MinHeight="680"
     ContextMenu="{x:Null}"
     Icon="/CBHK;component/Resource/Common/Image/SpawnerIcon/IconWrittenBook.png"
     IconMargin="5"
-    ResizeMode="CanMinimize"
+    Closing="WrittenBookView_Closing"
+    Loaded="WrittenBookView_Loaded"
+    PreviewKeyDown="WrittenBookView_PreviewKeyDown"
+    ResizeMode="CanResize"
     WindowStartupLocation="CenterScreen"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    prism:ViewModelLocator.AutoWireViewModel="True">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <Utility:ThemeTintBrushConverter x:Key="ThemeTintBrushConverter" />
+        <local:WrittenBookTextStyleBrushConverter x:Key="WrittenBookStyleBrushConverter" />
+        <local:WrittenBookTextStyleDecorationConverter x:Key="WrittenBookStyleDecorationConverter" />
+        <Style x:Key="WrittenBookStyleChipStyle" TargetType="{x:Type VectorButton:VectorFlatTextButton}">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="7,1" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextDecorations">
+                <Setter.Value>
+                    <MultiBinding Converter="{StaticResource WrittenBookStyleDecorationConverter}">
+                        <Binding Path="Underlined" />
+                        <Binding Path="Strikethrough" />
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type VectorButton:VectorFlatTextButton}">
+                        <Border
+                            x:Name="ChipBorder"
+                            Padding="{TemplateBinding Padding}"
+                            Background="#00000000"
+                            BorderBrush="{Binding Tag.ThemeBaseBrush, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.62}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            SnapsToDevicePixels="True">
+                            <TextBlock
+                                x:Name="ChipText"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontFamily="{TemplateBinding FontFamily}"
+                                FontSize="{TemplateBinding FontSize}"
+                                FontStyle="{TemplateBinding FontStyle}"
+                                FontWeight="{TemplateBinding FontWeight}"
+                                Foreground="{Binding Color, Converter={StaticResource WrittenBookStyleBrushConverter}}"
+                                Text="{TemplateBinding Text}"
+                                TextTrimming="CharacterEllipsis"
+                                TextDecorations="{TemplateBinding TextDecorations}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ChipBorder" Property="Background" Value="#1F8B5A2B" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ChipBorder" Property="Background" Value="#338B5A2B" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Bold}" Value="True">
+                    <Setter Property="FontWeight" Value="Bold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Italic}" Value="True">
+                    <Setter Property="FontStyle" Value="Italic" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RibbonGroupStyle" TargetType="Border">
+            <Setter Property="Margin" Value="0,1,0,1" />
+            <Setter Property="Padding" Value="2,2,2,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style x:Key="RibbonGroupTitleStyle" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,0" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#666666" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="RibbonSeparatorStyle" TargetType="Border">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Margin" Value="0,4,0,4" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.58}" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+        </Style>
+        <Style
+            x:Key="RibbonButtonStyle"
+            BasedOn="{StaticResource VectorFlatIconTextButtonVerticalStyle}"
+            TargetType="{x:Type VectorButton:VectorFlatIconTextButton}">
+            <Setter Property="Height" Value="64" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        </Style>
+        <Style
+            x:Key="RibbonToggleButtonStyle"
+            BasedOn="{StaticResource VectorToggleTextButtonVerticalStyle}"
+            TargetType="{x:Type VectorButton:VectorToggleTextButton}">
+            <Setter Property="Height" Value="64" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="BottomLineVisibility" Value="Collapsed" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        </Style>
+        <Style
+            x:Key="RibbonToggleCompactStyle"
+            BasedOn="{StaticResource VectorToggleTextButtonStyle}"
+            TargetType="{x:Type VectorButton:VectorToggleTextButton}">
+            <Setter Property="BottomLineVisibility" Value="Collapsed" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        </Style>
+
+        <Style
+            x:Key="RibbonExpandableRowStyle"
+            BasedOn="{StaticResource VectorExpandableIconTextButtonRowStyle}"
+            TargetType="{x:Type VectorButton:VectorExpandableIconTextButton}">
+            <Setter Property="Height" Value="72" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style x:Key="PanelCardStyle" TargetType="Border">
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Background" Value="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.88}" />
+            <Setter Property="BorderBrush" Value="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.50}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+    </Window.Resources>
 
     <Window.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RunCommand}" />
-        <KeyBinding
-            Key="Esc"
-            Command="{Binding ReturnCommand}"
-            CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Container:VectorWindow}}" />
     </Window.InputBindings>
 
-    <Grid>
+    <Grid Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.92}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="40" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <DockPanel
-            Grid.Row="0"
-            Height="40"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Center">
-            <VectorButton:VectorFlatImageButton
-                HorizontalContentAlignment="Center"
-                VerticalContentAlignment="Center"
-                BorderThickness="0"
-                Command="{Binding ReturnCommand}"
-                CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Container:VectorWindow}}"
-                Image="/Resource/Common/Image/IconArrowLeft.png"
-                ImageMargin="5"
-                Style="{DynamicResource VectorFlatImageButtonStyle}"
-                ToolTipService.BetweenShowDelay="0"
-                ToolTipService.InitialShowDelay="0">
-                <VectorButton:VectorFlatImageButton.ToolTip>
-                    <ToolTip
-                        Background="#484848"
-                        Content="ESC:返回主页"
-                        Foreground="White" />
-                </VectorButton:VectorFlatImageButton.ToolTip>
-            </VectorButton:VectorFlatImageButton>
-            <VectorButton:VectorFlatImageButton
-                HorizontalContentAlignment="Center"
-                VerticalContentAlignment="Center"
-                BorderThickness="0"
-                Command="{Binding RunCommand}"
-                Image="/Resource/Common/Image/IconArrowRight.png"
-                ImageMargin="5"
-                Style="{DynamicResource VectorFlatImageButtonStyle}"
-                ToolTipService.BetweenShowDelay="0"
-                ToolTipService.InitialShowDelay="0">
-                <VectorButton:VectorFlatImageButton.ToolTip>
-                    <ToolTip
-                        Background="#484848"
-                        Content="F5:运行"
-                        Foreground="White" />
-                </VectorButton:VectorFlatImageButton.ToolTip>
-            </VectorButton:VectorFlatImageButton>
-            <Input:VectorNumbericUpDown
-                Width="150"
-                Style="{DynamicResource VectorNumbericUpDownStyle}"
-                WaterMarkerBrush="Gray"
-                WaterMarkerMargin="5 0 0 0"
-                WaterMarkerText="跳转到"
-                Value="{Binding JumpSpecificPageNumber, Mode=OneWayToSource}">
-                <behavior:Interaction.Triggers>
-                    <behavior:EventTrigger EventName="KeyDown">
-                        <behavior:CallMethodAction MethodName="JumpToSpecificPage_KeyDown" TargetObject="{Binding}" />
-                    </behavior:EventTrigger>
-                </behavior:Interaction.Triggers>
-            </Input:VectorNumbericUpDown>
-            <VectorComboBox:VectorTextComboBox
-                Title="版本"
-                Width="100"
-                ArrowMargin="2"
-                ItemsSource="{Binding VersionSource}"
-                SelectedIndex="0"
-                SelectedItem="{Binding SelectedVersion}"
-                Style="{DynamicResource VectorTextComboBoxStyle}">
-                <behavior:Interaction.Triggers>
-                    <behavior:EventTrigger EventName="SelectionChanged">
-                        <behavior:CallMethodAction MethodName="Version_SelectionChanged" TargetObject="{Binding}" />
-                    </behavior:EventTrigger>
-                </behavior:Interaction.Triggers>
-            </VectorComboBox:VectorTextComboBox>
-            <VectorButton:VectorToggleIconTextButton
-                Margin="5,0,0,0"
-                IsChecked="{Binding ShowGeneratorResult, Mode=OneWayToSource}"
-                Style="{DynamicResource VectorToggleIconTextButtonStyle}"
-                Text="显示结果" />
-        </DockPanel>
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <VectorButton:VectorTextButton
-                Grid.Column="0"
-                Background="#EFF2F1"
-                Command="{Binding BoldTextCommand}"
-                FontWeight="Bold"
-                OriginBottomHeight="3"
-                Style="{DynamicResource VectorTextButtonStyle}"
-                Text="粗体"
-                ToolTip="粗体"
-                ToolTipService.BetweenShowDelay="0"
-                ToolTipService.InitialShowDelay="0">
-                <TextBlock FontWeight="Bold" Text="Bold" />
-            </VectorButton:VectorTextButton>
-            <VectorButton:VectorTextButton
-                Grid.Column="1"
-                Background="#EFF2F1"
-                Command="{Binding ItalicTextCommand}"
-                FontStyle="Italic"
-                OriginBottomHeight="3"
-                Style="{DynamicResource VectorTextButtonStyle}"
-                Text="斜体"
-                ToolTip="斜体"
-                ToolTipService.BetweenShowDelay="0"
-                ToolTipService.InitialShowDelay="0">
-                <TextBlock FontStyle="Italic" Text="Italic" />
-            </VectorButton:VectorTextButton>
-            <VectorButton:VectorTextButton
-                Grid.Column="2"
-                Background="#EFF2F1"
-                Command="{Binding UnderlinedTextCommand}"
-                OriginBottomHeight="3"
-                Style="{DynamicResource VectorTextButtonStyle}"
-                Text="下划线"
-                TextDecoration="Underline"
-                ToolTip="下划线"
-                ToolTipService.BetweenShowDelay="0"
-                ToolTipService.InitialShowDelay="0" />
-            <VectorButton:VectorTextButton
-                Grid.Column="3"
-                Background="#EFF2F1"
-                Command="{Binding StrikethroughTextCommand}"
-                OriginBottomHeight="3"
-                Style="{DynamicResource VectorTextButtonStyle}"
-                Text="删除线"
-                TextDecoration="Strikethrough"
-                ToolTip="删除线"
-                ToolTipService.BetweenShowDelay="0"
-                ToolTipService.InitialShowDelay="0" />
-            <VectorButton:VectorTextButton
-                Grid.Column="4"
-                Background="#EFF2F1"
-                Command="{Binding ObfuscateTextCommand}"
-                OriginBottomHeight="3"
-                Style="{DynamicResource VectorTextButtonStyle}"
-                Text="混淆"
-                ToolTip="混淆"
-                ToolTipService.BetweenShowDelay="0"
-                ToolTipService.InitialShowDelay="0" />
-            <VectorButton:VectorTextButton
-                Grid.Column="5"
-                Command="{Binding ResetTextCommand}"
-                OriginBottomHeight="3"
-                Style="{DynamicResource VectorTextButtonStyle}"
-                Text="重置"
-                ToolTip="重置选定文本样式"
-                ToolTipService.BetweenShowDelay="0"
-                ToolTipService.InitialShowDelay="0" />
-            <Input:VectorColorPicker
-                Title="设置文本颜色"
-                Grid.Column="6"
-                Background="Black"
-                OriginBottomHeight="3"
-                SelectedColor="{Binding SelectionColor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                Style="{DynamicResource VectorColorPickerStyle}"
-                ToolTip="设置选定文本颜色"
-                ToolTipService.BetweenShowDelay="0"
-                ToolTipService.InitialShowDelay="0">
-                <behavior:Interaction.Triggers>
-                    <behavior:EventTrigger EventName="Loaded">
-                        <behavior:CallMethodAction MethodName="ColorPickerLoaded" TargetObject="{Binding}" />
-                    </behavior:EventTrigger>
-                </behavior:Interaction.Triggers>
-            </Input:VectorColorPicker>
-        </Grid>
-        <ContentControl
-            Grid.Row="2"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Stretch">
-            <behavior:Interaction.Triggers>
-                <behavior:EventTrigger EventName="Loaded">
-                    <behavior:CallMethodAction MethodName="PageFrame_Loaded" TargetObject="{Binding}" />
-                </behavior:EventTrigger>
-            </behavior:Interaction.Triggers>
-        </ContentControl>
-    </Grid>
 
+        <!--  顶部多页签功能区（Word 式：开始 / 插入 / 引用 / 审阅 / 视图）  -->
+        <Container:VectorTabControl x:Name="RibbonTabControl" Grid.Row="0" Padding="2,0,2,2" Visibility="{Binding IsRibbonVisible, Converter={StaticResource BooleanToVisibilityConverter}}" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.92}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.62}" BorderThickness="0,0,0,1" HorizontalContentAlignment="Stretch" SelectedIndex="0" Style="{DynamicResource VectorTabControlStyle}" VerticalContentAlignment="Stretch">
+            <Container:VectorTextTabItem x:Name="StartTab" Title="开始" Style="{DynamicResource VectorTextTabItemStyle}">
+                <Grid MinHeight="110" VerticalAlignment="Stretch">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200*" MaxWidth="200" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="204*" MaxWidth="204" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="334*" MaxWidth="334" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="266*" MaxWidth="266" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="380*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorExpandableIconTextButton Width="64" Height="72" Command="{Binding PasteWithFormattingCommand}" ExpandButtonToolTip="更多剪贴板操作" Icon="{StaticResource WrittenBookIconPasteGeometry}" Style="{DynamicResource RibbonExpandableRowStyle}" Text="粘贴" ToolTip="将剪切的 Entry 追加到所选 List 末尾，或覆盖所选的其他类型 Entry。外部文本和 JSON 仍追加到最近的列表。">
+                                    <StackPanel Width="190">
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding PasteFromClipboardCommand}" Icon="{StaticResource WrittenBookIconPasteTextGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="只保留文本粘贴" ToolTip="以纯文本粘贴剪贴板内容" />
+                                    </StackPanel>
+                                </VectorButton:VectorExpandableIconTextButton>
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding CutSelectionCommand}" Icon="{StaticResource WrittenBookIconCutGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="剪切" ToolTip="剪切左侧树中选中的整个 Entry，保留格式和事件" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Margin="0" Command="{Binding FormatBrushCommand}" Icon="{StaticResource WrittenBookIconFormatPainterGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="格式刷" ToolTip="复制/应用文字样式" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="剪贴板" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="1" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="2">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+
+                                <StackPanel Width="82" Margin="0" VerticalAlignment="Center">
+                                    <TextBlock FontFamily="Microsoft YaHei UI" FontSize="10" Foreground="{DynamicResource CommonForeground}" Opacity="0.75" Text="{Binding PageParagraphText}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock FontFamily="Microsoft YaHei UI" FontSize="10" Foreground="{DynamicResource CommonForeground}" Opacity="0.75" Text="{Binding PageByteText}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <VectorButton:VectorTextButton Width="110" Height="40" Margin="6,2,0,0" VerticalAlignment="Center" Command="{Binding EditEntryTrailingNewlineCommand}" OriginBottomHeight="3" Style="{DynamicResource VectorTextButtonStyle}" Text="Entry 换行…" ToolTip="设置所选 Entry 之后的换行数（0–10）" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="段落" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="3" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="4">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <local:WrittenBookStyleLibrary Grid.Row="0" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="样式" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="5" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="6">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorExpandableIconTextButton Width="64" Height="72" Command="{Binding ShowFindCommand}" ExpandButtonToolTip="查找与定位" Icon="{StaticResource WrittenBookIconFindGeometry}" Style="{DynamicResource RibbonExpandableRowStyle}" Text="查找" ToolTip="查找文本">
+                                    <StackPanel Width="170">
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding FindNextCommand}" Icon="{StaticResource WrittenBookIconNextGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="查找下一个" ToolTip="定位到下一处匹配" />
+                                    </StackPanel>
+                                </VectorButton:VectorExpandableIconTextButton>
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding ShowReplaceCommand}" Icon="{StaticResource WrittenBookIconReplaceGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="替换" ToolTip="查找并替换文本" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Icon="{StaticResource WrittenBookIconUndoGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="撤销" ToolTip="撤销上一步" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Margin="0" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" Icon="{StaticResource WrittenBookIconRedoGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="重做" ToolTip="重做上一步" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="编辑" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="7" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorFlatIconTextButton Width="54" Height="64" Command="{Binding NewProjectCommand}" Icon="{StaticResource WrittenBookIconNewGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="新建" ToolTip="新建工程" />
+                                <VectorButton:VectorFlatIconTextButton Width="54" Height="64" Command="{Binding OpenProjectCommand}" Icon="{StaticResource WrittenBookIconOpenGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="打开" ToolTip="打开工程" />
+                                <VectorButton:VectorFlatIconTextButton Width="54" Height="64" Command="{Binding SaveProjectCommand}" Icon="{StaticResource WrittenBookIconSaveGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="保存" ToolTip="保存工程" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding SaveProjectAsCommand}" Icon="{StaticResource WrittenBookIconSaveAsGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="另存为" ToolTip="工程另存为" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding RunCommand}" FontSize="11" Icon="{StaticResource WrittenBookIconRunGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="运行 (F5)" ToolTip="生成成书命令" />
+                                <StackPanel Width="72" VerticalAlignment="Center" Orientation="Vertical">
+                                    <VectorComboBox:VectorTextComboBox Height="28" Margin="0,0,0,2" ArrowMargin="2" ItemsSource="{Binding VersionSource}" SelectedIndex="0" SelectedItem="{Binding SelectedVersion}" Style="{DynamicResource VectorTextComboBoxStyle}" Title="版本">
+                                        <behavior:Interaction.Triggers>
+                                            <behavior:EventTrigger EventName="SelectionChanged">
+                                                <behavior:CallMethodAction MethodName="Version_SelectionChanged" TargetObject="{Binding}" />
+                                            </behavior:EventTrigger>
+                                        </behavior:Interaction.Triggers>
+                                    </VectorComboBox:VectorTextComboBox>
+                                    <Border>
+                                        <VectorButton:VectorToggleTextButton Width="72" Height="28" Margin="0" IsChecked="{Binding ShowGeneratorResult, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" OriginBottomHeight="3" Style="{StaticResource RibbonToggleCompactStyle}" Text="显示结果" ToolTip="生成的成书命令显示在结果窗口" />
+                                    </Border>
+                                </StackPanel>
+                            </WrapPanel>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource RibbonGroupTitleStyle}" Text="工程 / 生成" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Container:VectorTextTabItem>
+            <Container:VectorTextTabItem x:Name="InsertTab" Title="插入" Style="{DynamicResource VectorTextTabItemStyle}">
+                <Grid MinHeight="110" VerticalAlignment="Stretch">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="132*" MaxWidth="132" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="176*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorFlatIconTextButton Width="56" Height="64" Margin="0,0,2,0" Command="{Binding ToggleBookmarkPanelCommand}" Icon="{StaticResource WrittenBookIconBookmarkGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="书签" ToolTip="显示/隐藏书签面板" />
+                                <VectorButton:VectorFlatIconTextButton Width="70" Height="64" Margin="0" Command="{Binding InsertCrossReferenceCommand}" Icon="{StaticResource WrittenBookIconCrossReferenceGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="交叉引用" ToolTip="在光标处插入所选书签的交叉引用" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="链接" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="1" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="2">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorFlatIconTextButton Width="56" Height="64" Margin="0,0,2,0" Command="{Binding ToggleFormulaPanelCommand}" Icon="{StaticResource WrittenBookIconFormulaGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="公式" ToolTip="打开公式表达式编辑器面板" />
+                                <VectorButton:VectorFlatIconTextButton Width="56" Height="64" Margin="0,0,2,0" Command="{Binding ToggleSymbolPanelCommand}" Icon="{StaticResource WrittenBookIconSymbolGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="符号" ToolTip="打开分类符号面板" />
+                                <VectorButton:VectorFlatIconTextButton Width="56" Height="64" Margin="0" Command="{Binding ToggleNumberingPanelCommand}" Icon="{StaticResource WrittenBookIconNumberingGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="编号" ToolTip="打开编号样式面板" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="符号" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Container:VectorTextTabItem>
+            <Container:VectorTextTabItem x:Name="ReferenceTab" Title="引用" Style="{DynamicResource VectorTextTabItemStyle}">
+                <Grid MinHeight="110" VerticalAlignment="Stretch">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72*" MaxWidth="72" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="242*" MaxWidth="242" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="158*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorExpandableIconTextButton Width="68" Height="72" Margin="0" Command="{Binding GenerateTocCommand}" ExpandButtonToolTip="目录选项" Icon="{StaticResource WrittenBookIconTocGeometry}" Style="{DynamicResource RibbonExpandableRowStyle}" Text="目录" ToolTip="生成或刷新目录页">
+                                    <StackPanel Width="220">
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding InsertManualTocCommand}" Icon="{StaticResource WrittenBookIconTocManualGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="手动目录" ToolTip="生成不随页码自动更新的静态目录" />
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding GenerateTocCommand}" Icon="{StaticResource WrittenBookIconTocAutoGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="自动目录" ToolTip="按当前目录条目生成自动更新的托管目录" />
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding CustomizeTocCommand}" Icon="{StaticResource WrittenBookIconTocCustomGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="自定义目录…" ToolTip="设置显示页码、页码右对齐、前导符等选项后生成自动目录" />
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding RemoveTocCommand}" Icon="{StaticResource WrittenBookIconTocRemoveGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="删除目录" ToolTip="删除书首的自动或手动目录页" />
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding SaveSelectionToTocGalleryCommand}" Icon="{StaticResource WrittenBookIconTocLibraryGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="将所选内容保存到目录库…" ToolTip="将当前选中的正文保存为可复用的目录库条目" />
+                                        <Border Height="1" Margin="0,4,0,6" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.58}" />
+                                        <TextBlock Margin="2,0,0,4" FontFamily="Microsoft YaHei UI" FontSize="11" Foreground="#666666" Text="目录库（点击条目插入为静态目录页）" />
+                                        <Container:VectorScrollViewer MaxHeight="176" HorizontalScrollBarVisibility="Disabled" Style="{DynamicResource VectorScrollViewerStyle}" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding TocGallery}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <VectorButton:VectorFlatIconTextButton Command="{Binding DataContext.InsertTocGalleryEntryCommand, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" CommandParameter="{Binding}" Icon="{StaticResource WrittenBookIconTocGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="{Binding Name}" ToolTip="点击将目录库条目作为静态目录页插入" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Container:VectorScrollViewer>
+                                    </StackPanel>
+                                </VectorButton:VectorExpandableIconTextButton>
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="目录" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="1" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="2">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorFlatIconTextButton Width="70" Height="64" Margin="0,0,2,0" Command="{Binding ToggleBookmarkPanelCommand}" Icon="{StaticResource WrittenBookIconBookmarkPanelGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="书签面板" ToolTip="显示/隐藏书签面板" />
+                                <VectorButton:VectorFlatIconTextButton Width="70" Height="64" Margin="0,0,2,0" Command="{Binding AddBookmarkFromSelectionCommand}" Icon="{StaticResource WrittenBookIconBookmarkAddGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="添加书签" ToolTip="把当前选区添加为书签" />
+                                <VectorButton:VectorFlatIconTextButton Width="94" Height="64" Margin="0" Command="{Binding InsertCrossReferenceCommand}" Icon="{StaticResource WrittenBookIconCrossReferenceGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="插入交叉引用" ToolTip="在光标处插入所选书签的交叉引用" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="书签与交叉引用" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="3" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="4">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorFlatIconTextButton Width="82" Height="64" Margin="0,0,2,0" Command="{Binding RunPrecheckCommand}" Icon="{StaticResource WrittenBookIconPrecheckGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="生成前检查" ToolTip="检查当前工程能否生成成书命令" />
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="70" Height="64" Margin="0" IsChecked="{Binding IsComparePanelOpen, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconCompareSettingsGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="比较设置" ToolTip="显示/隐藏比较设置面板" />
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="生成前检查" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Container:VectorTextTabItem>
+            <Container:VectorTextTabItem x:Name="ReviewTab" Title="审阅" Style="{DynamicResource VectorTextTabItemStyle}">
+                <Grid MinHeight="110" VerticalAlignment="Stretch">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="350*" MaxWidth="350" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="266*" MaxWidth="266" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="68*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorFlatIconTextButton Width="70" Height="64" Margin="0,0,2,0" Command="{Binding NewCommentFromSelectionCommand}" Icon="{StaticResource WrittenBookIconCommentAddGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="新建批注" ToolTip="为当前选区新建本地批注（不写入成书命令）" />
+                                <VectorButton:VectorFlatIconTextButton Width="70" Height="64" Margin="0,0,2,0" Command="{Binding DeleteSelectedCommentCommand}" Icon="{StaticResource WrittenBookIconCommentDeleteGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="删除批注" ToolTip="删除所选本地批注" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding PreviousReviewItemCommand}" Icon="{StaticResource WrittenBookIconPreviousGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="上一条" ToolTip="定位到上一条批注或修订" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding NextReviewItemCommand}" Icon="{StaticResource WrittenBookIconNextGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="下一条" ToolTip="定位到下一条批注或修订" />
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="70" Height="64" Margin="0" IsChecked="{Binding ShowReviewComments, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconShowCommentsGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="显示批注" ToolTip="显示/隐藏审阅批注标记（仅界面开关）" />
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="批注" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="1" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="2">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorExpandableIconTextButton Width="64" Height="72" Command="{Binding AcceptSelectedRevisionCommand}" ExpandButtonToolTip="更多接受选项" Icon="{StaticResource WrittenBookIconAcceptGeometry}" Style="{DynamicResource RibbonExpandableRowStyle}" Text="接受" ToolTip="接受所选修订">
+                                    <StackPanel Width="190">
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding AcceptAndMoveToNextRevisionCommand}" Icon="{StaticResource WrittenBookIconAcceptGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="接受并移到下一条" ToolTip="接受所选修订并定位到下一条修订" />
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding AcceptAllRevisionsCommand}" Icon="{StaticResource WrittenBookIconAcceptAllGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="全部接受" ToolTip="接受全部修订" />
+                                    </StackPanel>
+                                </VectorButton:VectorExpandableIconTextButton>
+                                <VectorButton:VectorExpandableIconTextButton Width="64" Height="72" Command="{Binding RejectSelectedRevisionCommand}" ExpandButtonToolTip="更多拒绝选项" Icon="{StaticResource WrittenBookIconRejectGeometry}" Style="{DynamicResource RibbonExpandableRowStyle}" Text="拒绝" ToolTip="拒绝所选修订">
+                                    <StackPanel Width="190">
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding RejectAndMoveToNextRevisionCommand}" Icon="{StaticResource WrittenBookIconRejectGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="拒绝并移到下一条" ToolTip="拒绝所选修订并定位到下一条修订" />
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding RejectAllRevisionsCommand}" Icon="{StaticResource WrittenBookIconRejectAllGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="全部拒绝" ToolTip="拒绝全部修订" />
+                                    </StackPanel>
+                                </VectorButton:VectorExpandableIconTextButton>
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="64" Height="64" IsChecked="{Binding IsTrackChangesEnabled, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconTrackChangesGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="修订" ToolTip="开启/关闭修订记录（仅本地审阅）" />
+                                </Border>
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="64" Height="64" Margin="0" IsChecked="{Binding IsReviewPanelOpen, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconReviewPaneGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="审阅窗格" ToolTip="显示/隐藏审阅窗格" />
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="修订" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="3" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="4">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorExpandableIconTextButton Width="64" Height="72" Margin="0" Command="{Binding CompareDocumentsCommand}" ExpandButtonToolTip="比较与合并" Icon="{StaticResource WrittenBookIconCompareGeometry}" Style="{DynamicResource RibbonExpandableRowStyle}" Text="比较" ToolTip="比较两份工程生成比较结果">
+                                    <StackPanel Width="200">
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding CompareDocumentsCommand}" Icon="{StaticResource WrittenBookIconCompareGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="比较文档" ToolTip="选择原文档与修订文档生成比较结果新工程" />
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding MergeDocumentsCommand}" Icon="{StaticResource WrittenBookIconMergeDocumentsGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="合并文档" ToolTip="选择原文档与含修订文档生成合并结果新工程" />
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding ToggleComparePanelCommand}" Icon="{StaticResource WrittenBookIconCompareSettingsGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="比较设置" ToolTip="显示/隐藏比较设置面板" />
+                                    </StackPanel>
+                                </VectorButton:VectorExpandableIconTextButton>
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="比较与合并" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Container:VectorTextTabItem>
+            <Container:VectorTextTabItem x:Name="ViewTab" Title="视图" Style="{DynamicResource VectorTextTabItemStyle}">
+                <Grid MinHeight="110" VerticalAlignment="Stretch">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="134*" MaxWidth="134" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="134*" MaxWidth="134" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="134*" MaxWidth="134" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="200*" MaxWidth="200" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="200*" MaxWidth="200" />
+                        <ColumnDefinition Width="5" />
+                        <ColumnDefinition Width="332*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorExpandableIconTextButton Width="64" Height="72" Margin="0,0,2,0" Command="{Binding SetViewModeCommand}" CommandParameter="页面视图" ExpandButtonToolTip="切换视图模式" Icon="{StaticResource WrittenBookIconPrintLayoutGeometry}" Style="{DynamicResource RibbonExpandableRowStyle}" Text="页面视图" ToolTip="页面视图；点击展开箭头可切换阅读视图或 Web 版式视图">
+                                    <StackPanel Width="168">
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding SetViewModeCommand}" CommandParameter="阅读视图" Icon="{StaticResource WrittenBookIconReadingViewGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="阅读视图" ToolTip="隐藏数据树并全宽居中显示当前页" />
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding SetViewModeCommand}" CommandParameter="页面视图" Icon="{StaticResource WrittenBookIconPrintLayoutGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="页面视图" ToolTip="页面视图" />
+                                        <VectorButton:VectorFlatIconTextButton Command="{Binding SetViewModeCommand}" CommandParameter="Web 版式视图" Icon="{StaticResource WrittenBookIconWebLayoutGeometry}" Style="{DynamicResource VectorExpandableMemberButtonStyle}" Text="Web 版式视图" ToolTip="连续白色页面卡片呈现全部页面" />
+                                    </StackPanel>
+                                </VectorButton:VectorExpandableIconTextButton>
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Margin="0" Command="{Binding SetViewModeCommand}" CommandParameter="大纲视图" Icon="{StaticResource WrittenBookIconOutlineGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="大纲" ToolTip="大纲视图：目录/书签分组与页/段落节点，可点击定位" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="视图" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="1" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="2">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="64" Height="64" IsChecked="{Binding IsFocusMode, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconFocusGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="专注" ToolTip="专注模式：隐藏功能区与状态栏，Esc 或退出按钮退出" />
+                                </Border>
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="64" Height="64" Margin="0" Padding="0,3,0,3" FontSize="8" IsChecked="{Binding IsImmersiveReader, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconImmersiveReaderGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="沉浸式阅读器" ToolTip="沉浸式阅读器：全屏无边框只读，方向键/滚轮翻页，Esc 退出" />
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="沉浸式" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="3" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="4">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="64" Height="64" IsChecked="{Binding IsVerticalPageMove, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconVerticalPageMoveGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="垂直" ToolTip="垂直页面移动：滚轮/↑↓ 先滚动放大后的页面，到边界后连续翻页" />
+                                </Border>
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="64" Height="64" Margin="0" IsChecked="{Binding IsPageFlipMode, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconPageFlipGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="翻页" ToolTip="翻页模式：一格滚轮或 PageUp/PageDown 仅翻一页，约 120ms 水平滑动" />
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="页面移动" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="5" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="6">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="64" Height="64" IsChecked="{Binding ShowRuler, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconRulerGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="标尺" ToolTip="在页面/阅读单页预览显示随缩放同步的像素标尺" />
+                                </Border>
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="64" Height="64" IsChecked="{Binding ShowGridLines, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconGridLinesGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="网格线" ToolTip="在页面文字区域显示 20px 淡色字符网格，随缩放同步" />
+                                </Border>
+                                <Border>
+                                    <VectorButton:VectorToggleTextButton Width="64" Height="64" Margin="0" IsChecked="{Binding ShowNavigationPane, Mode=TwoWay}" Icon="{StaticResource WrittenBookIconNavigationPaneGeometry}" Style="{DynamicResource RibbonToggleButtonStyle}" Text="导航窗格" ToolTip="在预览左侧显示约 220px 导航窗格：页、目录、书签，可点击定位" />
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="显示" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="7" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding ShowZoomDialogCommand}" Icon="{StaticResource WrittenBookIconZoomGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="缩放" ToolTip="打开缩放对话框" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding SetZoom100Command}" Icon="{StaticResource WrittenBookIconZoom100Geometry}" Style="{DynamicResource RibbonButtonStyle}" Text="100%" ToolTip="缩放重置为 100%" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Margin="0" Command="{Binding FitPageWidthCommand}" Icon="{StaticResource WrittenBookIconPageWidthGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="页宽" ToolTip="按窗口宽度适配页面" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="缩放" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource RibbonSeparatorStyle}" Tag="RibbonSeparator" Grid.Column="9" />
+                    <Border Style="{StaticResource RibbonGroupStyle}" Grid.Column="10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding NewWorkspaceWindowCommand}" Icon="{StaticResource WrittenBookIconNewWindowGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="新建窗口" ToolTip="新建独立成书工程子窗口并激活" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding ArrangeWorkspaceWindowsCommand}" Icon="{StaticResource WrittenBookIconArrangeAllGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="全部重排" ToolTip="等分网格平铺全部打开的子窗口（每行最多两列）" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding ToggleWorkspaceSplitCommand}" Icon="{StaticResource WrittenBookIconSplitWindowGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="拆分" ToolTip="将当前子窗口拆分为共享工程的左右两个窗格；再次点击合并" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Command="{Binding SideBySideWorkspaceCommand}" Icon="{StaticResource WrittenBookIconSideBySideGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="并排查看" ToolTip="将最近使用的两个子窗口左右并排，其余窗口隐藏但可切换" />
+                                <VectorButton:VectorFlatIconTextButton Width="64" Height="64" Margin="0" Command="{Binding SwitchWorkspaceWindowCommand}" Icon="{StaticResource WrittenBookIconSwitchWindowGeometry}" Style="{DynamicResource RibbonButtonStyle}" Text="切换窗口" ToolTip="打开窗口列表；再次点击循环激活下一个窗口" />
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource RibbonGroupTitleStyle}" Text="窗口" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Container:VectorTextTabItem>
+        </Container:VectorTabControl>
+
+        <!--  专注模式顶栏：隐藏功能区，仅保留细标题条和退出按钮  -->
+        <Border x:Name="FocusBar" Grid.Row="0" Height="44" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.92}" BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.62}" BorderThickness="0,0,0,1" Visibility="{Binding IsFocusMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <DockPanel Margin="10,0">
+                <VectorButton:VectorTextButton DockPanel.Dock="Right" Width="104" Height="32" VerticalAlignment="Center" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}" Command="{Binding ExitFocusModeCommand}" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="退出专注" ToolTip="退出专注模式（Esc）" />
+                <TextBlock VerticalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="13" FontWeight="SemiBold" Foreground="#222222" Text="专注模式" />
+            </DockPanel>
+        </Border>
+
+
+        <!--  工作区：子窗口宿主 + 各辅助面板  -->
+        <Grid x:Name="WorkspaceRoot" Grid.Row="1" ClipToBounds="True">
+            <!--  多窗口 / 全部重排 / 并排 / 拆分工作区由 WrittenBookView 代码创建  -->
+            <Grid x:Name="SubWindowHost" />
+
+            <!--  书签面板  -->
+            <Border
+                Width="360"
+                MaxHeight="560"
+                Margin="0,10,18,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Grid.ColumnSpan="3"
+                Style="{StaticResource PanelCardStyle}"
+                Visibility="{Binding IsBookmarkPanelOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                        <VectorButton:VectorTextButton
+                            DockPanel.Dock="Right"
+                            Height="26"
+                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                            Command="{Binding ToggleBookmarkPanelCommand}"
+                            Foreground="#222222"
+                            OriginBottomHeight="2"
+                            Style="{DynamicResource VectorTextButtonStyle}"
+                            Text="收起" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontFamily="Microsoft YaHei UI"
+                            FontSize="16"
+                            FontWeight="Bold"
+                            Foreground="#222222"
+                            Text="书签" />
+                    </DockPanel>
+                    <StackPanel Grid.Row="1" Margin="0,0,0,6">
+                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                            <Input:VectorTextBox
+                                Width="160"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                VerticalContentAlignment="Center"
+                                FontSize="12"
+                                Foreground="#222222"
+                                Style="{DynamicResource VectorTextBoxStyle}"
+                                Text="{Binding NewBookmarkName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                ThemeBackground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.88}"
+                                WaterMarkerBrush="#888888"
+                                WaterMarkerText="书签名称" />
+                            <VectorButton:VectorTextButton
+                                Width="82"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding AddBookmarkFromSelectionCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="添加书签"
+                                ToolTip="为当前选区添加命名书签" />
+                            <VectorButton:VectorTextButton
+                                Width="70"
+                                Height="28"
+                                Margin="0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding RemoveSelectedBookmarkCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="删除" />
+                        </StackPanel>
+                        <VectorButton:VectorTextButton
+                            Width="130"
+                            Height="28"
+                            HorizontalAlignment="Left"
+                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                            Command="{Binding InsertCrossReferenceCommand}"
+                            FontSize="12"
+                            Foreground="#222222"
+                            OriginBottomHeight="3"
+                            Style="{DynamicResource VectorTextButtonStyle}"
+                            Text="插入交叉引用"
+                            ToolTip="在光标处插入指向所选书签的交叉引用" />
+                    </StackPanel>
+                    <Border
+                        Grid.Row="2"
+                        Height="260"
+                        Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.96}"
+                        BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.58}"
+                        BorderThickness="1">
+                        <Container:VectorListView
+                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.96}"
+                            BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.58}"
+                            BorderThickness="0"
+                            Foreground="#222222"
+                            ItemsSource="{Binding Bookmarks}"
+                            SelectedItem="{Binding SelectedBookmark, Mode=TwoWay}"
+                            Style="{DynamicResource VectorListViewStyle}">
+                            <Container:VectorListView.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock
+                                        Margin="3,2"
+                                        FontFamily="Microsoft YaHei UI"
+                                        FontSize="12"
+                                        Foreground="#222222"
+                                        Text="{Binding DisplayText}"
+                                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </Container:VectorListView.ItemTemplate>
+                        </Container:VectorListView>
+                    </Border>
+                    <TextBlock
+                        Grid.Row="3"
+                        Margin="0,6,0,0"
+                        FontFamily="Microsoft YaHei UI"
+                        FontSize="11"
+                        Foreground="#666666"
+                        Text="书签跟随选区文字所在页；目标文字丢失时标记失效并进入生成前检查"
+                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </Border>
+
+            <!--  查找替换面板  -->
+            <Border
+                Width="430"
+                MaxHeight="520"
+                Margin="0,10,18,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Grid.ColumnSpan="3"
+                Style="{StaticResource PanelCardStyle}"
+                Visibility="{Binding IsFindPanelOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <VectorButton:VectorTextButton
+                            DockPanel.Dock="Right"
+                            Height="26"
+                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                            Command="{Binding ToggleFindPanelCommand}"
+                            Foreground="#222222"
+                            OriginBottomHeight="2"
+                            Style="{DynamicResource VectorTextButtonStyle}"
+                            Text="收起" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontFamily="Microsoft YaHei UI"
+                            FontSize="16"
+                            FontWeight="Bold"
+                            Foreground="#222222"
+                            Text="查找与替换" />
+                    </DockPanel>
+                    <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                        <Input:VectorTextBox
+                            Width="180"
+                            Height="28"
+                            Margin="0,0,6,0"
+                            VerticalContentAlignment="Center"
+                            FontSize="12"
+                            Foreground="#222222"
+                            Style="{DynamicResource VectorTextBoxStyle}"
+                            Text="{Binding FindText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            ThemeBackground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.88}"
+                            WaterMarkerBrush="#888888"
+                            WaterMarkerText="查找内容" />
+                        <Input:VectorTextBox
+                            Width="180"
+                            Height="28"
+                            VerticalContentAlignment="Center"
+                            FontSize="12"
+                            Foreground="#222222"
+                            Style="{DynamicResource VectorTextBoxStyle}"
+                            Text="{Binding ReplaceText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            ThemeBackground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.88}"
+                            WaterMarkerBrush="#888888"
+                            WaterMarkerText="替换为" />
+                    </StackPanel>
+                    <WrapPanel Margin="0,0,0,6">
+                        <VectorCheckBox:VectorTextCheckBox
+                            Margin="0,0,12,0"
+                            FontSize="12"
+                            IsChecked="{Binding UseRegex, Mode=TwoWay}"
+                            Style="{DynamicResource VectorTextCheckBoxStyle}"
+                            Text="正则表达式" />
+                        <VectorCheckBox:VectorTextCheckBox
+                            Margin="0,0,12,0"
+                            FontSize="12"
+                            IsChecked="{Binding FindMatchCase, Mode=TwoWay}"
+                            Style="{DynamicResource VectorTextCheckBoxStyle}"
+                            Text="区分大小写" />
+                    </WrapPanel>
+                    <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                        <TextBlock
+                            Width="70"
+                            VerticalAlignment="Center"
+                            FontFamily="Microsoft YaHei UI"
+                            FontSize="12"
+                            Foreground="#555555"
+                            Text="样式筛选" />
+                        <VectorComboBox:VectorTextComboBox
+                            Width="132"
+                            Height="30"
+                            Margin="0,0,10,0"
+                            ArrowMargin="2"
+                            Foreground="#222222"
+                            ItemsSource="{Binding StyleFilters}"
+                            SelectedItem="{Binding SelectedStyleFilter, Mode=TwoWay}"
+                            Style="{DynamicResource VectorTextComboBoxStyle}"
+                            Title="样式" />
+                        <TextBlock
+                            Width="70"
+                            VerticalAlignment="Center"
+                            FontFamily="Microsoft YaHei UI"
+                            FontSize="12"
+                            Foreground="#555555"
+                            Text="事件筛选" />
+                        <VectorComboBox:VectorTextComboBox
+                            Width="132"
+                            Height="30"
+                            ArrowMargin="2"
+                            Foreground="#222222"
+                            ItemsSource="{Binding EventFilters}"
+                            SelectedItem="{Binding SelectedEventFilter, Mode=TwoWay}"
+                            Style="{DynamicResource VectorTextComboBoxStyle}"
+                            Title="事件" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                        <VectorButton:VectorTextButton
+                            Width="86"
+                            Height="30"
+                            Margin="0,0,4,0"
+                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                            Command="{Binding FindNextCommand}"
+                            FontSize="12"
+                            Foreground="#222222"
+                            OriginBottomHeight="3"
+                            Style="{DynamicResource VectorTextButtonStyle}"
+                            Text="查找下一个" />
+                        <VectorButton:VectorTextButton
+                            Width="78"
+                            Height="30"
+                            Margin="0,0,4,0"
+                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                            Command="{Binding ReplaceCurrentCommand}"
+                            FontSize="12"
+                            Foreground="#222222"
+                            OriginBottomHeight="3"
+                            Style="{DynamicResource VectorTextButtonStyle}"
+                            Text="替换当前" />
+                        <VectorButton:VectorTextButton
+                            Width="78"
+                            Height="30"
+                            Margin="0"
+                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                            Command="{Binding ReplaceAllCommand}"
+                            FontSize="12"
+                            Foreground="#222222"
+                            OriginBottomHeight="3"
+                            Style="{DynamicResource VectorTextButtonStyle}"
+                            Text="全部替换" />
+                    </StackPanel>
+                    <TextBlock
+                        FontFamily="Microsoft YaHei UI"
+                        FontSize="12"
+                        Foreground="#555555"
+                        Text="{Binding FindStatus}"
+                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <!--  审阅面板  -->
+            <Border
+                Width="430"
+                MaxHeight="640"
+                Margin="0,10,18,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Grid.ColumnSpan="3"
+                Style="{StaticResource PanelCardStyle}"
+                Visibility="{Binding IsReviewPanelOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Container:VectorScrollViewer HorizontalScrollBarVisibility="Disabled" Style="{DynamicResource VectorScrollViewerStyle}" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <VectorButton:VectorTextButton
+                                DockPanel.Dock="Right"
+                                Height="26"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding ToggleReviewPanelCommand}"
+                                Foreground="#222222"
+                                OriginBottomHeight="2"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="收起" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontFamily="Microsoft YaHei UI"
+                                FontSize="16"
+                                FontWeight="Bold"
+                                Foreground="#222222"
+                                Text="审阅" />
+                        </DockPanel>
+                        <TextBlock
+                            Margin="0,0,0,6"
+                            FontFamily="Microsoft YaHei UI"
+                            FontSize="12"
+                            Foreground="#555555"
+                            Text="{Binding ReviewStatus}"
+                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                            <VectorButton:VectorTextButton
+                                Width="66"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding PreviousReviewItemCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="上一条" />
+                            <VectorButton:VectorTextButton
+                                Width="66"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding NextReviewItemCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="下一条" />
+                            <VectorCheckBox:VectorTextCheckBox
+                                Margin="0,0,10,0"
+                                FontSize="12"
+                                IsChecked="{Binding IsTrackChangesEnabled, Mode=TwoWay}"
+                                Style="{DynamicResource VectorTextCheckBoxStyle}"
+                                Text="修订模式" />
+                            <VectorCheckBox:VectorTextCheckBox
+                                FontSize="12"
+                                IsChecked="{Binding ShowReviewComments, Mode=TwoWay}"
+                                Style="{DynamicResource VectorTextCheckBoxStyle}"
+                                Text="显示批注" />
+                        </StackPanel>
+                        <TextBlock
+                            Margin="0,0,0,4"
+                            FontFamily="Microsoft YaHei UI"
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="#222222"
+                            Text="批注" />
+                        <Border
+                            Height="110"
+                            Margin="0,0,18,6"
+                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.96}"
+                            BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.58}"
+                            BorderThickness="1">
+                            <Container:VectorListView
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.96}"
+                                BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.58}"
+                                BorderThickness="0"
+                                Foreground="#222222"
+                                ItemsSource="{Binding Comments}"
+                                SelectedItem="{Binding SelectedComment, Mode=TwoWay}"
+                                Style="{DynamicResource VectorListViewStyle}">
+                                <Container:VectorListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="3,2" Background="Transparent">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Grid.Column="0"
+                                                FontFamily="Microsoft YaHei UI"
+                                                FontSize="12"
+                                                Foreground="#222222"
+                                                Text="{Binding DisplayText}"
+                                                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                            <Path
+                                                Grid.Column="1"
+                                                Width="12" Height="12" Margin="6,0,2,0"
+                                                VerticalAlignment="Center"
+                                                Data="M 1,6 L 4.5,9.5 L 11,2.5"
+                                                Stroke="#2E7D32" StrokeThickness="1.8"
+                                                StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </Container:VectorListView.ItemTemplate>
+                            </Container:VectorListView>
+                        </Border>
+                        <StackPanel
+                            Margin="0,0,0,8"
+                            Visibility="{Binding HasCommentSelection, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock
+                                Margin="0,0,0,4"
+                                FontFamily="Microsoft YaHei UI"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="#222222"
+                                Text="编辑所选批注" />
+                            <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                <TextBlock
+                                    Width="42"
+                                    VerticalAlignment="Center"
+                                    FontFamily="Microsoft YaHei UI"
+                                    FontSize="12"
+                                    Foreground="#555555"
+                                    Text="作者" />
+                                <Input:VectorTextBox
+                                    Width="340"
+                                    Height="28"
+                                    VerticalContentAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="#222222"
+                                    Style="{DynamicResource VectorTextBoxStyle}"
+                                    Text="{Binding CommentEditAuthor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    ThemeBackground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.88}"
+                                    WaterMarkerBrush="#888888"
+                                    WaterMarkerText="批注作者" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                <TextBlock
+                                    Width="42"
+                                    VerticalAlignment="Center"
+                                    FontFamily="Microsoft YaHei UI"
+                                    FontSize="12"
+                                    Foreground="#555555"
+                                    Text="内容" />
+                                <Input:VectorTextBox
+                                    Width="340"
+                                    Height="28"
+                                    VerticalContentAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="#222222"
+                                    Style="{DynamicResource VectorTextBoxStyle}"
+                                    Text="{Binding CommentEditText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    ThemeBackground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.88}"
+                                    WaterMarkerBrush="#888888"
+                                    WaterMarkerText="批注内容" />
+                            </StackPanel>
+                            <VectorButton:VectorTextButton
+                                Width="86"
+                                Height="28"
+                                HorizontalAlignment="Left"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding SaveSelectedCommentCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="保存批注" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,8" Orientation="Horizontal">
+                            <Input:VectorTextBox
+                                Width="160"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                VerticalContentAlignment="Center"
+                                FontSize="12"
+                                Foreground="#222222"
+                                Style="{DynamicResource VectorTextBoxStyle}"
+                                Text="{Binding NewCommentText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                ThemeBackground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.88}"
+                                WaterMarkerBrush="#888888"
+                                WaterMarkerText="批注内容" />
+                            <VectorButton:VectorTextButton
+                                Width="86"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding NewCommentFromSelectionCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="新建批注" />
+                            <VectorButton:VectorTextButton
+                                Width="58"
+                                Height="28"
+                                Margin="0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding DeleteSelectedCommentCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="删除" />
+                        </StackPanel>
+                        <TextBlock
+                            Margin="0,0,0,4"
+                            FontFamily="Microsoft YaHei UI"
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="#222222"
+                            Text="修订" />
+                        <Border
+                            Height="140"
+                            Margin="0,0,18,6"
+                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.96}"
+                            BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.58}"
+                            BorderThickness="1">
+                            <Container:VectorListView
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.96}"
+                                BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.58}"
+                                BorderThickness="0"
+                                Foreground="#222222"
+                                ItemsSource="{Binding Revisions}"
+                                SelectedItem="{Binding SelectedRevision, Mode=TwoWay}"
+                                Style="{DynamicResource VectorListViewStyle}">
+                                <Container:VectorListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="3,2" Background="Transparent">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Grid.Column="0"
+                                                FontFamily="Microsoft YaHei UI"
+                                                FontSize="12"
+                                                Foreground="#222222"
+                                                Text="{Binding Summary}"
+                                                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                            <Path
+                                                Grid.Column="1"
+                                                Width="12" Height="12" Margin="6,0,2,0"
+                                                VerticalAlignment="Center"
+                                                Data="M 1,6 L 4.5,9.5 L 11,2.5"
+                                                Stroke="#2E7D32" StrokeThickness="1.8"
+                                                StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </Container:VectorListView.ItemTemplate>
+                            </Container:VectorListView>
+                        </Border>
+                        <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                            <Input:VectorTextBox
+                                Width="160"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                VerticalContentAlignment="Center"
+                                FontSize="12"
+                                Foreground="#222222"
+                                Style="{DynamicResource VectorTextBoxStyle}"
+                                Text="{Binding NewRevisionText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                ThemeBackground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.88}"
+                                WaterMarkerBrush="#888888"
+                                WaterMarkerText="修订文本" />
+                            <VectorButton:VectorTextButton
+                                Width="78"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding AddInsertRevisionCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="插入修订" />
+                            <VectorButton:VectorTextButton
+                                Width="78"
+                                Height="28"
+                                Margin="0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding AddReplaceRevisionCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="替换修订" />
+                        </StackPanel>
+                        <WrapPanel Margin="0,0,0,4">
+                            <VectorButton:VectorTextButton
+                                Width="66"
+                                Height="28"
+                                Margin="0,0,4,4"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding AcceptSelectedRevisionCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="接受" />
+                            <VectorButton:VectorTextButton
+                                Width="66"
+                                Height="28"
+                                Margin="0,0,4,4"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding RejectSelectedRevisionCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="拒绝" />
+                            <VectorButton:VectorTextButton
+                                Width="82"
+                                Height="28"
+                                Margin="0,0,4,4"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding AcceptAllRevisionsCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="全部接受" />
+                            <VectorButton:VectorTextButton
+                                Width="82"
+                                Height="28"
+                                Margin="0,0,4,4"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding RejectAllRevisionsCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="全部拒绝" />
+                        </WrapPanel>
+                        <TextBlock
+                            Margin="0,4,0,0"
+                            FontFamily="Microsoft YaHei UI"
+                            FontSize="11"
+                            Foreground="#666666"
+                            Text="批注与修订只保存在成书工程中，不写入成书命令"
+                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Container:VectorScrollViewer>
+            </Border>
+
+            <!--  比较/合并设置面板  -->
+            <Border
+                Width="470"
+                MaxHeight="620"
+                Margin="0,0,0,40"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Grid.ColumnSpan="3"
+                Style="{StaticResource PanelCardStyle}"
+                Visibility="{Binding IsComparePanelOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Container:VectorScrollViewer HorizontalScrollBarVisibility="Disabled" Style="{DynamicResource VectorScrollViewerStyle}" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <VectorButton:VectorTextButton
+                                DockPanel.Dock="Right"
+                                Height="26"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding ToggleComparePanelCommand}"
+                                Foreground="#222222"
+                                OriginBottomHeight="2"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="收起" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontFamily="Microsoft YaHei UI"
+                                FontSize="16"
+                                FontWeight="Bold"
+                                Foreground="#222222"
+                                Text="比较与合并设置" />
+                        </DockPanel>
+                        <WrapPanel Margin="0,0,0,8">
+                            <VectorCheckBox:VectorTextCheckBox
+                                Margin="0,0,12,4"
+                                FontSize="12"
+                                IsChecked="{Binding CompareText, Mode=TwoWay}"
+                                Style="{DynamicResource VectorTextCheckBoxStyle}"
+                                Text="文字" />
+                            <VectorCheckBox:VectorTextCheckBox
+                                Margin="0,0,12,4"
+                                FontSize="12"
+                                IsChecked="{Binding CompareFormat, Mode=TwoWay}"
+                                Style="{DynamicResource VectorTextCheckBoxStyle}"
+                                Text="格式" />
+                            <VectorCheckBox:VectorTextCheckBox
+                                Margin="0,0,12,4"
+                                FontSize="12"
+                                IsChecked="{Binding CompareEvents, Mode=TwoWay}"
+                                Style="{DynamicResource VectorTextCheckBoxStyle}"
+                                Text="事件" />
+                            <VectorCheckBox:VectorTextCheckBox
+                                Margin="0,0,12,4"
+                                FontSize="12"
+                                IsChecked="{Binding CompareComments, Mode=TwoWay}"
+                                Style="{DynamicResource VectorTextCheckBoxStyle}"
+                                Text="批注" />
+                            <VectorCheckBox:VectorTextCheckBox
+                                Margin="0,0,12,4"
+                                FontSize="12"
+                                IsChecked="{Binding CompareRevisions, Mode=TwoWay}"
+                                Style="{DynamicResource VectorTextCheckBoxStyle}"
+                                Text="修订" />
+                        </WrapPanel>
+                        <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                            <TextBlock
+                                Width="84"
+                                VerticalAlignment="Center"
+                                FontFamily="Microsoft YaHei UI"
+                                FontSize="12"
+                                Foreground="#555555"
+                                Text="修订显示级别" />
+                            <VectorComboBox:VectorTextComboBox
+                                Width="140"
+                                Height="30"
+                                Margin="0,0,12,0"
+                                ArrowMargin="2"
+                                Foreground="#222222"
+                                ItemsSource="{Binding CompareGranularities}"
+                                SelectedItem="{Binding SelectedCompareGranularity, Mode=TwoWay}"
+                                Style="{DynamicResource VectorTextComboBoxStyle}"
+                                Title="级别" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,8" Orientation="Horizontal">
+                            <TextBlock
+                                Width="84"
+                                VerticalAlignment="Center"
+                                FontFamily="Microsoft YaHei UI"
+                                FontSize="12"
+                                Foreground="#555555"
+                                Text="将更改标记为" />
+                            <Input:VectorTextBox
+                                Width="300"
+                                Height="30"
+                                VerticalContentAlignment="Center"
+                                FontSize="12"
+                                Foreground="#222222"
+                                Style="{DynamicResource VectorTextBoxStyle}"
+                                Text="{Binding CompareMarkAuthor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                ThemeBackground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.88}"
+                                WaterMarkerBrush="#888888"
+                                WaterMarkerText="修订作者名称" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                            <VectorButton:VectorTextButton
+                                Width="112"
+                                Height="30"
+                                Margin="0,0,6,0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding CompareDocumentsCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="比较文档..." />
+                            <VectorButton:VectorTextButton
+                                Width="112"
+                                Height="30"
+                                Margin="0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.80}"
+                                Command="{Binding MergeDocumentsCommand}"
+                                FontSize="12"
+                                Foreground="#222222"
+                                OriginBottomHeight="3"
+                                Style="{DynamicResource VectorTextButtonStyle}"
+                                Text="合并文档..." />
+                        </StackPanel>
+                        <TextBlock
+                            FontFamily="Microsoft YaHei UI"
+                            FontSize="11"
+                            Foreground="#666666"
+                            Text="比较/合并会生成未保存的新工程，不覆盖原文件；冲突修订并排保留待人工处理"
+                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Container:VectorScrollViewer>
+            </Border>
+            <!--  插入-公式：表达式编辑器 + 实时预览  -->
+            <Border Width="460" MaxHeight="440" Margin="0,24,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="30" Style="{StaticResource PanelCardStyle}" Visibility="{Binding IsFormulaPanelOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Margin="12">
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock VerticalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="15" FontWeight="Bold" Foreground="#222222" Text="插入公式" />
+                    </DockPanel>
+                    <TextBlock FontFamily="Microsoft YaHei UI" FontSize="11" Foreground="#666666" Text="支持常用 LaTeX 子集：\frac{a+b}{c}、\sqrt{x}、x^2、x_1、\alpha、\sum、\int 等；输出可读 Unicode 单行文本。" TextWrapping="Wrap" />
+                    <Input:VectorTextBox Height="34" Margin="0,8,0,0" Style="{DynamicResource VectorTextBoxStyle}" Text="{Binding FormulaInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Border Margin="0,8,0,0" Padding="8,6" Background="#FFF9EC" BorderBrush="#C9B48A" BorderThickness="1" CornerRadius="2">
+                        <TextBlock FontFamily="Microsoft YaHei UI" FontSize="15" Foreground="#222222" Text="{Binding FormulaPreview}" TextWrapping="Wrap" />
+                    </Border>
+                    <TextBlock Margin="0,4,0,0" FontFamily="Microsoft YaHei UI" FontSize="12" Foreground="#B02E26" Text="{Binding FormulaError}" TextWrapping="Wrap" />
+                    <StackPanel Margin="0,10,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+                        <VectorButton:VectorTextButton Width="88" Height="32" Margin="0,0,6,0" Command="{Binding InsertFormulaCommand}" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="插入公式" ToolTip="在左侧树文本编辑框光标处插入；否则追加到选中文本节点" />
+                        <VectorButton:VectorTextButton Width="72" Height="32" Command="{Binding CloseInsertPanelsCommand}" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="关闭" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!--  插入-符号：分类浮动面板，点击后在光标处插入并保持打开  -->
+            <Border Width="600" MaxHeight="500" Margin="0,24,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="30" Style="{StaticResource PanelCardStyle}" Visibility="{Binding IsSymbolPanelOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Margin="12">
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock VerticalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="15" FontWeight="Bold" Foreground="#222222" Text="插入符号" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding SymbolCategories}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <VectorButton:VectorFlatTextButton MinWidth="52" Height="28" Margin="0,0,4,4" Command="{Binding DataContext.SelectSymbolCategoryCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" CommandParameter="{Binding}" Style="{DynamicResource VectorFlatTextButtonStyle}" Text="{Binding Name}" ToolTip="选择符号分类" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Margin="0,6,0,0" Padding="6" Background="#FFF9EC" BorderBrush="#C9B48A" BorderThickness="1" CornerRadius="2">
+                        <ItemsControl ItemsSource="{Binding SelectedSymbolCategory.Symbols}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <VectorButton:VectorFlatTextButton Width="42" Height="34" Margin="0,0,2,2" Command="{Binding DataContext.InsertSymbolCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" CommandParameter="{Binding}" FontSize="17" Style="{DynamicResource VectorFlatTextButtonStyle}" Text="{Binding}" ToolTip="点击插入到左侧树文本光标处" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <StackPanel Margin="0,10,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+                        <VectorButton:VectorTextButton Width="72" Height="32" Command="{Binding CloseInsertPanelsCommand}" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="关闭" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!--  插入-编号：样式选择、应用编号、清除编号  -->
+            <Border Width="420" MaxHeight="420" Margin="0,24,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="30" Style="{StaticResource PanelCardStyle}" Visibility="{Binding IsNumberingPanelOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <StackPanel Margin="12">
+                    <TextBlock Margin="0,0,0,6" FontFamily="Microsoft YaHei UI" FontSize="15" FontWeight="Bold" Foreground="#222222" Text="插入编号" />
+                    <TextBlock FontFamily="Microsoft YaHei UI" FontSize="11" Foreground="#666666" Text="选中文本节点时仅对该节点应用；否则对当前页全部非空正文段落应用。重复应用同一样式会先清除旧编号，不会叠加。" TextWrapping="Wrap" />
+                    <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding NumberingStyles}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <VectorButton:VectorFlatTextButton MinWidth="58" Height="32" Margin="0,0,4,4" Command="{Binding DataContext.SelectNumberingStyleCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" CommandParameter="{Binding Key}" Style="{DynamicResource VectorFlatTextButtonStyle}" Text="{Binding Label}" ToolTip="选择编号样式" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Margin="0,10,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+                        <VectorButton:VectorTextButton Width="98" Height="32" Margin="0,0,6,0" Command="{Binding ApplySelectedNumberingCommand}" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="应用编号" />
+                        <VectorButton:VectorTextButton Width="98" Height="32" Margin="0,0,6,0" Command="{Binding ClearNumberingCommand}" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="清除编号" />
+                        <VectorButton:VectorTextButton Width="68" Height="32" Command="{Binding CloseInsertPanelsCommand}" Foreground="#222222" OriginBottomHeight="2" Style="{DynamicResource VectorTextButtonStyle}" Text="关闭" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!--  窗口切换浮层：由 WrittenBookView 代码填充打开的子窗口列表  -->
+            <Border x:Name="SwitchWindowPopup" Width="320" MaxHeight="420" Margin="0,10,18,0" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="50" Style="{StaticResource PanelCardStyle}" Visibility="Collapsed">
+                <StackPanel Margin="10">
+                    <TextBlock Margin="4,2,4,8" FontFamily="Microsoft YaHei UI" FontSize="14" FontWeight="Bold" Foreground="#222222" Text="切换窗口" />
+                    <StackPanel x:Name="SwitchWindowStack" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+    </Grid>
 </Container:VectorWindow>

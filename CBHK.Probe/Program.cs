@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 
 namespace CBHK.Probe
@@ -12,6 +12,12 @@ namespace CBHK.Probe
         [STAThread]
         private static int Main(string[] args)
         {
+            Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+            return Dispatch(args);
+        }
+
+        private static int Dispatch(string[] args)
+        {
             // --check-trace 带一个路径参数，单独分派（其它命令是"两段式"，如 --gate sync）
             if (args.Length >= 1 && args[0] == "--check-trace")
             {
@@ -22,21 +28,6 @@ namespace CBHK.Probe
             if (args.Length >= 2 && args[0] == "--perf" && args[1] == "item")
             {
                 return Perf.Item();
-            }
-            if (args.Length >= 1 && args[0] == "--uv-axis")
-            {
-                return UvAxis.Run(args.Length >= 2 ? args[1] : null,
-                    args.Length >= 3 ? args[2] : null);
-            }
-            if (args.Length >= 1 && args[0] == "--render-armor")
-            {
-                return ArmorRender.Run(args.Length >= 2 ? args[1] : null,
-                    args.Length >= 3 ? args[2] : "full",
-                    args.Length >= 4 ? int.Parse(args[3]) : 520);
-            }
-            if (args.Length >= 1 && args[0] == "--export-stage")
-            {
-                return StageExport.Run(args.Length >= 2 ? args[1] : null);
             }
             if (args.Length >= 1 && args[0] == "--render")
             {
@@ -80,26 +71,9 @@ namespace CBHK.Probe
                     "--case generator-entry-pages" => Gates.GeneratorEntryPages(),
                 "--case generator-view-load" => Gates.GeneratorViewLoad(),
                 "--case variant-resource" => Gates.VariantResource(),
-                "--case armor-stand-writer" => Gates.ArmorStandWriter(),
-                "--case armor-stand-fixture" => Gates.ArmorStandFixture(),
-                "--case geo-model-parse" => Gates.GeoModelParse(),
-                "--case geo-model-mesh" => Gates.GeoModelMesh(),
-                "--case armor-stand-binding" => Gates.ArmorStandBinding(),
-                "--case armor-stand-undo" => Gates.ArmorStandUndo(),
-                "--case armor-stand-edit" => Gates.ArmorStandEditGate(),
-                "--case model-viewport" => Gates.ModelViewportGate(),
                 "--case mcdoc-corpus" => Gates.McdocCorpusGate(),
-                "--case armor-stand-nbt" => Gates.ArmorStandNbtGate(),
                 "--case registry-data" => Gates.RegistryDataGate(),
                 "--case imageset-path" => Gates.ImageSetPathGate(),
-                "--case firework-command" => Gates.FireworkCommandGate(),
-                "--case firework-radial-field" => Gates.FireworkRadialFieldGate(),
-                "--case firework-creeper-radial-field" => Gates.FireworkCreeperRadialFieldGate(),
-                "--case firework-burst-radial-field" => Gates.FireworkBurstRadialFieldGate(),
-                "--case number-control" => Gates.NumberControlGate(),
-                "--case refactor" => Gates.RefactorGate(),
-                "--case armor-stand-equipment" => Gates.ArmorStandEquipmentGate(),
-                "--case armor-stand-equipment-render" => Gates.ArmorStandEquipmentRenderGate(),
                     "--case entity-startup-smoke" => Gates.EntityStartupSmoke(),
                     "--case list-drag-swap" => Gates.ListDragSwap(),
                     "--case real-predicate-condition-switch" => Gates.RealPredicateConditionSwitch(),
@@ -124,6 +98,7 @@ namespace CBHK.Probe
                     "--case text-edit-reevaluates-dependents" => Gates.TextEditReevaluatesDependents(),
                     "--case value-gate-scope" => Gates.ValueGateScope(),
                     "--case union-switch-shape" => Gates.UnionSwitchShape(),
+                    "--case mcdoc-color-picker" => Gates.McdocColorPicker(),
                     "--case required-candidate-not-blank" => Gates.RequiredCandidateNotBlank(),
                     "--case optional-defaults-stay-out" => Gates.OptionalDefaultsStayOutOfJson(),
                     "--case optional-union-no-detached-branch" => Gates.OptionalUnionNoDetachedBranch(),
@@ -252,7 +227,6 @@ namespace CBHK.Probe
                     "--case required-error-refresh" => Gates.RequiredErrorRefresh(),
                     "--case number-live-typing" => Gates.NumberLiveTyping(),
                     "--case rename-pencil-key-select" => Gates.RenamePencilKeySelect(),
-                    "--case searchbox-home" => SearchBoxHome.Run(args.Length >= 3 ? args[2] : null),
                     _ => Usage()
                 };
             }

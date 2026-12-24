@@ -1,416 +1,241 @@
-using CBHK.CustomControl.Container;
 using CBHK.Interface.Visual;
-using CBHK.Model.Data;
 using CBHK.Utility.Visual.MessageTip;
-using CBHK.Utility.Time;
 using CBHK.View.Component.Datapack.EditPage;
-using CBHK.View.Component.Datapack.HomePage;
 using CBHK.View.Generator;
 using CBHK.ViewModel.Component.Datapack.EditPage;
 using CBHK.ViewModel.Generator;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using Prism.Ioc;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Datapack.HomePage
 {
-    public partial class HomePageViewModel(IContainerProvider container, Resource Resource) : ObservableObject, IPageViewModel
+    public partial class HomePageViewModel : ObservableObject, IPageViewModel
     {
-        #region Field
-        private IContainerProvider container = container;
-        /// <summary>
-        /// 白色
-        /// </summary>
-        private SolidColorBrush whiteBrush = new((Color)ColorConverter.ConvertFromString("#FFFFFF"));
-        /// <summary>
-        /// 透明
-        /// </summary>
-        private SolidColorBrush transparentBrush = new((Color)ColorConverter.ConvertFromString("Transparent"));
+        private readonly string recentFolder = Path.Combine(AppContext.BaseDirectory, @"Resource\Configs\Datapack\Data\RecentTemplates");
+        private DatapackView dataPack;
+        private List<RecentProject> projects = [];
+        private bool initialized;
 
-        /// <summary>
-        /// 近期的解决方案
-        /// </summary>
-        public string RecentSolutionFolderPath = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\Datapack\Data\RecentTemplates";
+        public MessagePopup MessagePopup { get; set; }
 
-        /// <summary>
-        /// 近期内容载入逻辑锁
-        /// </summary>
-        object RecentContentLoadLock = new();
-
-        /// <summary>
-        /// 主窗体引用
-        /// </summary>
-        DatapackView dataPack = null;
-        #endregion
-
-        #region Property
-        /// <summary>
-        /// 搜索历史解决方案文本
-        /// </summary>
         [ObservableProperty]
         private string searchText = "";
 
-        /// <summary>
-        /// 近期内容父级日期节点
-        /// </summary>
         [ObservableProperty]
-        public ObservableCollection<TreeViewItem> recentContentDateItemList =
-                [
-                    new TreeViewItem() { Margin = new Thickness(0,2,0,0), Header = "已固定",Tag = "Fixed",IsExpanded = true,Visibility = Visibility.Collapsed},
-                    new TreeViewItem() { Margin = new Thickness(0,2,0,0), Header = "一天内",Tag = "ToDay",IsExpanded = true,Visibility = Visibility.Collapsed},
-                    new TreeViewItem() { Margin = new Thickness(0,2,0,0), Header = "一天前",Tag = "Yesterday",IsExpanded = true,Visibility = Visibility.Collapsed },
-                    new TreeViewItem() { Margin = new Thickness(0,2,0,0), Header = "一周内",Tag = "ThisWeek",IsExpanded = true,Visibility = Visibility.Collapsed },
-                    new TreeViewItem() { Margin = new Thickness(0,2,0,0), Header = "上周",Tag = "LastWeek",IsExpanded = true , Visibility = Visibility.Collapsed},
-                    new TreeViewItem() { Margin = new Thickness(0,2,0,0), Header = "更早",Tag = "Earlier",IsExpanded = true , Visibility = Visibility.Collapsed}
-                ];
+        private IReadOnlyList<RecentGroup> groups = [];
 
-        /// <summary>
-        /// 搜索结果数据源
-        /// </summary>
         [ObservableProperty]
-        private ObservableCollection<FrameworkElement> recentItemSearchResults = [];
+        private string status = "";
 
-        /// <summary>
-        /// 历史内容节点视图可见性
-        /// </summary>
         [ObservableProperty]
-        private Visibility recentItemTreeViewVisibility = Visibility.Visible;
+        private string updateDate = HomePageDate.GetLocalDate();
 
-        /// <summary>
-        /// 搜索结果视图可见性
-        /// </summary>
         [ObservableProperty]
-        private Visibility searchResultViewerVisibility = Visibility.Collapsed;
+        private string emptyHint = "正在读取最近的项目…";
 
-        public MessagePopup MessagePopup { get; set; }
-        #endregion
-
-        /// <summary>
-        /// 使用右下角箭头获取数据包所在窗体的调度器以执行异步任务：加载固定和非固定的近期解决方案
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public async void RightArrowLoaded(object sender,RoutedEventArgs e)
+        public async Task InitializeAsync(DatapackView window)
         {
-            TextBlock textBlock = sender as TextBlock;
-            dataPack = Window.GetWindow(textBlock) as DatapackView;
-            DatapackViewModel context = dataPack.DataContext as DatapackViewModel;
-            //未加载过模板窗体说明需要载入近期解决方案
-            if(context.TemplateSelectPage is null)
-            {
-                await RecentSolutionsLoaded();
-            }
-            #region 载入分页框架
-            DependencyObject frame = null;
-            if (frame is null)
-            {
-                frame = VisualTreeHelper.GetParent(context.HomePage);
-                while (frame is null || frame is ContentPresenter)
-                    frame = VisualTreeHelper.GetParent(frame);
-                context.Frame = frame;
-            }
-            #endregion
-        }
-
-        /// <summary>
-        /// 异步载入历史解决方案节点链表
-        /// </summary>
-        /// <returns></returns>
-        private async Task RecentSolutionsLoaded()
-        {
-            List<bool> HaveChildren = [];
-            bool NoLongerNeedInit = false;
-            foreach (TreeViewItem item in RecentContentDateItemList)
-            {
-                HaveChildren.Add(item.Items.Count > 0);
-            }
-            foreach (bool item in HaveChildren)
-            {
-                NoLongerNeedInit |= item;
-            }
-
-            if (NoLongerNeedInit)
+            dataPack = window;
+            if (initialized)
             {
                 return;
             }
-            BindingOperations.EnableCollectionSynchronization(RecentContentDateItemList, RecentContentLoadLock);
-            await Task.Run(() =>
-            {
-                lock (RecentContentLoadLock)
-                {
-                    if (Directory.Exists(RecentSolutionFolderPath))
-                    {
-                        string[] Contents = Directory.GetFiles(RecentSolutionFolderPath);
-                        _ = dataPack.Dispatcher.InvokeAsync(() =>
-                        {
-                            RecentContentDateItemList.All(item =>
-                            {
-                                item.Foreground = whiteBrush;
-                                return true;
-                            });
-                            for (int i = 0; i < Contents.Length; i++)
-                            {
-                                JObject data = JObject.Parse(File.ReadAllText(Contents[i]));
-                                string Description = "";
-                                bool IsStable = false;
-                                if (data.SelectToken("stable") is JToken stable)
-                                {
-                                    IsStable = bool.Parse(stable.ToString());
-                                }
-                                if (data.SelectToken("Description") is JToken description)
-                                {
-                                    Description = description.ToString();
-                                }
-                                RecentTreeItem recentTreeItem = new()
-                                {
-                                    HorizontalAlignment = HorizontalAlignment.Left,
-                                    VerticalAlignment = VerticalAlignment.Top
-                                };
-                                recentTreeItem.Title.Text = Path.GetFileName(Contents[i]);
-                                recentTreeItem.Path.Text = Contents[i];
-                                recentTreeItem.ModifyDate.Text = File.GetLastWriteTime(Contents[i]).ToString("yyyy/M/d HH:mm");
-                                VectorTreeViewItem newNode = new()
-                                {
-                                    Style = Application.Current.Resources["VectorTreeViewItem"] as Style,
-                                    Margin = new Thickness(0, 0, 0, 10),
-                                    Header = recentTreeItem,
-                                    Foreground = whiteBrush,
-                                    ToolTip = "打开解决方案\r\n" + Contents[i],
-                                    Uid = Contents[i],
-                                    Tag = Contents[i]
-                                };
-                                newNode.MouseLeftButtonUp += OpenSolution_MouseLeftButtonUp;
-                                ToolTipService.SetBetweenShowDelay(newNode, 0);
-                                ToolTipService.SetInitialShowDelay(newNode, 0);
+            initialized = true;
+            await Task.WhenAll(LoadProjectsAsync(), LoadUpdateDateAsync(window));
+        }
 
-                                if (!IsStable)
-                                {
-                                    string timeMarker = TimeDifferenceCalculater.Calculate(File.GetLastWriteTime(Contents[i]));
-                                    _ = RecentContentDateItemList.All(item =>
-                                    {
-                                        if (item.Header.ToString() == timeMarker)
-                                        {
-                                            item.Visibility = Visibility.Visible;
-                                            item.Items.Add(newNode);
-                                        }
-                                        return true;
-                                    });
-                                }
-                                else
-                                {
-                                    RotateTransform rotateTransform = recentTreeItem.pinBox.RenderTransform as RotateTransform;
-                                    rotateTransform.Angle = 0;
-                                    RecentContentDateItemList[0].Items.Add(newNode);
-                                }
-                            }
-                            if (RecentContentDateItemList[0].Items.Count > 0)
-                            {
-                                RecentContentDateItemList[0].Visibility = Visibility.Visible;
-                            }
-                        });
-                    }
+        private async Task LoadUpdateDateAsync(DatapackView window)
+        {
+            using CancellationTokenSource cancellation = new();
+            void CancelLookup(object sender, EventArgs args)
+            {
+                cancellation.Cancel();
+            }
+
+            window.Closed += CancelLookup;
+            try
+            {
+                // 系统代理发现也可能阻塞，和项目加载分开执行。
+                string date = await Task.Run(() => HomePageDate.GetRemoteDateAsync(cancellation.Token));
+                if (!cancellation.IsCancellationRequested && date != null)
+                {
+                    UpdateDate = date;
                 }
-            });
+            }
+            finally
+            {
+                window.Closed -= CancelLookup;
+            }
         }
 
-        /// <summary>
-        /// 搜索具有指定标题的近期解决方案
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        private async Task LoadProjectsAsync()
         {
-            if (SearchText.Length > 0)
+            try
             {
-                Task.Run(() =>
+                projects = await Task.Run(ReadRecentProjects);
+                RefreshGroups();
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                EmptyHint = "无法读取最近的项目";
+                Status = error.Message;
+            }
+        }
+
+        private List<RecentProject> ReadRecentProjects()
+        {
+            List<RecentProject> result = [];
+            if (!Directory.Exists(recentFolder))
+            {
+                return result;
+            }
+
+            foreach (string path in Directory.EnumerateFiles(recentFolder))
+            {
+                try
                 {
-                    dataPack.Dispatcher.InvokeAsync(() =>
-                    {
-                        RecentItemSearchResults.Clear();
-                        foreach (var headItem in RecentContentDateItemList)
-                        {
-                            foreach (VectorTreeViewItem contentItem in headItem.Items)
-                            {
-                                RecentTreeItem recentTreeItem = contentItem.Header as RecentTreeItem;
-                                RecentTreeItem newRecentTreeItem = new();
-                                newRecentTreeItem.pinBox.Margin = new Thickness(0, 0, 5, 0);
-                                newRecentTreeItem.Icon.Source = recentTreeItem.Icon.Source;
-                                newRecentTreeItem.Title.Text = recentTreeItem.Title.Text;
-                                newRecentTreeItem.Path.Text = recentTreeItem.Path.Text;
-                                newRecentTreeItem.ModifyDate.Text = recentTreeItem.ModifyDate.Text;
-
-                                string currentValue = recentTreeItem.Title.Text;
-                                if (currentValue == SearchText || currentValue.StartsWith(SearchText) || Regex.IsMatch(currentValue, SearchText, RegexOptions.IgnoreCase))
-                                {
-                                    VectorTreeViewItem richTreeViewItems = new()
-                                    {
-                                        Margin = new Thickness(0, 0, 0, 10),
-                                        MinHeight = 35,
-                                        Header = newRecentTreeItem,
-                                        Tag = contentItem.Tag,
-                                        Uid = contentItem.Uid,
-                                        Foreground = contentItem.Foreground,
-                                        ToolTip = contentItem.ToolTip
-                                    };
-                                    ToolTipService.SetBetweenShowDelay(richTreeViewItems, 0);
-                                    ToolTipService.SetInitialShowDelay(richTreeViewItems, 0);
-                                    RecentItemSearchResults.Add(richTreeViewItems);
-                                }
-                            }
-                        }
-                        //如果搜索到了结果，则隐藏近期解决方案视图并且开启搜索视图
-                        //转换两个视图的可见性
-                        RecentItemTreeViewVisibility = Visibility.Collapsed;
-                        SearchResultViewerVisibility = Visibility.Visible;
-                        if (RecentItemSearchResults.Count == 0)
-                        {
-                            RecentItemSearchResults.Add(new TextBlock() { Text = $"未找到\"{SearchText}\"相关的结果", Foreground = whiteBrush, TextWrapping = TextWrapping.WrapWithOverflow });
-                        }
-                    });
-                });
+                    JObject data = JObject.Parse(File.ReadAllText(path));
+                    bool.TryParse(data["stable"]?.ToString(), out bool pinned);
+                    string folder = (data["Datapacks"] as JArray)?.First?.ToString();
+                    result.Add(new RecentProject(path, string.IsNullOrWhiteSpace(folder) ? Path.GetDirectoryName(path) : folder,
+                        File.GetLastWriteTime(path), pinned));
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+                {
+                    // 单个损坏或正在写入的记录不影响其他项目。
+                    System.Diagnostics.Trace.TraceWarning("读取最近项目 {0} 失败：{1}", path, error.Message);
+                }
             }
-            else
+            return result.OrderByDescending(item => item.Modified).ToList();
+        }
+
+        partial void OnSearchTextChanged(string value)
+        {
+            RefreshGroups();
+        }
+
+        [RelayCommand]
+        private void ClearSearch()
+        {
+            SearchText = "";
+        }
+
+        [RelayCommand]
+        private void RefreshGroups()
+        {
+            string query = SearchText.Trim();
+            DateTime today = DateTime.Today;
+            DateTime monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+            string[] labels = ["已固定", "今天", "昨天", "本周", "上周", "更早"];
+            int GroupIndex(RecentProject item)
             {
-                //转换两个视图的可见性
-                RecentItemTreeViewVisibility = Visibility.Visible;
-                SearchResultViewerVisibility = Visibility.Collapsed;
+                if (item.IsPinned) return 0;
+                DateTime day = item.Modified.Date;
+                if (day >= today) return 1;
+                if (day == today.AddDays(-1)) return 2;
+                if (day >= monday) return 3;
+                return day >= monday.AddDays(-7) ? 4 : 5;
+            }
+
+            // 保留原有的名称正则搜索；输入路径或尚未输完的表达式时仍可按字面匹配。
+            Regex pattern = null;
+            if (query.Length > 0)
+            {
+                try
+                {
+                    pattern = new Regex(query, RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(40));
+                }
+                catch (ArgumentException) { }
+            }
+            bool Matches(RecentProject item)
+            {
+                if (item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    item.Folder.Contains(query, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+                try
+                {
+                    return pattern?.IsMatch(item.Name) == true;
+                }
+                catch (RegexMatchTimeoutException)
+                {
+                    pattern = null;
+                    return false;
+                }
+            }
+
+            Groups = projects.Where(Matches).GroupBy(GroupIndex).OrderBy(group => group.Key)
+                .Select(group => new RecentGroup(labels[group.Key], group.ToList())).ToList();
+            EmptyHint = query.Length == 0 ? "暂无最近使用的项目" : "没有匹配的项目";
+            Status = query.Length == 0 ? "" : $"找到 {Groups.Sum(group => group.Items.Count)} 个项目";
+        }
+
+        [RelayCommand]
+        private void TogglePin(RecentProject project)
+        {
+            int index = projects.IndexOf(project);
+            if (index >= 0)
+            {
+                projects[index] = project with { IsPinned = !project.IsPinned };
+                RefreshGroups();
             }
         }
 
-        /// <summary>
-        /// 左击抬起后打开选中的解决方案
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void OpenSolution_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        [RelayCommand]
+        private void OpenRecent(RecentProject project)
         {
-            TreeViewItem treeViewItem = sender as TreeViewItem;
-            RecentTreeItem recentTreeItem = treeViewItem.Header as RecentTreeItem;
-            if (recentTreeItem.MouseEnterPinZone)
+            if (!File.Exists(project.FilePath))
             {
+                projects.Remove(project);
+                RefreshGroups();
+                Status = $"找不到项目文件 {project.Name}";
                 return;
             }
-            FileInfo fileInfo = new(treeViewItem.Uid);
-            if (File.Exists(treeViewItem.Uid) && fileInfo.Length > 0)
+
+            List<TreeViewItem> items;
+            try
             {
-                List<TreeViewItem> result = ContentReader.ReadTheContentOfTheSpecifiedPath(treeViewItem.Uid, container.Resolve<EditPageView>().DataContext as EditPageViewModel);
-                if (result.Count > 0)
-                {
-                    NavigationToEditPage();
-                    DatapackViewModel context = dataPack.DataContext as DatapackViewModel;
-                    EditPageViewModel editContext = context.EditPage.DataContext as EditPageViewModel;
-                    foreach (var item in result)
-                        editContext.DatapackTreeViewItems.Add(item);
-                    dataPack.Hide();
-                    dataPack.Width = 1024;
-                    dataPack.Height = 700;
-                    dataPack.Topmost = true;
-                    dataPack.Show();
-                    dataPack.Topmost = false;
-                }
-                else
-                {
-                    MessagePopup.PushMessage(new GeneratorMessage()
-                    {
-                        Message = "目标解决方案不存在",
-                        MessageBrush = Brushes.Red,
-                        SubMessage = "数据包编辑器",
-                        SubMessageBrush = Brushes.DarkGray,
-                        Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "command_block.png", UriKind.Relative))
-                    });
-                }
+                items = ContentReader.ReadTheContentOfTheSpecifiedPath(project.FilePath);
             }
-            else
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
             {
-                MessagePopup.PushMessage(new GeneratorMessage()
-                {
-                    Message = "无法打开！所选解决方案不存在,已删除",
-                    MessageBrush = Brushes.Red,
-                    SubMessage = "数据包编辑器",
-                    SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "command_block.png", UriKind.Relative))
-                });
-                File.Delete(RecentSolutionFolderPath + "\\" + recentTreeItem.Title.Text);
-                TreeViewItem timeMarkerItem = treeViewItem.Parent as TreeViewItem;
-                timeMarkerItem.Items.Remove(treeViewItem);
-                if (timeMarkerItem.Items.Count == 0)
-                {
-                    timeMarkerItem.Visibility = Visibility.Collapsed;
-                }
+                Status = error.Message;
+                return;
             }
-        }
-
-        /// <summary>
-        /// 鼠标离开近期解决方案视图后取消选中成员
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void TreeView_MouseLeave(object sender, MouseEventArgs e)
-        {
-            if ((sender as TreeView).SelectedItem is VectorTreeViewItem richTreeViewItems)
+            if (items.Count == 0)
             {
-                richTreeViewItems.IsSelected = false;
+                Status = $"找不到 {project.Name} 中的数据包目录";
+                return;
             }
-        }
-
-        /// <summary>
-        /// 导航至编辑页
-        /// </summary>
-        private async void NavigationToEditPage()
-        {
-            DatapackViewModel context = dataPack.DataContext as DatapackViewModel;
-            context.EditPage ??= new();
-            NavigationService.GetNavigationService(context.Frame).Navigate(context.EditPage);
-            await ReCalculateSolutionPath();
-        }
-
-        /// <summary>
-        /// 重新计算需要固定和不需要固定的解决方案路径
-        /// </summary>
-        /// <returns></returns>
-        public async Task ReCalculateSolutionPath()
-        {
-            await dataPack.Dispatcher.InvokeAsync(() =>
-            {
-                for (int i = 0; i < RecentContentDateItemList.Count; i++)
-                {
-                    for (int j = 0; j < RecentContentDateItemList[i].Items.Count; j++)
-                    {
-                        VectorTreeViewItem currentItem = RecentContentDateItemList[i].Items[j] as VectorTreeViewItem;
-                        if (currentItem.Uid != currentItem.Tag.ToString())
-                        {
-                            File.Move(currentItem.Tag.ToString(), currentItem.Uid);
-                        }
-                    }
-                }
-            });
-        }
-
-        /// <summary>
-        /// 继续但无需代码
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public void ContinueButNotNeedCode_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-        {
             NavigationToEditPage();
+            DatapackViewModel context = (DatapackViewModel)dataPack.DataContext;
+            EditPageViewModel editor = (EditPageViewModel)context.EditPage.DataContext;
+            foreach (TreeViewItem item in items)
+            {
+                editor.DatapackTreeViewItems.Add(item);
+            }
+            dataPack.Width = Math.Max(dataPack.Width, 1024);
+            dataPack.Height = Math.Max(dataPack.Height, 700);
+        }
+
+        [RelayCommand]
+        private void NavigationToEditPage()
+        {
+            DatapackViewModel context = (DatapackViewModel)dataPack.DataContext;
+            context.EditPage ??= new();
+            context.Navigation.Navigate(context.EditPage);
         }
 
         /// <summary>
@@ -433,7 +258,7 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                         continue;
                     }
                     List<TreeViewItem> result = ContentReader.ReadTheContentOfTheSpecifiedPath(fileName,editContext);
-                    foreach (var item in result)
+                    foreach (TreeViewItem item in result)
                         editContext.DatapackTreeViewItems.Add(item);
                 }
             });
@@ -502,7 +327,7 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
                 EditPageViewModel editContext = context.EditPage.DataContext as EditPageViewModel;
                 NavigationToEditPage();
                 List<TreeViewItem> result = ContentReader.ReadTheContentOfTheSpecifiedPath(openFileDialog.FileName);
-                foreach (var item in result)
+                foreach (TreeViewItem item in result)
                 {
                     if(File.Exists(item.Uid))
                     {
@@ -527,7 +352,7 @@ namespace CBHK.ViewModel.Component.Datapack.HomePage
         {
             DatapackViewModel context = dataPack.DataContext as DatapackViewModel;
             context.TemplateSelectPage ??= new();
-            NavigationService.GetNavigationService(context.Frame)?.Navigate(context.TemplateSelectPage);
+            context.Navigation.Navigate(context.TemplateSelectPage);
         }
     }
 }

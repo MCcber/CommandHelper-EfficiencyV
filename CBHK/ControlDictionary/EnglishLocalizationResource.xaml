@@ -13,4 +13,16 @@
     <!--#region 物品-->
     <system:String x:Key="Generator.Item.Title">Item Generator</system:String>
     <!--#endregion-->
+
+    <!--#region 设置-->
+    <system:String x:Key="Settings.Language">Language</system:String>
+    <system:String x:Key="Settings.LauncherVisibility">Launcher Visibility</system:String>
+    <system:String x:Key="Settings.Font">Font</system:String>
+    <system:String x:Key="Settings.ThemeType">Theme Type</system:String>
+    <system:String x:Key="Settings.ThemeForeground">Theme Foreground Color</system:String>
+    <system:String x:Key="Settings.ThemeBackground">Theme Background Color</system:String>
+    <system:String x:Key="Settings.VisualType">Theme Effect</system:String>
+    <system:String x:Key="Settings.WindowBackground">Window Background Color</system:String>
+    <system:String x:Key="Settings.CornerPreference">Window Corner Style</system:String>
+    <!--#endregion-->
 </ResourceDictionary>

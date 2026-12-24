@@ -2,6 +2,7 @@ using CBHK.CustomControl.Container;
 using CBHK.CustomControl.VectorComboBox;
 using CBHK.Domain;
 using CBHK.Model.Constant;
+using CBHK.Utility.Common;
 using CBHK.Utility.Visual;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
@@ -32,12 +33,22 @@ namespace CBHK.ViewModel.Common
         private bool isPropertyChanging = false;
         private InstalledFontCollection SystemFonts = new();
         private EnvironmentSettingsService settingsService;
+        private LocalizationService localizationService;
         private EnvironmentSettings config;
         string fontListDirectory = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Fonts";
         private VectorTextComboBox currentFontFamilyNameComboBox = null;
         #endregion
 
         #region Property
+        public List<VectorTextComboBoxItem> LanguageOptions { get; } =
+        [
+            new VectorTextComboBoxItem { ItemID = LocalizationConstants.ChineseLanguage, Text = "简体中文" },
+            new VectorTextComboBoxItem { ItemID = LocalizationConstants.EnglishLanguage, Text = "English" }
+        ];
+
+        [ObservableProperty]
+        private VectorTextComboBoxItem selectedLanguage;
+
         [ObservableProperty]
         private VectorTextComboBoxItem selectedFontFamilyItem;
 
@@ -75,10 +86,16 @@ namespace CBHK.ViewModel.Common
         #endregion
 
         #region Method
-        public SettingsViewModel(EnvironmentSettingsService SettingsService)
+        public SettingsViewModel(EnvironmentSettingsService SettingsService, LocalizationService Localization)
         {
             settingsService = SettingsService;
+            localizationService = Localization;
             config = settingsService.Current;
+
+            string configuredLanguage = LocalizationService.NormalizeLanguage(config?.Language);
+            SelectedLanguage = LanguageOptions.FirstOrDefault(item =>
+                string.Equals(item.ItemID, configuredLanguage, StringComparison.OrdinalIgnoreCase))
+                ?? LanguageOptions[0];
 
             if (config is not null)
             {
@@ -374,6 +391,15 @@ namespace CBHK.ViewModel.Common
             {
                 switch (e.PropertyName)
                 {
+                    case "SelectedLanguage":
+                        {
+                            if (SelectedLanguage?.ItemID is string language)
+                            {
+                                localizationService.ApplyLanguage(language);
+                                config.Language = LocalizationService.NormalizeLanguage(language);
+                            }
+                            break;
+                        }
                     case "SelectedVisualType":
                         {
                             WindowVisualType windowVisualType = (WindowVisualType)Enum.Parse(typeof(WindowVisualType), SelectedVisualType.Text);

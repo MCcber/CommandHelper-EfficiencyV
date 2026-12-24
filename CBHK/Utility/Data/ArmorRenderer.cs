@@ -8,6 +8,7 @@ using System.Windows.Media.Media3D;
 using CBHK.Model.Generator.ArmorStand;
 using CBHK.Model.Geo;
 using CBHK.Model.Preview;
+using DxMaterial = HelixToolkit.Wpf.SharpDX.Material;
 
 namespace CBHK.Utility.Data
 {
@@ -64,7 +65,7 @@ namespace CBHK.Utility.Data
         private readonly Dictionary<string, GeoModel> models = new(StringComparer.Ordinal);
         private readonly Dictionary<string, GeoMeshSet> meshes = new(StringComparer.Ordinal);
         private readonly Dictionary<string, GeoMeshSet> inflatedMeshes = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, (Material Material, BitmapSource Mask)> trimLayers = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, (DxMaterial Material, BitmapSource Mask)> trimLayers = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, GeoMeshSet> cutMeshes = new(StringComparer.Ordinal);
         #endregion
 
@@ -173,7 +174,7 @@ namespace CBHK.Utility.Data
                 return;
             }
 
-            Material material = MaterialOf(attachable, item.ItemId, label, messages, out BitmapSource atlas);
+            DxMaterial material = MaterialOf(attachable, item.ItemId, label, messages, out BitmapSource atlas);
             GeoMeshSet body = MeshesOf(model, model.Identifier, false);
             // 有图集就按 alpha 裁掉透明纹素：WPF 没有 alpha-test，透明面会照样挡住宿主后面的东西。
             if (atlas is not null)
@@ -187,7 +188,7 @@ namespace CBHK.Utility.Data
                 return;
             }
 
-            Material trimMaterial = TrimMaterialOf(slot, trim, label, messages, out BitmapSource mask);
+            DxMaterial trimMaterial = TrimMaterialOf(slot, trim, label, messages, out BitmapSource mask);
             if (trimMaterial is null)
             {
                 return;
@@ -201,7 +202,7 @@ namespace CBHK.Utility.Data
             AppendBones(layer, trimMaterial, pieces);
         }
 
-        private static void AppendBones(GeoMeshSet set, Material material, List<ArmorPiece> pieces)
+        private static void AppendBones(GeoMeshSet set, DxMaterial material, List<ArmorPiece> pieces)
         {
             if (set is null || set.Bones.IsDefaultOrEmpty)
             {
@@ -270,7 +271,7 @@ namespace CBHK.Utility.Data
             return cut;
         }
 
-        private Material MaterialOf(ArmorAttachable attachable, string itemId, string label, List<string> messages,
+        private DxMaterial MaterialOf(ArmorAttachable attachable, string itemId, string label, List<string> messages,
             out BitmapSource image)
         {
             string path = Path.Combine(rootDirectory,
@@ -285,7 +286,7 @@ namespace CBHK.Utility.Data
                 }
                 // 皮革的缝线/搭扣纹素 alpha 只有 1：归成 0/255 后裁切与材质都把它当实体；别的图集本来就是 0/255，原样返回。
                 image = ArmorTextureLoader.NormalizeAlpha(image);
-                return TextureMaterialFactory.Create(image);
+                return SharpDxPreviewFactory.CreateLitMaterial(image);
             }
 
             messages.Add(label + " 的图集缺 " + attachable.TexturePath + "（png/tga），改用材质色");
@@ -293,7 +294,7 @@ namespace CBHK.Utility.Data
         }
 
         /// <summary>纹饰材质：遮罩按材质色着色后当半透明材质用，盔甲本体照旧从下面透出来。</summary>
-        private Material TrimMaterialOf(EquipmentSlot slot, ArmorTrim trim, string label, List<string> messages,
+        private DxMaterial TrimMaterialOf(EquipmentSlot slot, ArmorTrim trim, string label, List<string> messages,
             out BitmapSource mask)
         {
             mask = null;
@@ -306,7 +307,7 @@ namespace CBHK.Utility.Data
             // 护腿用另一套 UV：两条腿的图案在 humanoid_leggings 里，混用会把腿涂到腰上。
             string folder = slot == EquipmentSlot.Legs ? "humanoid_leggings" : "humanoid";
             string key = folder + "|" + trim.Pattern + "|" + trim.Material;
-            if (trimLayers.TryGetValue(key, out (Material Material, BitmapSource Mask) cached))
+            if (trimLayers.TryGetValue(key, out (DxMaterial Material, BitmapSource Mask) cached))
             {
                 mask = cached.Mask;
                 return cached.Material;
@@ -326,17 +327,15 @@ namespace CBHK.Utility.Data
                 return null;
             }
 
-            Material material = TextureMaterialFactory.Create(composed);
+            DxMaterial material = SharpDxPreviewFactory.CreateLitMaterial(composed);
             mask = composed;
             trimLayers[key] = (material, composed);
             return material;
         }
 
-        private static Material SolidMaterial(Color color)
+        private static DxMaterial SolidMaterial(Color color)
         {
-            DiffuseMaterial material = new(new SolidColorBrush(color));
-            material.Freeze();
-            return material;
+            return SharpDxPreviewFactory.CreateSolidLitMaterial(color);
         }
 
         private static bool IsLeather(string itemId)

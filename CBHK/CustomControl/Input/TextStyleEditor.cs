@@ -31,6 +31,7 @@ namespace CBHK.CustomControl.Input
         private VectorRichTextBox editor = null;
         private bool isEnterKeyDown = false;
         private CollectionViewSource ItemView = null;
+        private TextStyleEditorItem selectedItemCache = null;
         private VectorColorPicker colorPicker = null;
         #endregion
 
@@ -285,10 +286,72 @@ namespace CBHK.CustomControl.Input
         /// <summary>当前选中的是不是默认成员（预设样板，不是用户加的文本）。</summary>
         public bool IsCurrentItemDefault => SelectedIndex >= 0 && SelectedIndex < DataList.Count && DataList[SelectedIndex].IsDefault;
 
+        /// <summary>当前选中的标题/作者纯文本，用于工程持久化与旧版命令。</summary>
+        public string GetCurrentPlainText()
+        {
+            TextStyleEditorItem item = SelectedItem as TextStyleEditorItem;
+            if (item is null && selectedItemCache is not null && DataList.Contains(selectedItemCache))
+            {
+                // 模板尚未应用（例如书籍信息面板折叠时）SelectedItem 会被 Selector 清空，
+                // 此时回退到最近一次 SetPlainText 选中的条目，避免读回空串覆盖标题/作者。
+                item = selectedItemCache;
+            }
+            if (item is null && SelectedIndex >= 0 && SelectedIndex < DataList.Count)
+            {
+                item = DataList[SelectedIndex];
+            }
+            return item is null ? string.Empty : string.Concat(item.InlineList.Select(inline => inline.Text ?? string.Empty));
+        }
+
+        /// <summary>把工程里保存的标题/作者文本写回编辑器当前项。</summary>
+        public void SetPlainText(string text)
+        {
+            TextStyleEditorItem item = new()
+            {
+                InlineList = new ObservableCollection<InlineData>
+                {
+                    new InlineData
+                    {
+                        Text = text ?? string.Empty,
+                        Foreground = Brushes.White,
+                        FontWeight = FontWeights.Normal,
+                        FontStyle = FontStyles.Normal,
+                        TextDecorationCollection = new TextDecorationCollection()
+                    }
+                }
+            };
+            DataList.Insert(0, item);
+            selectedItemCache = item;
+            // 选中项可能原本就是 0：直接赋 0 不会刷新 SelectedItem，
+            // 会导致随后 GetCurrentPlainText 仍读到旧条目。先复位再选中新条目。
+            if (ItemView is not null)
+            {
+                SelectedIndex = -1;
+                SelectedIndex = 0;
+                if (!ReferenceEquals(SelectedItem, item))
+                {
+                    SelectedItem = item;
+                }
+            }
+            ForceRenderUpdate();
+        }
+
         public string GetCurrentItemJson()
         {
             StringBuilder result = new();
-            var currentItem = DataList[SelectedIndex];
+            var currentItem = SelectedItem as TextStyleEditorItem;
+            if (currentItem is null && selectedItemCache is not null && DataList.Contains(selectedItemCache))
+            {
+                currentItem = selectedItemCache;
+            }
+            if (currentItem is null)
+            {
+                if (DataList.Count == 0)
+                {
+                    return "";
+                }
+                currentItem = DataList[Math.Clamp(SelectedIndex, 0, DataList.Count - 1)];
+            }
             bool isLessThan1_16 = VersionRangeChecker.IsLessThan(Version,"1.16");
             for (int i = 0; i < currentItem.InlineList.Count; i++)
             {
@@ -466,12 +529,18 @@ namespace CBHK.CustomControl.Input
 
             if (ItemView is null)
             {
-                ItemView = Application.Current.Resources["TextStyleEditorBoxItemView"] as CollectionViewSource;
+                // 每个编辑器持有自己的视图：共享同一 CollectionViewSource 时
+                // 后加载的编辑器会改写 Source，导致标题/作者等控件互相读错选中项。
+                ItemView = new CollectionViewSource { Source = DataList };
                 ItemView.Filter += ItemView_Filter;
-                ItemView.Source = DataList;
-                if (DataList.Count > 0)
+                ItemsSource = ItemView.View;
+                TextStyleEditorItem initialItem = selectedItemCache is not null && DataList.Contains(selectedItemCache)
+                    ? selectedItemCache
+                    : (DataList.Count > 0 ? DataList[0] : null);
+                if (initialItem is not null)
                 {
-                    SelectedItem = DataList[0];
+                    SelectedIndex = DataList.IndexOf(initialItem);
+                    SelectedItem = initialItem;
                 }
             }
 
@@ -509,7 +578,7 @@ namespace CBHK.CustomControl.Input
                 }]);
             }
             
-            if(DataList is not null && DataList.Count > 0)
+            if(SelectedItem is null && DataList is not null && DataList.Count > 0)
             {
                 SelectedItem = DataList[0];
             }

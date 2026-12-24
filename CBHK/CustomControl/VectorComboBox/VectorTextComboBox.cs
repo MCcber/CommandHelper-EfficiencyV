@@ -78,6 +78,18 @@ namespace CBHK.CustomControl.VectorComboBox
         public static readonly DependencyProperty ArrowMarginProperty =
             DependencyProperty.Register("ArrowMargin", typeof(Thickness), typeof(VectorTextComboBox), new PropertyMetadata(default(Thickness)));
 
+        /// <summary>
+        /// 箭头字形高度（DIP）；默认 NaN 保持控件原有的自适应尺寸，设置后宽度按等比缩放。
+        /// </summary>
+        public double ArrowHeight
+        {
+            get { return (double)GetValue(ArrowHeightProperty); }
+            set { SetValue(ArrowHeightProperty, value); }
+        }
+
+        public static readonly DependencyProperty ArrowHeightProperty =
+            DependencyProperty.Register("ArrowHeight", typeof(double), typeof(VectorTextComboBox), new PropertyMetadata(double.NaN));
+
         public Brush ThemeTitleBorderBackground
         {
             get { return (Brush)GetValue(ThemeTitleBorderBackgroundProperty); }

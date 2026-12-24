@@ -17,6 +17,8 @@ using System.Windows.Media.Imaging;
 
 namespace CBHK.Model.Constant
 {
+    public enum McdocIndexStatus { NotStarted, Building, Completed, Partial, Failed }
+
     public class Resource
     {
         #region Field
@@ -25,6 +27,13 @@ namespace CBHK.Model.Constant
         private static readonly string DefaultRegistriesDirectoryPath = "Resource" + Path.DirectorySeparatorChar + "Registries";
         private readonly Dictionary<string, ImageSource> generatorIconCache = [];
         private readonly object generatorIconLock = new();
+        private readonly object initializationLock = new();
+        private Task<int> registriesTask;
+        private Task mcdocIndexTask;
+        private string registryDirectoryPath;
+        private string configurationNote;
+        private string registryNote;
+        private bool configurationLoaded;
         #endregion
 
         #region Property
@@ -47,6 +56,10 @@ namespace CBHK.Model.Constant
         /// 一个文档缺失会让别处对它的引用全部退化，所以必须能在界面上看见，而不是静默残缺。
         /// </summary>
         public IReadOnlyCollection<string> McdocIndexFailures { get; private set; } = [];
+        private readonly TaskCompletionSource indexCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private volatile McdocIndexStatus indexStatus;
+        public McdocIndexStatus IndexStatus => indexStatus;
+        internal Task IndexCompletion => indexCompletion.Task;
         #endregion
 
         #region Method
@@ -98,15 +111,24 @@ namespace CBHK.Model.Constant
                 return 0;
             }
 
-            int count = 0;
-            foreach (string file in Directory.GetFiles(directoryPath, "*.json"))
+            string[] files = Directory.GetFiles(directoryPath, "*.json");
+            if (files.Length == 0)
             {
-                string versionString = Path.GetFileNameWithoutExtension(file);
-                //创建/覆盖版本节点
-                RunningDataObject[versionString] = JObject.Parse(File.ReadAllText(file));
-                count++;
+                return 0;
             }
-            return count;
+
+            // 各版本文件互不依赖：并行解析 29 MB JSON，最后统一并进 RunningDataObject
+            JObject[] parsed = new JObject[files.Length];
+            Parallel.For(0, files.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 8) }, i =>
+            {
+                parsed[i] = JObject.Parse(File.ReadAllText(files[i]));
+            });
+            for (int i = 0; i < files.Length; i++)
+            {
+                //创建/覆盖版本节点
+                RunningDataObject[Path.GetFileNameWithoutExtension(files[i])] = parsed[i];
+            }
+            return files.Length;
         }
 
         /// <summary>
@@ -200,12 +222,33 @@ namespace CBHK.Model.Constant
         private static Version ParseVersionKey(string key)
             => Version.TryParse(key, out Version parsedVersion) ? parsedVersion : new Version(0, 0);
 
-        public async Task Init(IProgress<(int Done, int Total)> progress = null)
+        /// <summary>
+        /// 提前开始加载注册表（只需加载一次）：在 WPF 外壳构造期间就并行解析 JSON，
+        /// 把这段时间藏进窗口出现之前的耗时里。
+        /// </summary>
+        public void StartRegistryPreload()
         {
-            // Configuration.json 是可选的（仓里没有这一份）：以前 File.Exists 为假会让整条 Init 静默跳过 ——
-            // 注册表与符号表双双为空，生成器页面的默认文档只能是 null，而状态栏一条提示都没有。
+            lock (initializationLock)
+            {
+                if (registriesTask is not null)
+                {
+                    return;
+                }
+                EnsureConfigurationLoaded();
+                string directoryPath = registryDirectoryPath;
+                registriesTask = Task.Run(() => LoadRegistries(directoryPath));
+            }
+        }
+
+        private void EnsureConfigurationLoaded()
+        {
+            if (configurationLoaded)
+            {
+                return;
+            }
+            configurationLoaded = true;
+            // Configuration.json 是可选的（仓里没有这一份）：缺文件不改变这条管线本身（注册表/符号表都还在仓里 Resource 下）
             JObject configuration = null;
-            string configurationNote = null;
             if (File.Exists(configurationPath))
             {
                 try
@@ -217,143 +260,201 @@ namespace CBHK.Model.Constant
                     configurationNote = "Configuration.json 读取失败，已按默认路径继续：" + error.Message;
                 }
             }
+            string registriesDirectoryPath = configuration?["Registries"]?.Value<string>();
+            if (string.IsNullOrEmpty(registriesDirectoryPath))
+            {
+                registriesDirectoryPath = DefaultRegistriesDirectoryPath;
+            }
+            GenertorConfiguration = configuration?["Generator"]?.ToObject<Dictionary<string, string>>() ?? [];
+            registryDirectoryPath = AppDomain.CurrentDomain.BaseDirectory + registriesDirectoryPath;
+        }
 
+        /// <summary>等待注册表数据就绪（窗口骨架只需要这一份数据）。</summary>
+        public async Task Init(IProgress<(int Done, int Total)> progress = null)
+        {
+            StartRegistryPreload();
             try
             {
-                #region 收集注册表数据
-                // 配置只负责"改路径"：缺文件不改变这条管线本身（注册表/符号表都还在仓里 Resource 下）
-                string registriesDirectoryPath = configuration?["Registries"]?.Value<string>();
-                if (string.IsNullOrEmpty(registriesDirectoryPath))
-                {
-                    registriesDirectoryPath = DefaultRegistriesDirectoryPath;
-                }
-                GenertorConfiguration = configuration?["Generator"]?.ToObject<Dictionary<string, string>>() ?? [];
-                LoadRegistries(AppDomain.CurrentDomain.BaseDirectory + registriesDirectoryPath);
-                #endregion
-
-                #region 语言服务器就位：应用自己拉起，失败不挂起
-                // 起进程 + 等就绪都是阻塞的（最长 15s），放后台线程：冷启动不能把 UI 冻住
-                McdocLanguageServerStatus serverStatus = await Task.Run(() => McdocLanguageServerHost.Shared.EnsureRunning(
-                    AppDomain.CurrentDomain.BaseDirectory, TimeSpan.FromSeconds(15)));
-                if (!serverStatus.IsRunning)
-                {
-                    // 不抛不退出：页面照常打开，#[id] 退化但带诊断，状态栏能看到原因
-                    McdocIndexFailures = configurationNote is null
-                        ? ["语言服务器不可用：" + serverStatus.Reason]
-                        : [configurationNote, "语言服务器不可用：" + serverStatus.Reason];
-                    return;
-                }
-                #endregion
-
-                #region 全量解析mcdoc目录下所有文档
-                // 语料缺失以前在这里直接抛，异常被外层吞掉就变成"所有类型都查不到"，界面一片空白却看不出是缺文件。
-                // 现在先校验，把缺哪个路径原样交给状态栏。
-                if (!McdocCorpus.TryResolve(AppDomain.CurrentDomain.BaseDirectory, MCDocumentLeadingPath,
-                    out string fullDirectoryPath, out string[] fileEntryArray, out string corpusError))
-                {
-                    McdocIndexFailures = configurationNote is null
-                        ? [corpusError]
-                        : [configurationNote, corpusError];
-                    return;
-                }
-                string directorySeparatorString = Path.DirectorySeparatorChar.ToString();
-
-                var indexFailures = new ConcurrentBag<string>();
-                int documentTotal = fileEntryArray.Length;
-                int documentDone = 0;
-                progress?.Report((0, documentTotal));
-                // 整批给一个总预算：服务器半死不活时宁可残缺也要把流程放出去（骨架屏必须能收起）
-                using CancellationTokenSource budget = new(TimeSpan.FromSeconds(90));
-                // 并发别开太大：每个文档要开一条命名管道，几百条同时压过去容易把服务器压崩，
-                // 一崩就是"某些类型查不到"的静默残缺。
-                try
-                {
-                    await Parallel.ForEachAsync(fileEntryArray,
-                        new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = budget.Token },
-                        async (fileEntry, cancellationToken) =>
-                        {
-                            try
-                            {
-                                if (!File.Exists(fileEntry))
-                                {
-                                    return;
-                                }
-
-                                string fullDirectoryName = Path.GetDirectoryName(fileEntry);
-                                string fileName = "::" + Path.GetFileNameWithoutExtension(fileEntry);
-                                string mcdocFilePath = fullDirectoryName.Replace(fullDirectoryPath, "");
-                                string mcdocFileReferencePath = mcdocFilePath.Replace(directorySeparatorString, "::");
-                                string documentFilePath = MCDocumentBasePath + mcdocFileReferencePath;
-                                if (fileName == "::mod")
-                                {
-                                    fileName = "";
-                                }
-                                MCDocumentFile file;
-                                try
-                                {
-                                    // 文档没变就直接用磁盘缓存里的那份 JSON（省掉每个文件一次管道往返）；
-                                    // 未命中才去问服务器，并把服务器原样返回的 JSON 落盘
-                                    file = McdocIndexCache.TryRead(fileEntry);
-                                    if (file is null)
-                                    {
-                                        var response = await MinecraftLanguageCommunicater.AnalysisMCDocumentFileOrContentWithRaw(
-                                            fileEntry, documentFilePath + fileName, cancellationToken);
-                                        file = response.File;
-                                        if (file is not null)
-                                        {
-                                            McdocIndexCache.Write(fileEntry, response.Raw);
-                                        }
-                                    }
-                                }
-                                catch (Exception error)
-                                {
-                                    // 单个文档失败只记账，不拖垮整张符号表
-                                    indexFailures.Add(documentFilePath + fileName + "：" + error.Message);
-                                    return;
-                                }
-                                if (file is null)
-                                {
-                                    indexFailures.Add(documentFilePath + fileName + "：语言服务器没有返回内容");
-                                    return;
-                                }
-                                // 新求值管线的类型索引；mod.mcdoc 的文件名是空串
-                                string typeDefBasePath = documentFilePath.TrimEnd(':') + fileName;
-                                // 模块 → use 列表：引用解析的第二优先级（绝对路径 → 当前模块 → use 别名 → …）
-                                if (file.UsePathList is { Count: > 0 })
-                                {
-                                    McdocTypes.RegisterUsePaths(typeDefBasePath, file.UsePathList);
-                                }
-                                if (file.TypeDefList is { Count: > 0 })
-                                {
-                                    McdocTypes.RegisterAll(file.TypeDefList
-                                        .Where(typeDef => typeDef is not null)
-                                        .Select(typeDef => (typeDefBasePath + "::" + (typeDef.Name ?? typeDef.MetaTypeName ?? ""), typeDef)));
-                                }
-                            }
-                            finally
-                            {
-                                progress?.Report((Interlocked.Increment(ref documentDone), documentTotal));
-                            }
-                        });
-                }
-                catch (OperationCanceledException)
-                {
-                    indexFailures.Add("索引超过 90 秒预算，已停止；剩余文档未载入");
-                }
-                if (configurationNote is not null)
-                {
-                    indexFailures.Add(configurationNote);
-                }
-                McdocIndexFailures = indexFailures.ToArray();
-                #endregion
+                await registriesTask;
             }
             catch (Exception e)
             {
-                // 配置坏了也不能退出应用：把原因摆到状态栏，页面照常打开
+                // 注册表坏了也不能退出应用：把原因摆到状态栏，页面照常打开
+                registryNote = "注册表加载失败：" + e.Message;
                 CBHK.Utility.Data.Mcdoc.McdocWriteTrace.Error("mcdoc 索引构建", e);
-                McdocIndexFailures = ["mcdoc 索引构建失败：" + e.Message];
+                McdocIndexFailures = MergeIndexFailures(["mcdoc 索引构建失败：" + e.Message]);
                 MessageBox.Show(e.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        /// <summary>
+        /// 在主页显示之后再启动 mcdoc 索引（单飞）：不阻塞骨架屏，真正并行地走语言服务器。
+        /// 失败只落到 McdocIndexFailures，不向调用方抛异常。
+        /// </summary>
+        public Task EnsureMcdocIndexAsync(IProgress<(int Done, int Total)> progress = null)
+        {
+            lock (initializationLock)
+            {
+                EnsureConfigurationLoaded();
+                if (mcdocIndexTask is null)
+                {
+                    indexStatus = McdocIndexStatus.Building;
+                    mcdocIndexTask = Task.Run(() => RunMcdocIndexAsync(progress));
+                }
+                return mcdocIndexTask;
+            }
+        }
+
+        private async Task RunMcdocIndexAsync(IProgress<(int Done, int Total)> progress)
+        {
+            try
+            {
+                StartRegistryPreload();
+                await registriesTask.ConfigureAwait(false);
+                await BuildMcdocIndexAsync(progress).ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                CBHK.Utility.Data.Mcdoc.McdocWriteTrace.Error("mcdoc 索引构建", error);
+                McdocIndexFailures = MergeIndexFailures(["mcdoc 索引构建失败：" + error.Message]);
+            }
+            finally
+            {
+                CompleteMcdocIndex();
+            }
+        }
+
+        /// <summary>语言服务器构建和进程内加载共享同一个最终发布点。</summary>
+        internal void CompleteMcdocIndex()
+        {
+            indexStatus = McdocTypes.TypeDefCount == 0 || RunningDataObject is not { Count: > 0 }
+                ? McdocIndexStatus.Failed
+                : McdocIndexFailures.Count == 0 ? McdocIndexStatus.Completed : McdocIndexStatus.Partial;
+            indexCompletion.TrySetResult();
+        }
+
+        private IReadOnlyCollection<string> MergeIndexFailures(IEnumerable<string> failures)
+        {
+            List<string> all = [.. failures];
+            if (configurationNote is not null)
+            {
+                all.Add(configurationNote);
+            }
+            if (registryNote is not null)
+            {
+                all.Add(registryNote);
+            }
+            return all.ToArray();
+        }
+
+        /// <summary>
+        /// 语言服务器就位后把 mcdoc 目录下所有文档解析成类型索引。
+        /// 单个文档失败只记账；服务器不可用 / 语料缺失 / 超预算都落到 McdocIndexFailures，不抛异常。
+        /// </summary>
+        private async Task BuildMcdocIndexAsync(IProgress<(int Done, int Total)> progress)
+        {
+            // 起进程 + 等就绪都是阻塞的（最长 15s）；本方法本来就跑在后台任务里，不会冻住 UI
+            MinecraftLanguageServerStatus serverStatus = MinecraftLanguageServerHost.Shared.EnsureRunning(
+                AppDomain.CurrentDomain.BaseDirectory, TimeSpan.FromSeconds(15));
+            if (!serverStatus.IsRunning)
+            {
+                // 不抛不退出：页面照常打开，#[id] 退化但带诊断，状态栏能看到原因
+                McdocIndexFailures = MergeIndexFailures(["语言服务器不可用：" + serverStatus.Reason]);
+                return;
+            }
+
+            // 语料缺失以前在这里直接抛，异常被外层吞掉就变成"所有类型都查不到"，界面一片空白却看不出是缺文件。
+            // 现在先校验，把缺哪个路径原样交给状态栏。
+            if (!McdocCorpus.TryResolve(AppDomain.CurrentDomain.BaseDirectory, MCDocumentLeadingPath,
+                out string fullDirectoryPath, out string[] fileEntryArray, out string corpusError))
+            {
+                McdocIndexFailures = MergeIndexFailures([corpusError]);
+                return;
+            }
+            string directorySeparatorString = Path.DirectorySeparatorChar.ToString();
+
+            var indexFailures = new ConcurrentBag<string>();
+            int documentTotal = fileEntryArray.Length;
+            int documentDone = 0;
+            progress?.Report((0, documentTotal));
+            // 整批给一个总预算：服务器半死不活时宁可残缺也要把流程放出去（骨架屏必须能收起）
+            using CancellationTokenSource budget = new(TimeSpan.FromSeconds(90));
+            try
+            {
+                // 并发由通信器的连接池上限约束：连接复用（一根管道连续问多个文档）+ 服务器端限流，
+                // 不会像"每文档一条新管道"那样把服务器压垮。
+                await Parallel.ForEachAsync(fileEntryArray,
+                    new ParallelOptions { MaxDegreeOfParallelism = MinecraftLanguageCommunicator.MaxConcurrentRequests, CancellationToken = budget.Token },
+                    async (fileEntry, cancellationToken) =>
+                    {
+                        try
+                        {
+                            if (!File.Exists(fileEntry))
+                            {
+                                return;
+                            }
+
+                            string fullDirectoryName = Path.GetDirectoryName(fileEntry);
+                            string fileName = "::" + Path.GetFileNameWithoutExtension(fileEntry);
+                            string mcdocFilePath = fullDirectoryName.Replace(fullDirectoryPath, "");
+                            string mcdocFileReferencePath = mcdocFilePath.Replace(directorySeparatorString, "::");
+                            string documentFilePath = MCDocumentBasePath + mcdocFileReferencePath;
+                            if (fileName == "::mod")
+                            {
+                                fileName = "";
+                            }
+                            MCDocumentFile file;
+                            try
+                            {
+                                // 主页只需要类型索引（UsePathList + TypeDefList），让服务器跳过整套 UI 模板 DTO 构建
+                                var response = await MinecraftLanguageCommunicator.AnalysisMCDocumentFileOrContentWithRaw(
+                                    fileEntry, documentFilePath + fileName, cancellationToken, MinecraftLanguageDocumentMode.IndexOnly);
+                                file = response.File;
+                            }
+                            catch (Exception error)
+                            {
+                                // 单个文档失败只记账，不拖垮整张符号表
+                                indexFailures.Add(documentFilePath + fileName + "：" + error.Message);
+                                return;
+                            }
+                            if (file is null)
+                            {
+                                indexFailures.Add(documentFilePath + fileName + "：语言服务器没有返回内容");
+                                return;
+                            }
+                            // 新求值管线的类型索引；mod.mcdoc 的文件名是空串
+                            string typeDefBasePath = documentFilePath.TrimEnd(':') + fileName;
+                            // 模块 → use 列表：引用解析的第二优先级（绝对路径 → 当前模块 → use 别名 → …）
+                            if (file.UsePathList is { Count: > 0 })
+                            {
+                                McdocTypes.RegisterUsePaths(typeDefBasePath, file.UsePathList);
+                            }
+                            if (file.TypeDefList is { Count: > 0 })
+                            {
+                                McdocTypes.RegisterAll(file.TypeDefList
+                                    .Where(typeDef => typeDef is not null)
+                                    .Select(typeDef => (typeDefBasePath + "::" + (typeDef.Name ?? typeDef.MetaTypeName ?? ""), typeDef)));
+                            }
+                        }
+                        finally
+                        {
+                            int done = Interlocked.Increment(ref documentDone);
+                            progress?.Report((done, documentTotal));
+                        }
+                    });
+            }
+            catch (OperationCanceledException)
+            {
+                indexFailures.Add("索引超过 90 秒预算，已停止；剩余文档未载入");
+            }
+            if (indexFailures.Count > 0)
+            {
+                // 页面上状态栏只放得下前两条；完整失败原因落盘，便于排查权限/协议/单文档解析问题
+                CBHK.Utility.Data.Mcdoc.McdocWriteTrace.Error(
+                    "mcdoc 索引失败（" + indexFailures.Count + " 项）",
+                    new InvalidOperationException(string.Join(Environment.NewLine, indexFailures.Take(20))));
+            }
+            McdocIndexFailures = MergeIndexFailures(indexFailures);
         }
         #endregion
     }

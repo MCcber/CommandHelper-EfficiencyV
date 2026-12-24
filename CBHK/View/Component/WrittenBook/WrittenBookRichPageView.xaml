@@ -1,0 +1,47 @@
+<UserControl
+    x:Class="CBHK.View.Component.WrittenBook.WrittenBookRichPageView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:CBHK.View.Component.WrittenBook"
+    xmlns:wb="clr-namespace:CBHK.View.Component.WrittenBook"
+    xmlns:wbModel="clr-namespace:CBHK.Model.Generator.WrittenBook"
+    Margin="0,0,0,14"
+    HorizontalAlignment="Stretch"
+    MaxWidth="660">
+    <Border
+        Padding="20,14,10,18"
+        Background="White"
+        BorderBrush="#D0C8B8"
+        BorderThickness="1"
+        CornerRadius="3">
+        <StackPanel>
+                <TextBlock
+                    Margin="0,0,0,10"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    Foreground="#3A2A1A"
+                    Text="{Binding Header}" />
+                <Grid x:Name="RichViewHost">
+                <RichTextBox
+                    x:Name="RichView"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ContextMenu="{x:Null}"
+                    Focusable="False"
+                    FontFamily="{x:Static wbModel:WrittenBookFonts.Preview}"
+                    FontSize="{x:Static wbModel:WrittenBookFonts.PreviewBaseFontSize}"
+                    Foreground="Black"
+                    IsReadOnly="True"
+                    IsTabStop="False"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                    SelectionBrush="Transparent" />
+                <wb:WrittenBookPreviewEventLayer
+                    x:Name="PreviewEventLayer" />
+                <local:WrittenBookCommentMarkers
+                    x:Name="CommentMarkers" />
+                </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>

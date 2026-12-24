@@ -11,7 +11,9 @@ namespace CBHK.View.Generator
     {
         public ArmorStandView()
         {
+            System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
             InitializeComponent();
+            ArmorStandViewModel.MarkStartup("InitializeComponent " + watch.ElapsedMilliseconds + "ms");
 
             // XAML 默认最大化启动，VectorWindow 构造函数里按钮字形初始仍是「最大化」，按实际窗口状态同步。
             if (WindowState == WindowState.Maximized)

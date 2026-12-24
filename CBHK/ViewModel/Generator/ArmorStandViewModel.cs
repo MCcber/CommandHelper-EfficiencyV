@@ -1,4 +1,4 @@
-using CBHK.CustomControl.Container;
+﻿using CBHK.CustomControl.Container;
 using CBHK.CustomControl.Input;
 using CBHK.CustomControl.VectorComboBox;
 using CBHK.Domain;
@@ -593,6 +593,23 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         #region Method
+        private static readonly System.Diagnostics.Stopwatch StartupClock = new();
+
+        /// <summary>从点击生成器入口开始计时，配合 [启动] 日志定位完整初始化耗时。</summary>
+        internal static void BeginStartupTiming()
+        {
+            StartupClock.Restart();
+            PreviewLog.Write("[启动] 入口");
+        }
+
+        internal static void MarkStartup(string stage)
+        {
+            if (StartupClock.IsRunning)
+            {
+                PreviewLog.Write("[启动] " + stage + " 累计=" + StartupClock.ElapsedMilliseconds + "ms");
+            }
+        }
+
         public Resource Resource { get; }
 
         public ImageSource LanternLightIcon { get; }
@@ -602,11 +619,13 @@ namespace CBHK.ViewModel.Generator
 
         public ArmorStandViewModel(IContainerProvider container,MainView mainView, Resource resource)
         {
+            System.Diagnostics.Stopwatch ctorWatch = System.Diagnostics.Stopwatch.StartNew();
             Resource = resource;
             LanternLightIcon = LoadImageSetIcon(Resource.ImageSetDirectoryPath + "lantern.png");
             CandleLightIcon = LoadImageSetIcon(Resource.ImageSetDirectoryPath + "red_candle.png");
             TorchLightIcon = LoadImageSetIcon(Resource.ImageSetDirectoryPath + "torch.png");
             FireplaceLightIcon = LoadImageSetIcon(Resource.ImageSetDirectoryPath + "campfire.png");
+            MarkStartup("视图模型构造 图标 " + ctorWatch.ElapsedMilliseconds + "ms");
             this.container = container;
             home = mainView;
 
@@ -618,8 +637,11 @@ namespace CBHK.ViewModel.Generator
             PoseEditor.PropertyChanged += OnPoseEditorPropertyChanged;
 
             LoadVersionSource();
+            MarkStartup("视图模型构造 版本源 " + ctorWatch.ElapsedMilliseconds + "ms");
             LoadNbtDeclaration();
+            MarkStartup("视图模型构造 NBT声明 " + ctorWatch.ElapsedMilliseconds + "ms");
             RebuildEquipmentSlots();
+            MarkStartup("视图模型构造 完成 " + ctorWatch.ElapsedMilliseconds + "ms");
         }
 
         private static ImageSource LoadImageSetIcon(string path)
@@ -1488,15 +1510,19 @@ namespace CBHK.ViewModel.Generator
         #region Event
         public async void ArmorStandView_Loaded(object sender,RoutedEventArgs e)
         {
+            MarkStartup("Loaded 进入");
             currentWindow = sender as VectorWindow;
             messagePopup = new(currentWindow);
-            // 图集解码/混光/材质创建在后台进行，先载入盔甲架模型把窗口显示出来，完成后再把室内小景挂上。
+            // 先载入盔甲架模型把窗口显示出来，让出一次消息循环后再构建室内小景并挂上。
             EnsurePreviewStage();
             LoadPreviewScene();
+            MarkStartup("LoadPreviewScene 返回");
             // 撤销栈必须先有一份基线：入栈时 Name/Tags 钉在基线上（装备与纹饰随状态一起进撤销），当前为空时 Covered 会空引用。
             editHistory.Reset(BuildState());
             RefreshHistoryState();
+            MarkStartup("撤销基线 完成");
             await ApplyPreviewStageAsync();
+            MarkStartup("ApplyPreviewStageAsync 返回");
         }
 
         public void CustomNameBox_Loaded(object sender, RoutedEventArgs e)
@@ -1822,7 +1848,7 @@ namespace CBHK.ViewModel.Generator
         /// <summary>小景的缺图提示；为空表示贴图齐全。每次写场景提示都会把它并进去。</summary>
         private string stageNote = "";
 
-        /// <summary>后台准备中的室内小景任务（含缺图提示）；只启动一次，等待完成后挂到 <see cref="PreviewStage"/>。</summary>
+        /// <summary>准备中的室内小景任务（含缺图提示）；只启动一次，等待完成后挂到 <see cref="PreviewStage"/>。</summary>
         private Task<(PreviewStage Stage, string Note)> previewStageTask;
 
         /// <summary>视口角落那几行提示。三类来源各占一个槽位，见 <see cref="PreviewNotes"/>。</summary>
@@ -1859,16 +1885,16 @@ namespace CBHK.ViewModel.Generator
             return first + PreviewNotes.Separator + second;
         }
 
-        /// <summary>首次载入预览时启动室内小景的后台准备；之后一直复用同一份任务与成景，不随版本、装备或姿态重建。</summary>
+        /// <summary>首次载入预览时启动室内小景的准备；之后一直复用同一份任务与成景，不随版本、装备或姿态重建。</summary>
         private void EnsurePreviewStage()
         {
             if (previewStageTask is null || previewStageTask.IsFaulted || previewStageTask.IsCanceled)
             {
-                previewStageTask = CBHK.Model.Preview.PreviewStage.CreateBakedDefaultAsync();
+                previewStageTask = CBHK.Model.Preview.PreviewStage.CreateDefaultAsync();
             }
         }
 
-        /// <summary>等后台图集/混光/材质准备完成，回到 UI 线程挂上小景并记下缺图提示。</summary>
+        /// <summary>等小景准备完成，挂上小景并记下缺图提示。</summary>
         private async Task ApplyPreviewStageAsync()
         {
             if (previewStage is not null)
@@ -1880,12 +1906,14 @@ namespace CBHK.ViewModel.Generator
             try
             {
                 (PreviewStage stage, string note) = await previewStageTask;
+                MarkStartup("小景任务完成");
                 if (previewStage is not null)
                 {
                     return;
                 }
 
                 PreviewStage = stage;
+                MarkStartup("小景已挂到 PreviewStage 属性");
                 stageNote = note;
                 if (string.IsNullOrEmpty(stageNote))
                 {
@@ -1939,7 +1967,7 @@ namespace CBHK.ViewModel.Generator
             }
 
             string version = SelectedVersionText;
-            Material material = ArmorStandPreviewAssets.LoadStandMaterial(version, out string textureNote);
+            HelixToolkit.Wpf.SharpDX.Material material = ArmorStandPreviewAssets.LoadStandMaterial(version, out string textureNote);
             PreviewScene.SetStandMaterial(material);
             string sceneNote = string.Join("；", PreviewScene.Notes);
             SetSceneNote(string.IsNullOrEmpty(textureNote) ? sceneNote : textureNote + "；" + sceneNote);
@@ -1967,8 +1995,8 @@ namespace CBHK.ViewModel.Generator
                 ArmorStandPartBinding binding = ArmorStandPartBinding.Bind(meshes);
                 PoseEditor.PreviewPose = PoseEditor.BuildPose();
                 string standVersion = SelectedVersionText;
-                Material standMaterial = ArmorStandPreviewAssets.LoadStandMaterial(standVersion, out string textureNote);
-                PreviewScene = new ModelScene(meshes, binding, standMaterial, model);
+                HelixToolkit.Wpf.SharpDX.Material standMaterial = ArmorStandPreviewAssets.LoadStandMaterial(standVersion, out string textureNote);
+                PreviewScene = new ModelScene(meshes, binding, standMaterial);
                 string sceneNote = string.Join("；", PreviewScene.Notes);
                 SetSceneNote(string.IsNullOrEmpty(textureNote) ? sceneNote : textureNote + "；" + sceneNote);
                 PreviewLog.Write("[场景] 模型=" + relative + " 部位=" + PreviewScene.Parts.Length

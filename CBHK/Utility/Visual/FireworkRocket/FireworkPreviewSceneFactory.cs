@@ -6,7 +6,6 @@ using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using CBHK.Model.Geo;
 using CBHK.Utility.Data;
-using HelixToolkit.Wpf;
 using Newtonsoft.Json.Linq;
 
 namespace CBHK.Utility.Visual.FireworkRocket
@@ -22,13 +21,13 @@ namespace CBHK.Utility.Visual.FireworkRocket
         #endregion
 
         #region 方法
-        /// <summary>用 FireworkRocketScene 下的三张纹理和 Helix MeshBuilder 生成 4×4 草方块地面（顶面、四面侧壁与底面）。</summary>
+        /// <summary>用 FireworkRocketScene 下的三张纹理和 PreviewMeshBuilder 生成 4×4 草方块地面（顶面、四面侧壁与底面）。</summary>
         public static Model3D CreateGrassBlocksModel(string imageRoot)
         {
             const int gridSize = 4;
-            MeshBuilder topBuilder = new();
-            MeshBuilder sideBuilder = new();
-            MeshBuilder bottomBuilder = new();
+            PreviewMeshBuilder topBuilder = new();
+            PreviewMeshBuilder sideBuilder = new();
+            PreviewMeshBuilder bottomBuilder = new();
             for (int x = 0; x < gridSize; x++)
             {
                 for (int z = 0; z < gridSize; z++)

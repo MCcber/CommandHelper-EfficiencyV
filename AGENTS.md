@@ -25,3 +25,19 @@ Build with Visual Studio MSBuild, **not** `dotnet build`: `CBHK\CBHK.csproj:210`
 On this machine: `D:\VisualStudioProject2026\MSBuild\Current\Bin\MSBuild.exe` (not on PATH). `CBHK-Updater` builds separately from `CBHK-Updater\CBHK-Updater.sln`.
 
 No test framework and no CI: verification means a clean build plus a manual run of the affected tool — never claim "tests pass". Coding style is governed by `.editorconfig`.
+
+Use PowerShell 7 from the repository root for local verification.
+
+```powershell
+pwsh -File CBHK.Probe/check-env.ps1
+pwsh -File CBHK.Probe/regress.ps1 -Mode Quick
+pwsh -File CBHK.Probe/regress.ps1 -Mode Full
+```
+
+Both modes rebuild with VS MSBuild by default. Supply `-MSBuildPath` to override discovery or `-SkipBuild` to reuse a verified build. Quick covers written books, governance and selected mcdoc cases. Full runs all registered cases and the sync, parse and caret gates. Inspect `.probe-tmp/regress/<timestamp>/results.csv` and the individual logs. Exit 0 means success, 1 means a failed check or build, and 2 means missing prerequisites or invalid options. Keep release-only resources outside Git and report missing fixtures separately.
+
+Read `WrittenBookDesign.md` and ADRs 0004 and 0005 before changing editing or index lifetime. Use local patches on large source files. Exercise the affected WPF windows interactively, including theme changes, menus, split views and close handling where applicable.
+
+### GitCommitGraph
+
+The Git commit-graph control lives in `CBHK/GitCommitGraph/` (compiled into CBHK), with the bundled portable MinGit. Only the control implementation is kept in this repo — no standalone `.sln` or Demo/Verify projects. Before changing it, read the root constraint doc `GitCommitGraph.md`.

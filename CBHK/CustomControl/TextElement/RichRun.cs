@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -27,20 +27,60 @@ namespace CBHK.CustomControl.TextElement
 
         #region 控制混淆
         private bool isObfuscated = false;
+        private bool isObfuscationAnimationEnabled = true;
+        /// <summary>
+        /// 是否允许该片段自行计时播放混淆动画。模型文档必须保持原文，只在只读预览副本上开启；
+        /// 否则定时改写 Text 会触发 TextChanged，导致左侧 mcdoc 树重建、成书 JSON 被随机字符回写。
+        /// </summary>
+        public bool IsObfuscationAnimationEnabled
+        {
+            get => isObfuscationAnimationEnabled;
+            set
+            {
+                if (isObfuscationAnimationEnabled == value)
+                {
+                    return;
+                }
+                isObfuscationAnimationEnabled = value;
+                if (!value)
+                {
+                    ObfuscateTimer.IsEnabled = false;
+                    ObfuscateTimer.Stop();
+                    if (isObfuscated && !string.IsNullOrEmpty(UID))
+                    {
+                        Text = UID;
+                    }
+                }
+                else if (isObfuscated)
+                {
+                    ObfuscateTimer.IsEnabled = true;
+                    ObfuscateTimer.Start();
+                }
+            }
+        }
         public bool IsObfuscated
         {
             get => isObfuscated;
             set
             {
                 isObfuscated = value;
-                ObfuscateTimer.IsEnabled = isObfuscated;
-                if (ObfuscateTimer.IsEnabled)
+                if (isObfuscated)
                 {
-                    ObfuscateTimer.Start();
                     FontFamily = commonFontFamily;
+                    if (isObfuscationAnimationEnabled)
+                    {
+                        ObfuscateTimer.IsEnabled = true;
+                        ObfuscateTimer.Start();
+                    }
+                    else
+                    {
+                        ObfuscateTimer.IsEnabled = false;
+                        ObfuscateTimer.Stop();
+                    }
                 }
                 else
                 {
+                    ObfuscateTimer.IsEnabled = false;
                     ObfuscateTimer.Stop();
                     FontFamily = OriginFontFamily;
                 }
@@ -81,6 +121,20 @@ namespace CBHK.CustomControl.TextElement
         #endregion
 
         #region 保存事件数据
+        /// <summary>
+        /// 目录条目对应的稳定条目 Id；普通正文为空。
+        /// </summary>
+        public Guid? TocEntryId { get; set; }
+
+        /// <summary>书签锚点：书签选区起点所在片段携带该 Id。</summary>
+        public Guid? BookmarkId { get; set; }
+
+        /// <summary>交叉引用实例 Id：同一引用的文字片段携带同一 Id。</summary>
+        public Guid? CrossReferenceId { get; set; }
+
+        /// <summary>交叉引用指向的书签 Id。</summary>
+        public Guid? CrossReferenceBookmarkId { get; set; }
+
         private bool hasClickEvent = false;
 
         public bool HasClickEvent
@@ -143,23 +197,21 @@ namespace CBHK.CustomControl.TextElement
         {
             get
             {
-                string result = "";
-                string clickEventAction = "";
-
-                if (EventDataBase.Count > 0)
-                {
-                    clickEventAction = EventDataBase.Where(item => item.Value == ClickEventActionItem.Trim()).First().Key;
-                }
-                else
-                {
-                    clickEventAction = "";
-                }
-                string ClickEventString = HasClickEvent ? ",\"clickEvent\":{\"action\":\"" + clickEventAction + "\",\"value\":\"" + (clickEventAction.Trim() == "open_url" ? "http://" : "") + ClickEventValue + "\"}" : "";
-
-                string HoverEventString = HasHoverEvent ? ",\"hoverEvent\":{\"action\":\"" + (EventDataBase.Where(item => item.Value == HoverEventActionItem.Trim()).First().Key) + "\",\"value\":\"" + HoverEventValue + "\"}" : "";
-                string InsertionString = HasInsertion ? ",\"insertion\":{\"action\":\"" + (EventDataBase.Where(item => item.Value == HoverEventActionItem.Trim()).First().Key) + "\",\"value\":\"" + HoverEventValue + "\"}" : "";
-                result = ClickEventString + HoverEventString + InsertionString;
-                return result;
+                string clickEventAction = CBHK.Model.Generator.WrittenBook.WrittenBookCommandBuilder.NormalizeClickAction(ClickEventActionItem);
+                string hoverEventAction = CBHK.Model.Generator.WrittenBook.WrittenBookCommandBuilder.NormalizeHoverAction(HoverEventActionItem);
+                string clickValue = (ClickEventValue ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
+                string hoverValue = (HoverEventValue ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
+                string insertionValue = (InsertionValue ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
+                string clickEventString = HasClickEvent && clickEventAction.Length > 0
+                    ? ",\"clickEvent\":{\"action\":\"" + clickEventAction + "\",\"value\":\"" + clickValue + "\"}"
+                    : "";
+                string hoverEventString = HasHoverEvent && hoverEventAction.Length > 0
+                    ? ",\"hoverEvent\":{\"action\":\"" + hoverEventAction + "\",\"value\":\"" + hoverValue + "\"}"
+                    : "";
+                string insertionString = HasInsertion && !string.IsNullOrEmpty(InsertionValue)
+                    ? ",\"insertion\":\"" + insertionValue + "\""
+                    : "";
+                return clickEventString + hoverEventString + insertionString;
             }
         }
         #endregion
@@ -295,7 +347,7 @@ namespace CBHK.CustomControl.TextElement
         /// <param name="e"></param>
         private void ObfuscateTextMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            if(IsObfuscated)
+            if(IsObfuscated && IsObfuscationAnimationEnabled)
             {
                 ObfuscateTimer.IsEnabled = true;
             }
@@ -322,7 +374,7 @@ namespace CBHK.CustomControl.TextElement
         /// <param name="e"></param>
         private void ObfuscateTextMouseLeave(object sender, MouseEventArgs e)
         {
-            if (IsObfuscated)
+            if (IsObfuscated && IsObfuscationAnimationEnabled)
             {
                 ObfuscateTimer.IsEnabled = true;
             }
@@ -349,6 +401,10 @@ namespace CBHK.CustomControl.TextElement
         /// <param name="e"></param>
         public void ObfuscateTick(object sender, EventArgs e)
         {
+            if (!IsObfuscated || !IsObfuscationAnimationEnabled)
+            {
+                return;
+            }
             ObfuscatesResult.Clear();
             for (int i = 0; i < UID.Length; i++)
                 ObfuscatesResult.Append(Obfuscates[random.Next(0, Obfuscates.Count - 1)]);

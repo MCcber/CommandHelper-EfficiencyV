@@ -33,14 +33,25 @@ namespace CBHK.Probe
             var initWatch = Stopwatch.StartNew();
             try
             {
-                resource.Init(new Progress<(int Done, int Total)>(_ => progressCount++)).GetAwaiter().GetResult();
+                resource.Init().GetAwaiter().GetResult();
             }
             catch (Exception error)
             {
                 Console.WriteLine("[信息] Init 抛了：" + error.GetType().Name + "：" + error.Message);
             }
             initWatch.Stop();
-            Console.WriteLine("[实测] Resource.Init = " + initWatch.ElapsedMilliseconds + " ms"
+            Console.WriteLine("[实测] Resource.Init（注册表）= " + initWatch.ElapsedMilliseconds + " ms");
+            var indexWatch = Stopwatch.StartNew();
+            try
+            {
+                resource.EnsureMcdocIndexAsync(new Progress<(int Done, int Total)>(_ => progressCount++)).GetAwaiter().GetResult();
+            }
+            catch (Exception error)
+            {
+                Console.WriteLine("[信息] mcdoc 索引抛了：" + error.GetType().Name + "：" + error.Message);
+            }
+            indexWatch.Stop();
+            Console.WriteLine("[实测] mcdoc 索引 = " + indexWatch.ElapsedMilliseconds + " ms"
                 + "（进度回调 " + progressCount + " 次）"
                 + " 符号=" + resource.McdocTypes.TypeDefPaths.Count
                 + " 调度器=" + resource.McdocTypes.DispatcherRegistries.Count
@@ -54,19 +65,6 @@ namespace CBHK.Probe
             inProcWatch.Stop();
             Console.WriteLine("[实测] 进程内解析同一批 mcdoc = " + inProcWatch.ElapsedMilliseconds + " ms（类型 "
                 + localCount + " 个，" + localIndex.TypeDefPaths.Count + " 条）");
-
-            // ①c 缓存命中路径单独量：237 份文档"读盘 + 反序列化"到底多少
-            var cachedWatch = Stopwatch.StartNew();
-            var cachedHits = 0;
-            foreach (var file in Directory.GetFiles(Path.Combine(rootDir, "java"), "*.mcdoc", SearchOption.AllDirectories))
-            {
-                if (CBHK.Domain.DataContext.McdocIndexCache.TryRead(file) is not null)
-                {
-                    cachedHits++;
-                }
-            }
-            cachedWatch.Stop();
-            Console.WriteLine("[实测] 缓存命中路径（" + cachedHits + " 份：读盘+反序列化）= " + cachedWatch.ElapsedMilliseconds + " ms");
 
             // ② 物品 id 列表（每次进页面/切版本都会重建）
             var version = "1.21.11";

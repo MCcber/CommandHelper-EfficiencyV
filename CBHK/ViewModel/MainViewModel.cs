@@ -32,8 +32,14 @@ namespace CBHK.ViewModel
         #region Field
         private readonly IContainerProvider container;
         private readonly EnvironmentSettingsService settingsService;
-        private readonly RegistryDataService dataRegistry;
+        private RegistryDataService dataRegistry;
         private readonly Resource resource;
+
+        /// <summary>
+        /// 注册表 JSON 体量很大（约 27 MB）：改成真正用到时再解析（版本分类/页面按需），
+        /// 不在主窗体构造期同步解析，避免窗口出现前先卡一次。
+        /// </summary>
+        private RegistryDataService DataRegistry => dataRegistry ??= container.Resolve<RegistryDataService>();
 
         /// <summary>提示器要等窗口存在才建（AdornerLayer 挂在窗口上），构造期直接 new 会在启动阶段拿不到层。</summary>
         private MessagePopup messagePopup;
@@ -101,12 +107,11 @@ namespace CBHK.ViewModel
         #endregion
 
         #region Method
-        public MainViewModel(IContainerProvider Container, Resource Resource, EnvironmentSettingsService SettingsService, RegistryDataService DataRegistry)
+        public MainViewModel(IContainerProvider Container, Resource Resource, EnvironmentSettingsService SettingsService)
         {
             container = Container;
             resource = Resource;
             settingsService = SettingsService;
-            dataRegistry = DataRegistry;
             sortStrategies =
             [
                 new("默认排序", entries => entries, "UpArrow"),
@@ -186,7 +191,7 @@ namespace CBHK.ViewModel
         private List<CategoryButtonModel> BuildVersionCategoryButtons()
         {
             List<CategoryButtonModel> buttons = [CreateCategoryButton("全部", AllCategoryId, "Version")];
-            List<string> versions = [.. dataRegistry.Versions
+            List<string> versions = [.. DataRegistry.Versions
                 .Where(version => !string.IsNullOrWhiteSpace(version))
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(version => version, Comparer<string>.Create(McdocAttributeRegistry.CompareVersions))];
@@ -254,7 +259,7 @@ namespace CBHK.ViewModel
         /// </summary>
         private void RebuildGeneratorButtons(string searchText = "")
         {
-            if (GeneratorTable is null || !dataRegistry.IsLoaded)
+            if (GeneratorTable is null)
             {
                 return;
             }
@@ -395,7 +400,7 @@ namespace CBHK.ViewModel
             languageServerStartupTriggered = true;
             _ = System.Threading.Tasks.Task.Run(() =>
             {
-                McdocLanguageServerStatus status = McdocLanguageServerHost.Shared.EnsureRunning(
+                MinecraftLanguageServerStatus status = MinecraftLanguageServerHost.Shared.EnsureRunning(
                     AppDomain.CurrentDomain.BaseDirectory, TimeSpan.FromSeconds(15));
                 if (status.IsRunning)
                 {
@@ -537,13 +542,49 @@ namespace CBHK.ViewModel
                 #endregion
 
                 #region 载入生成器按钮
-                // mcdoc 索引就绪后重算一次：版本分类要用到各入口 dispatch 的 since/until
                 RebuildGeneratorButtons();
                 #endregion
+
+                // 主页已经可见：mcdoc 索引在后台构建，完成后只刷新依赖它的版本分类
+                try
+                {
+                    await RefreshAfterMcdocIndexAsync();
+                }
+                catch (Exception error)
+                {
+                    System.Diagnostics.Debug.WriteLine("mcdoc 索引刷新失败：" + error);
+                }
             });
             #endregion
 
             ReadDataSource();
+        }
+
+        /// <summary>
+        /// 等窗口首帧空闲后再启动 mcdoc 索引，避免和 WPF 初始化/渲染抢 CPU；
+        /// 索引到位后版本分类依赖的 since/until 才完整，此时只重建当前正显示的版本分类。
+        /// </summary>
+        private async System.Threading.Tasks.Task RefreshAfterMcdocIndexAsync()
+        {
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            await resource.EnsureMcdocIndexAsync();
+            if (categoryKindIndex != 2)
+            {
+                return;
+            }
+
+            string previousSelection = selectedCategoryId;
+            CategoryStrategy strategy = categoryStrategies[categoryKindIndex];
+            SelectedCategoryTitle = strategy.Title;
+            CategoryButtonList = new(strategy.CreateButtons());
+            if (!string.IsNullOrEmpty(previousSelection)
+                && !string.Equals(previousSelection, AllCategoryId, StringComparison.Ordinal)
+                && !CategoryButtonList.Any(item => string.Equals(item.ID, previousSelection, StringComparison.Ordinal)))
+            {
+                selectedCategoryId = null;
+            }
+            SyncCategoryButtonSelection();
+            RebuildGeneratorButtons();
         }
 
         /// <summary>
@@ -553,7 +594,7 @@ namespace CBHK.ViewModel
         private void MainWindowClosing()
         {
             settingsService.Save(settingsService.Current);
-            // 语言服务器进程不在这里关：McdocLanguageServerHost 注册了 ProcessExit/DomainUnload，
+            // 语言服务器进程不在这里关：MinecraftLanguageServerHost 注册了 ProcessExit/DomainUnload，
             // 只回收"本进程起的那个实例"，用户手工起的不会被误杀。
         }
 
@@ -617,7 +658,12 @@ namespace CBHK.ViewModel
             {
                 return;
             }
-            RebuildGeneratorButtons();
+            // 启动阶段骨架屏还盖在上面，先不在 UI 线程批量建 25 个按钮和图标；
+            // 等 resource.Init() 完成收起骨架屏后再由 MainWindowLoaded 统一重建，避免骨架动画掉帧。
+            if (startupFinished)
+            {
+                RebuildGeneratorButtons();
+            }
             TryFinishSkeleton();
         }
 

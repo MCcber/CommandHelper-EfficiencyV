@@ -1,4 +1,4 @@
-﻿using CBHK.Model.Constant;
+using CBHK.Model.Constant;
 using CBHK.Utility.Visual;
 using System.Windows;
 using System.Windows.Controls;
@@ -47,6 +47,18 @@ namespace CBHK.CustomControl.VectorButton
 
         public static readonly DependencyProperty SelectedMarkerWidthProperty =
             DependencyProperty.Register("SelectedMarkerWidth", typeof(double), typeof(VectorToggleTextButton), new PropertyMetadata(default(double)));
+
+        /// <summary>底部阴影线的可见性；为 Collapsed 时切换为无阴影底边的九宫格伪 3D 样式。</summary>
+        public Visibility BottomLineVisibility
+        {
+            get { return (Visibility)GetValue(BottomLineVisibilityProperty); }
+            set { SetValue(BottomLineVisibilityProperty, value); }
+        }
+
+        public static readonly DependencyProperty BottomLineVisibilityProperty =
+            DependencyProperty.Register(nameof(BottomLineVisibility), typeof(Visibility), typeof(VectorToggleTextButton), new PropertyMetadata(Visibility.Visible));
+
+        private bool IsBottomLineHidden => BottomLineVisibility != Visibility.Visible;
 
         public Brush ThemeBackground
         {
@@ -101,6 +113,69 @@ namespace CBHK.CustomControl.VectorButton
 
         public static readonly DependencyProperty BorderCornerBrushProperty =
             DependencyProperty.Register("BorderCornerBrush", typeof(Brush), typeof(VectorToggleTextButton), new PropertyMetadata(default(Brush)));
+
+        public Geometry Icon
+        {
+            get { return (Geometry)GetValue(IconProperty); }
+            set { SetValue(IconProperty, value); }
+        }
+
+        public static readonly DependencyProperty IconProperty =
+            DependencyProperty.Register("Icon", typeof(Geometry), typeof(VectorToggleTextButton), new PropertyMetadata(default(Geometry)));
+
+        public double IconWidth
+        {
+            get { return (double)GetValue(IconWidthProperty); }
+            set { SetValue(IconWidthProperty, value); }
+        }
+
+        public static readonly DependencyProperty IconWidthProperty =
+            DependencyProperty.Register("IconWidth", typeof(double), typeof(VectorToggleTextButton), new PropertyMetadata(default(double)));
+
+        public double IconHeight
+        {
+            get { return (double)GetValue(IconHeightProperty); }
+            set { SetValue(IconHeightProperty, value); }
+        }
+
+        public static readonly DependencyProperty IconHeightProperty =
+            DependencyProperty.Register("IconHeight", typeof(double), typeof(VectorToggleTextButton), new PropertyMetadata(default(double)));
+
+        public Brush IconFillBrush
+        {
+            get { return (Brush)GetValue(IconFillBrushProperty); }
+            set { SetValue(IconFillBrushProperty, value); }
+        }
+
+        public static readonly DependencyProperty IconFillBrushProperty =
+            DependencyProperty.Register("IconFillBrush", typeof(Brush), typeof(VectorToggleTextButton), new PropertyMetadata(default(Brush)));
+
+        public Brush IconStrokeBrush
+        {
+            get { return (Brush)GetValue(IconStrokeBrushProperty); }
+            set { SetValue(IconStrokeBrushProperty, value); }
+        }
+
+        public static readonly DependencyProperty IconStrokeBrushProperty =
+            DependencyProperty.Register("IconStrokeBrush", typeof(Brush), typeof(VectorToggleTextButton), new PropertyMetadata(default(Brush)));
+
+        public double IconStrokeThickness
+        {
+            get { return (double)GetValue(IconStrokeThicknessProperty); }
+            set { SetValue(IconStrokeThicknessProperty, value); }
+        }
+
+        public static readonly DependencyProperty IconStrokeThicknessProperty =
+            DependencyProperty.Register("IconStrokeThickness", typeof(double), typeof(VectorToggleTextButton), new PropertyMetadata(default(double)));
+
+        public Thickness IconMargin
+        {
+            get { return (Thickness)GetValue(IconMarginProperty); }
+            set { SetValue(IconMarginProperty, value); }
+        }
+
+        public static readonly DependencyProperty IconMarginProperty =
+            DependencyProperty.Register("IconMargin", typeof(Thickness), typeof(VectorToggleTextButton), new PropertyMetadata(default(Thickness)));
         #endregion
 
         #region Method
@@ -109,6 +184,7 @@ namespace CBHK.CustomControl.VectorButton
             SetResourceReference(ThemeBackgroundProperty, Theme.CommonBackground);
             SetResourceReference(ForegroundProperty, Theme.CommonForeground);
             SetResourceReference(CheckedMarkerBrushProperty, Theme.CommonForeground);
+            SetResourceReference(IconFillBrushProperty, Theme.CommonForeground);
 
             Loaded += VectorToggleTextButton_Loaded;
             Initialized += VectorToggleTextButton_Initialized;
@@ -121,7 +197,7 @@ namespace CBHK.CustomControl.VectorButton
         {
             if (GetTemplateChild("extraBottomLine") is RowDefinition rowDefinition)
             {
-                rowDefinition.Height = new(height, GridUnitType.Pixel);
+                rowDefinition.Height = new(IsBottomLineHidden ? 0 : height, GridUnitType.Pixel);
             }
         }
 
@@ -133,10 +209,20 @@ namespace CBHK.CustomControl.VectorButton
             {
                 Background = new SolidColorBrush(solidColorBrush.Color);
 
-                BorderCornerBrush = new SolidColorBrush(ColorTool.Lighten(solidColorBrush.Color, 0.8f));
-                LeftTopBorderBrush = new SolidColorBrush(ColorTool.Lighten(solidColorBrush.Color, 0.6f));
-                RightBottomBorderBrush = new SolidColorBrush(ColorTool.Lighten(solidColorBrush.Color, 0.4f));
-                BottomBorderBrush = new SolidColorBrush(ColorTool.Darken(solidColorBrush.Color, 0.5f));
+                if (IsBottomLineHidden)
+                {
+                    BorderCornerBrush = new SolidColorBrush(ColorTool.Desaturate(solidColorBrush.Color, 0.4f));
+                    LeftTopBorderBrush = new SolidColorBrush(ColorTool.Lighten(solidColorBrush.Color, 0.2f));
+                    RightBottomBorderBrush = new SolidColorBrush(ColorTool.Darken(solidColorBrush.Color, 0.2f));
+                    BottomBorderBrush = Brushes.Transparent;
+                }
+                else
+                {
+                    BorderCornerBrush = new SolidColorBrush(ColorTool.Lighten(solidColorBrush.Color, 0.8f));
+                    LeftTopBorderBrush = new SolidColorBrush(ColorTool.Lighten(solidColorBrush.Color, 0.6f));
+                    RightBottomBorderBrush = new SolidColorBrush(ColorTool.Lighten(solidColorBrush.Color, 0.4f));
+                    BottomBorderBrush = new SolidColorBrush(ColorTool.Darken(solidColorBrush.Color, 0.5f));
+                }
 
                 OriginBorderCornerBrush = BorderCornerBrush;
                 OriginLeftTopBorderBrush = LeftTopBorderBrush;
@@ -175,6 +261,10 @@ namespace CBHK.CustomControl.VectorButton
         {
             base.OnPropertyChanged(e);
             if (e.Property == ThemeBackgroundProperty && ThemeBackground is not null)
+            {
+                UpdateBorderColorByBackgroundColor();
+            }
+            else if (e.Property == BottomLineVisibilityProperty)
             {
                 UpdateBorderColorByBackgroundColor();
             }
@@ -242,7 +332,10 @@ namespace CBHK.CustomControl.VectorButton
             {
                 Background = new SolidColorBrush(ColorTool.Darken(themeBrush.Color, 0.4f));
             }
-            Margin = new(Margin.Left, MarginTopOffset, Margin.Right, Margin.Bottom);
+            if (!IsBottomLineHidden)
+            {
+                Margin = new(Margin.Left, MarginTopOffset, Margin.Right, Margin.Bottom);
+            }
         }
 
         private void VectorToggleTextButton_MouseLeave(object sender, MouseEventArgs e)
@@ -252,10 +345,7 @@ namespace CBHK.CustomControl.VectorButton
                 return;
             }
 
-            if(GetTemplateChild("extraBottomLine") is RowDefinition rowDefinition)
-            {
-                rowDefinition.Height = new(OriginBottomHeight, GridUnitType.Pixel);
-            }
+            SetBottomHeight(OriginBottomHeight);
             Background = ThemeBackground;
             LeftTopBorderBrush = OriginLeftTopBorderBrush;
             RightBottomBorderBrush = OriginRightBottomBorderBrush;
@@ -271,6 +361,29 @@ namespace CBHK.CustomControl.VectorButton
             }
 
             SetBottomHeight(OriginBottomHeight);
+
+            if (IsBottomLineHidden)
+            {
+                // 无阴影底边时与扁平按钮保持一致的悬停提亮方案
+                if (ThemeBackground is SolidColorBrush hoverThemeBrush)
+                {
+                    Background = new SolidColorBrush(ColorTool.Lighten(hoverThemeBrush.Color, 0.1f));
+                }
+                if (OriginLeftTopBorderBrush is SolidColorBrush originLeftTop)
+                {
+                    LeftTopBorderBrush = new SolidColorBrush(ColorTool.Lighten(originLeftTop.Color, 0.1f));
+                }
+                if (OriginRightBottomBorderBrush is SolidColorBrush originRightBottom)
+                {
+                    RightBottomBorderBrush = new SolidColorBrush(ColorTool.Lighten(originRightBottom.Color, 0.1f));
+                }
+                if (OriginBorderCornerBrush is SolidColorBrush originCorner)
+                {
+                    BorderCornerBrush = new SolidColorBrush(ColorTool.Lighten(originCorner.Color, 0.1f));
+                }
+                Margin = OriginMargin;
+                return;
+            }
 
             Background = new SolidColorBrush(ColorTool.Darken((ThemeBackground as SolidColorBrush).Color, 0.2f));
             Margin = OriginMargin;

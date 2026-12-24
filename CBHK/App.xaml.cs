@@ -1,11 +1,18 @@
+﻿using CBHK.Model.DisplayEntitiesAnimation;
 using CBHK.Domain;
+using CBHK.Domain.Model;
 using CBHK.Model.Constant;
 using CBHK.View;
+using CBHK.View.Component.DisplayEntitiesAnimation;
 using CBHK.View.Component.FireworkRocket;
+using CBHK.View.Component.WrittenBook;
+using CBHK.View.Generator;
+using CBHK.ViewModel.Component.DisplayEntitiesAnimation;
 using CBHK.ViewModel.Component.FireworkRocket;
 using CBHK.ViewModel.Component.Recipe.Strategy;
 using CBHK.ViewModel.Component.Villager.Control;
 using CBHK.ViewModel.Generator;
+using CBHK.Utility.Common;
 using DryIoc;
 using MinecraftLanguageModelLibrary.Utility;
 using Prism.DryIoc;
@@ -41,6 +48,8 @@ namespace CBHK
         /// <returns></returns>
         protected override Window CreateShell()
         {
+            // 注册表 JSON 解析很重：在外壳 XAML 构造之前就放到后台跑，窗口出现时数据已经快好了
+            Container.Resolve<Resource>().StartRegistryPreload();
             return Container.Resolve<MainView>();
         }
 
@@ -69,9 +78,11 @@ namespace CBHK
             // 预览请求的订阅者要在启动时建起来，否则第一次点预览没人接
             _ = Container.Resolve<FireworkPreviewPresenter>();
 
-            // 全局字体：窗口样式里是 DynamicResource，改资源会传播到已经建好的窗体，
+            // 全局字体与界面语言：都走 DynamicResource，改资源会传播到已经建好的窗体，
             // 所以放在 base 之后（外壳已创建）也能生效
-            ApplyGlobalFont(Container.Resolve<EnvironmentSettingsService>().Current.FontFamily);
+            EnvironmentSettings environmentSettings = Container.Resolve<EnvironmentSettingsService>().Current;
+            ApplyGlobalFont(environmentSettings.FontFamily);
+            Container.Resolve<LocalizationService>().ApplyLanguage(environmentSettings.Language);
         }
 
         /// <summary>
@@ -108,9 +119,12 @@ namespace CBHK
             containerRegistry.RegisterSingleton<MainView>();
             containerRegistry.RegisterSingleton<DataService>();
             containerRegistry.RegisterSingleton<RegexService>();
+            containerRegistry.RegisterSingleton<LocalizationService>();
             containerRegistry.RegisterSingleton<DisplayerView>();
             containerRegistry.RegisterSingleton<RecipeStrategyRegistry>(RecipeStrategyRegistry.Create);
             containerRegistry.RegisterSingleton<SlotDropStrategyRegistry>(SlotDropStrategyRegistry.Create); 
+            containerRegistry.RegisterSingleton<IWrittenBookDialogService, WrittenBookDialogService>();
+            containerRegistry.RegisterSingleton<IWrittenBookTreeLoader, WrittenBookMcdocTreeLoader>();
             #endregion
 
             #region 注册页面上的组件
@@ -120,6 +134,18 @@ namespace CBHK
             containerRegistry.Register<PreviewExplosionViewModel>();
             //预览窗口的组装点，单例持有唯一那个窗口
             containerRegistry.RegisterSingleton<FireworkPreviewPresenter>();
+            #endregion
+
+            #region 展示实体生成器：Prism 区域导航页面
+            containerRegistry.Register<DisplayEntitiesAnimationViewModel>();
+            containerRegistry.RegisterSingleton<IDisplayEntitiesSceneWorkspace, DisplayEntitiesSceneWorkspace>();
+            containerRegistry.RegisterSingleton<IDisplayEntitiesSolutionWorkspace, DisplayEntitiesSolutionWorkspace>();
+            containerRegistry.RegisterSingleton<IDisplayEntitiesHomeSettingsStore, DisplayEntitiesHomeSettingsStore>();
+            containerRegistry.RegisterSingleton<DisplayEntitiesSolutionCatalog>();
+            containerRegistry.RegisterSingleton<IDisplayEntitiesIconProvider, DisplayEntitiesIconProvider>();
+            containerRegistry.RegisterSingleton<IDisplayEntitiesDialogService, DisplayEntitiesDialogService>();
+            containerRegistry.RegisterForNavigation<DisplayEntitiesHomeView, DisplayEntitiesHomeViewModel>(DisplayEntitiesNavigation.HomeView);
+            containerRegistry.RegisterForNavigation<DisplayEntitiesAnimationEditorView, DisplayEntitiesAnimationEditorViewModel>(DisplayEntitiesNavigation.EditorView);
             #endregion
         }
 

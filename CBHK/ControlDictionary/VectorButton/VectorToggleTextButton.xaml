@@ -1,4 +1,4 @@
-﻿<ResourceDictionary
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:VectorButton="clr-namespace:CBHK.CustomControl.VectorButton"
@@ -9,6 +9,8 @@
     <Style x:Key="VectorToggleTextButtonStyle" TargetType="{x:Type VectorButton:VectorToggleTextButton}">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Padding" Value="5" />
+        <Setter Property="Background" Value="{DynamicResource CommonBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource CommonForeground}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="False" />
         <Setter Property="Template">
@@ -80,7 +82,8 @@
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
                                 Fill="{TemplateBinding BottomBorderBrush}"
-                                IsHitTestVisible="False" />
+                                IsHitTestVisible="False"
+                            Visibility="{TemplateBinding BottomLineVisibility}" />
                             <TextBlock
                                 Grid.Row="1"
                                 Grid.Column="1"
@@ -108,5 +111,106 @@
             </Setter.Value>
         </Setter>
         <Style.Triggers />
+    </Style>
+
+    <!--  竖向两行 toggle：图标在上、文本在下，供成书功能区大切换按钮使用  -->
+    <Style x:Key="VectorToggleTextButtonVerticalStyle" TargetType="{x:Type VectorButton:VectorToggleTextButton}" BasedOn="{StaticResource VectorToggleTextButtonStyle}">
+        <Setter Property="Padding" Value="2,3,2,3" />
+        <Setter Property="IconWidth" Value="22" />
+        <Setter Property="IconHeight" Value="22" />
+        <Setter Property="IconMargin" Value="0,0,0,3" />
+        <Setter Property="IconFillBrush" Value="{DynamicResource CommonForeground}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type VectorButton:VectorToggleTextButton}">
+                    <Border
+                        x:Name="templateRoot"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="Black"
+                        BorderThickness="1">
+                        <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.5" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="2.5" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="2.5" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="2.5" />
+                                <RowDefinition x:Name="extraBottomLine" />
+                            </Grid.RowDefinitions>
+                            <Rectangle Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Fill="{TemplateBinding LeftTopBorderBrush}" IsHitTestVisible="False" />
+                            <Rectangle Grid.Row="0" Grid.Column="2" Fill="{TemplateBinding BorderCornerBrush}" IsHitTestVisible="False" />
+                            <Rectangle Grid.Row="1" Grid.Column="0" Fill="{TemplateBinding LeftTopBorderBrush}" IsHitTestVisible="False" />
+                            <Rectangle Grid.Row="1" Grid.Column="2" Fill="{TemplateBinding RightBottomBorderBrush}" IsHitTestVisible="False" />
+                            <Rectangle Grid.Row="2" Grid.Column="0" Fill="{TemplateBinding BorderCornerBrush}" IsHitTestVisible="False" />
+                            <Rectangle Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Fill="{TemplateBinding RightBottomBorderBrush}" IsHitTestVisible="False" />
+                            <Rectangle
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                Width="{Binding ActualWidth, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=VectorButton:VectorToggleTextButton}, Converter={StaticResource DivisionConverter}, ConverterParameter=2}"
+                                Height="2.5"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Bottom"
+                                Fill="{TemplateBinding CheckedMarkerBrush}"
+                                IsHitTestVisible="False"
+                                Visibility="{TemplateBinding IsShowCheckedMarker}" />
+                            <Rectangle
+                                Grid.Row="3"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="3"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Fill="{TemplateBinding BottomBorderBrush}"
+                                IsHitTestVisible="False"
+                            Visibility="{TemplateBinding BottomLineVisibility}" />
+                            <Grid Grid.Row="1" Grid.Column="1">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Viewbox
+                                    Grid.Row="0"
+                                    Width="{TemplateBinding IconWidth}"
+                                    Height="{TemplateBinding IconHeight}"
+                                    Margin="{TemplateBinding IconMargin}"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                                    <Path
+                                        Data="{TemplateBinding Icon}"
+                                        Fill="{TemplateBinding IconFillBrush}"
+                                        Stroke="{TemplateBinding IconStrokeBrush}"
+                                        StrokeThickness="{TemplateBinding IconStrokeThickness}" />
+                                </Viewbox>
+                                <TextBlock
+                                    Grid.Row="1"
+                                    Margin="{TemplateBinding Padding}"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="Center"
+                                    Background="Transparent"
+                                    FontFamily="{TemplateBinding FontFamily}"
+                                    FontSize="{TemplateBinding FontSize}"
+                                    FontStyle="{TemplateBinding FontStyle}"
+                                    FontWeight="{TemplateBinding FontWeight}"
+                                    Foreground="{TemplateBinding Foreground}"
+                                    IsHitTestVisible="False"
+                                    Text="{TemplateBinding Text}"
+                                    TextAlignment="Center" />
+                            </Grid>
+                            <ContentPresenter
+                                x:Name="contentPresenter"
+                                Margin="{TemplateBinding Padding}"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                RecognizesAccessKey="True"
+                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 </ResourceDictionary>

@@ -37,7 +37,8 @@ namespace CBHK.Domain
             FontFamily = "Arial",
             CustomForeground = "#FF000000",
             CustomBackground = "#FFCC6B23",
-            CustomWindowBackground = "Transparent"
+            CustomWindowBackground = "Transparent",
+            Language = "zh-CN"
         };
 
         private readonly string configurationPath;
@@ -82,7 +83,8 @@ namespace CBHK.Domain
                 FontFamily = BuiltInDefaults.FontFamily,
                 CustomForeground = BuiltInDefaults.CustomForeground,
                 CustomBackground = BuiltInDefaults.CustomBackground,
-                CustomWindowBackground = BuiltInDefaults.CustomWindowBackground
+                CustomWindowBackground = BuiltInDefaults.CustomWindowBackground,
+                Language = BuiltInDefaults.Language
             };
 
             try
@@ -106,6 +108,7 @@ namespace CBHK.Domain
                 settings.CustomForeground = ReadString(section, nameof(EnvironmentSettings.CustomForeground), settings.CustomForeground);
                 settings.CustomBackground = ReadString(section, nameof(EnvironmentSettings.CustomBackground), settings.CustomBackground);
                 settings.CustomWindowBackground = ReadString(section, nameof(EnvironmentSettings.CustomWindowBackground), settings.CustomWindowBackground);
+                settings.Language = ReadString(section, nameof(EnvironmentSettings.Language), settings.Language);
             }
             catch
             {
@@ -145,6 +148,7 @@ namespace CBHK.Domain
                 target.CustomForeground = Pick(saved.CustomForeground, target.CustomForeground);
                 target.CustomBackground = Pick(saved.CustomBackground, target.CustomBackground);
                 target.CustomWindowBackground = Pick(saved.CustomWindowBackground, target.CustomWindowBackground);
+                target.Language = Pick(saved.Language, target.Language);
             }
             catch
             {

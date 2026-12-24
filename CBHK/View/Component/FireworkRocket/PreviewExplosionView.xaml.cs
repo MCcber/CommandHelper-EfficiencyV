@@ -23,12 +23,13 @@ namespace CBHK.View.Component.FireworkRocket
         private Point orbitPointerDownPoint;
         private bool orbitPointerPressed;
         private bool orbitHintsHidden;
+        private bool cameraOrbiting;
+        private Point cameraOrbitLast;
         #endregion
 
         public PreviewExplosionView()
         {
             InitializeComponent();
-            PreviewViewport.RotateCursor = Cursors.Arrow;
             DataContextChanged += PreviewExplosionView_DataContextChanged;
             Loaded += PreviewExplosionView_Loaded;
             PreviewViewport.SizeChanged += PreviewViewport_SizeChanged;
@@ -36,12 +37,19 @@ namespace CBHK.View.Component.FireworkRocket
             PreviewViewport.PreviewMouseMove += PreviewViewport_PreviewMouseMove;
             PreviewViewport.PreviewMouseUp += PreviewViewport_PreviewMouseUp;
             PreviewViewport.LostMouseCapture += PreviewViewport_LostMouseCapture;
+            PreviewViewport.PreviewMouseLeftButtonDown += PreviewViewport_OrbitButtonDown;
+            PreviewViewport.PreviewMouseRightButtonDown += PreviewViewport_OrbitButtonDown;
+            PreviewViewport.PreviewMouseMove += PreviewViewport_OrbitMove;
+            PreviewViewport.PreviewMouseLeftButtonUp += PreviewViewport_OrbitButtonUp;
+            PreviewViewport.PreviewMouseRightButtonUp += PreviewViewport_OrbitButtonUp;
+            PreviewViewport.PreviewMouseWheel += PreviewViewport_OrbitWheel;
             TimelineBox.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(TimelineBox_Click));
         }
 
         #region 方法
         /// <summary>
-        /// HelixViewport3D.Camera 不是依赖属性，无法用 XAML Binding；DataContext 就绪后直接挂上视图模型共享的相机对象。
+        /// 视口改用 WPF 原生 Viewport3D（烟花模型是 WPF Media3D 几何与动画），DataContext 就绪后挂上视图模型共享的相机对象。
+        /// 相机拖拽/滚轮由这里接管，调用视图模型的 OrbitCamera / ZoomCamera 绕火箭空对象旋转和缩放。
         /// </summary>
         private void PreviewExplosionView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
@@ -122,7 +130,62 @@ namespace CBHK.View.Component.FireworkRocket
         private void PreviewViewport_LostMouseCapture(object sender, MouseEventArgs e)
         {
             orbitPointerPressed = false;
+            cameraOrbiting = false;
             RestoreOrbitHints();
+        }
+
+        private void PreviewViewport_OrbitButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (DataContext is not PreviewExplosionViewModel)
+            {
+                return;
+            }
+            cameraOrbiting = true;
+            cameraOrbitLast = e.GetPosition(PreviewViewport);
+            PreviewViewport.CaptureMouse();
+            e.Handled = true;
+        }
+
+        private void PreviewViewport_OrbitMove(object sender, MouseEventArgs e)
+        {
+            if (!cameraOrbiting || DataContext is not PreviewExplosionViewModel viewModel)
+            {
+                return;
+            }
+            if (e.LeftButton != MouseButtonState.Pressed && e.RightButton != MouseButtonState.Pressed)
+            {
+                cameraOrbiting = false;
+                return;
+            }
+            Point current = e.GetPosition(PreviewViewport);
+            double dx = current.X - cameraOrbitLast.X;
+            double dy = current.Y - cameraOrbitLast.Y;
+            cameraOrbitLast = current;
+            viewModel.OrbitCamera(dx, dy);
+            e.Handled = true;
+        }
+
+        private void PreviewViewport_OrbitButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!cameraOrbiting)
+            {
+                return;
+            }
+            cameraOrbiting = false;
+            if (PreviewViewport.IsMouseCaptured)
+            {
+                PreviewViewport.ReleaseMouseCapture();
+            }
+            e.Handled = true;
+        }
+
+        private void PreviewViewport_OrbitWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (DataContext is PreviewExplosionViewModel viewModel)
+            {
+                viewModel.ZoomCamera(e.Delta / 120.0);
+                e.Handled = true;
+            }
         }
 
         private void RestoreOrbitHints()

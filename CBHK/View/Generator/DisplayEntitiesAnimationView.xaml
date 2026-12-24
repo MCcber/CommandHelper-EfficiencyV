@@ -1,0 +1,26 @@
+<Container:VectorWindow
+    x:Class="CBHK.View.Generator.DisplayEntitiesAnimationView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:Container="clr-namespace:CBHK.CustomControl.Container"
+    xmlns:prism="http://prismlibrary.com/"
+    xmlns:vm="clr-namespace:CBHK.ViewModel.Component.DisplayEntitiesAnimation"
+    xmlns:b="clr-namespace:CBHK.View.Component.DisplayEntitiesAnimation.Behaviors"
+    Title="展示实体生成器"
+    Width="1400"
+    Height="860"
+    MinWidth="1080"
+    MinHeight="660"
+    Icon="/CBHK;component/Resource/CBHK/Image/Generator/displayEntitiesAnimation.png"
+    IconMargin="5"
+    ResizeMode="CanResizeWithGrip"
+    WindowStartupLocation="CenterScreen"
+    WindowStyle="None"
+    b:PrismRegionHostBehavior.Host="{Binding}"
+    b:WindowCloseBehavior.CloseOnEscape="True">
+
+    <!--  Prism 区域导航宿主：首页与场景编辑页都导航到 ContentRegion 里  -->
+    <Grid Background="{DynamicResource CommonBackground}">
+        <ContentControl x:Name="ContentRegionHost" prism:RegionManager.RegionName="{x:Static vm:DisplayEntitiesNavigation.ContentRegion}" />
+    </Grid>
+</Container:VectorWindow>

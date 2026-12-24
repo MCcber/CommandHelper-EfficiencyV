@@ -1,0 +1,46 @@
+<UserControl
+    x:Class="CBHK.CustomControl.ThreeD.PreviewViewport"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:hx="http://helix-toolkit.org/wpf/SharpDX"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="#2F2F2F"
+    mc:Ignorable="d">
+    <!--  HelixToolkit.Wpf.SharpDX 的 Viewport3DX：真实 Direct3D 渲染，材质可指定 Point 最近邻采样器。
+          通用模型视口：一份通用预览装配与场景小景共用同一个视口与同一台相机（透视投影参照 Blockbench，
+          由代码创建并赋给 Viewport.Camera），灯光是 Element3D，挂进 Viewport.Items。
+          视角立方体与坐标轴用控件内置的（ShowViewCube / ShowCoordinateSystem）。
+          OutlinePath 叠在视口上面（Panel.ZIndex=1）：小景与模型共用一个视口，垫在下面的白边会被小景遮住；
+          轮廓几何由装配层把可见部件按真实剪影投到屏幕，再沿剪影边界向内收一条细白边（不用着色器），白边贴在模型轮廓上。
+          视口本身保持透明背景，空白处透出 Grid 的 #2F2F2F。
+          抗锯齿：MSAA="Four"（4x 多重采样，实际等级由 Helix 按设备上限钳制）只平滑几何外轮廓与裁片边缘，
+          不改变最近邻纹素内部的硬边；FXAA 在 MSAA 生效时会被 Helix 自动禁用，这里显式标 None 表达意图。  -->
+    <Grid Background="#2F2F2F">
+        <hx:Viewport3DX
+            x:Name="Viewport"
+            Panel.ZIndex="0"
+            Background="Transparent"
+            BackgroundColor="#00000000"
+            CoordinateSystemHorizontalPosition="1"
+            CoordinateSystemVerticalPosition="1"
+            EnableMouseButtonHitTest="False"
+            FXAALevel="None"
+            IsRotationEnabled="False"
+            MSAA="Four"
+            ShowCoordinateSystem="True"
+            ShowViewCube="True"
+            ViewCubeHorizontalPosition="1"
+            ViewCubeVerticalPosition="-1"
+            ZoomExtentsWhenLoaded="False" />
+        <Path
+            x:Name="OutlinePath"
+            Panel.ZIndex="1"
+            Fill="White"
+            HorizontalAlignment="Stretch"
+            IsHitTestVisible="False"
+            Stretch="None"
+            VerticalAlignment="Stretch"
+            Visibility="Collapsed" />
+    </Grid>
+</UserControl>

@@ -2,6 +2,8 @@ using CBHK.CustomControl;
 using CBHK.CustomControl.VectorComboBox;
 using CBHK.Interface.Visual;
 using CBHK.Model.Data;
+using CBHK.Model.Datapack;
+using CBHK.Utility.Data.Datapack;
 using CBHK.Utility.Visual.MessageTip;
 using CBHK.View.Component.Datapack.EditPage;
 using CBHK.View.Generator;
@@ -16,12 +18,12 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
 using CBHK.Model.Constant;
 
 namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
@@ -41,6 +43,10 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
         /// 空白解决方案路径
         /// </summary>
         private readonly string BlankSolutionFolder = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\Datapack\Data\Template";
+        private readonly DatapackTemplateService templateService = new();
+        private CancellationTokenSource templateDownloadCts;
+        private Task templateDownloadTask;
+        private DatapackTemplateDescriptor downloadingDescriptor;
         #endregion
 
         #region Property
@@ -84,6 +90,14 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
         public string description = "";
         #endregion
 
+        #region 模板下载状态
+        [ObservableProperty]
+        private string templateDownloadStatus = "";
+
+        [ObservableProperty]
+        private bool isTemplateDownloading;
+        #endregion
+
         #endregion
 
         #region Method
@@ -93,12 +107,145 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
         {
             Resource = resource;
             #region 初始化数据
-            List<string> generatorList = [.. File.ReadAllLines(DatapackGeneratorFilePath)];
+            List<string> generatorList = [];
+            if (File.Exists(DatapackGeneratorFilePath))
+            {
+                generatorList.AddRange(File.ReadAllLines(DatapackGeneratorFilePath));
+            }
             foreach (var item in generatorList)
             {
                 GeneratorPathList.Add(new VectorTextComboBoxItem() { Text = item });
             }
             #endregion
+        }
+
+        /// <summary>本地模板无需下载，直接作为配置页的模板来源。</summary>
+        public async Task SetLocalTemplateAsync(string localPath, string templateName)
+        {
+            await CancelTemplateDownloadAsync();
+            SolutionTemplatePath = localPath;
+            TemplateDownloadStatus = string.IsNullOrWhiteSpace(templateName) ? "本地模板已就绪" : "本地模板已就绪：" + templateName;
+        }
+
+        /// <summary>进入配置页后立即在后台下载远程模板，配置页标题右侧展示下载状态。</summary>
+        public void StartRemoteTemplateDownload(DatapackTemplateDescriptor descriptor, string minecraftVersion)
+        {
+            if (descriptor == null)
+            {
+                return;
+            }
+            CancelActiveTemplateDownload();
+            SolutionName = string.IsNullOrWhiteSpace(descriptor.Name) ? "未命名模板" : descriptor.Name.Trim();
+            CancellationTokenSource current = new();
+            templateDownloadCts = current;
+            downloadingDescriptor = descriptor;
+            SolutionTemplatePath = null;
+            IsTemplateDownloading = true;
+            TemplateDownloadStatus = string.IsNullOrWhiteSpace(descriptor.Name) ? "正在下载模板…" : "正在下载模板：" + descriptor.Name + "…";
+            templateDownloadTask = RunTemplateDownloadAsync(descriptor, minecraftVersion ?? "", current);
+        }
+
+        private async Task RunTemplateDownloadAsync(DatapackTemplateDescriptor descriptor, string minecraftVersion, CancellationTokenSource cts)
+        {
+            CancellationToken token = cts.Token;
+            try
+            {
+                string localPath = await templateService.DownloadAsync(descriptor, minecraftVersion, templateService.TemplateFolder, token);
+                if (token.IsCancellationRequested || !ReferenceEquals(templateDownloadCts, cts))
+                {
+                    templateService.DeleteCachedTemplate(descriptor);
+                    return;
+                }
+                SolutionTemplatePath = localPath;
+                TemplateDownloadStatus = string.IsNullOrWhiteSpace(descriptor.Name) ? "模板下载完成" : "模板下载完成：" + descriptor.Name;
+            }
+            catch (OperationCanceledException)
+            {
+                templateService.DeleteCachedTemplate(descriptor);
+            }
+            catch (Exception error)
+            {
+                if (!token.IsCancellationRequested && ReferenceEquals(templateDownloadCts, cts))
+                {
+                    SolutionTemplatePath = null;
+                    TemplateDownloadStatus = "下载失败：" + error.Message;
+                }
+                else
+                {
+                    templateService.DeleteCachedTemplate(descriptor);
+                }
+            }
+            finally
+            {
+                if (ReferenceEquals(templateDownloadCts, cts))
+                {
+                    IsTemplateDownloading = false;
+                }
+            }
+        }
+
+        private void CancelActiveTemplateDownload()
+        {
+            if (templateDownloadCts == null)
+            {
+                return;
+            }
+            templateDownloadCts.Cancel();
+            templateDownloadCts = null;
+            templateDownloadTask = null;
+            downloadingDescriptor = null;
+        }
+
+        /// <summary>放弃尚未完成的下载并清理本地缓存文件；已完成或失败的下载不会重复清理。</summary>
+        private async Task CancelTemplateDownloadAsync()
+        {
+            CancellationTokenSource cts = templateDownloadCts;
+            Task task = templateDownloadTask;
+            DatapackTemplateDescriptor descriptor = downloadingDescriptor;
+            templateDownloadCts = null;
+            templateDownloadTask = null;
+            downloadingDescriptor = null;
+            if (cts != null)
+            {
+                bool wasPending = task != null && !task.IsCompleted;
+                if (wasPending)
+                {
+                    cts.Cancel();
+                }
+                if (task != null)
+                {
+                    try
+                    {
+                        await task;
+                    }
+                    catch (OperationCanceledException)
+                    {
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+                cts.Dispose();
+                if (wasPending && descriptor != null)
+                {
+                    templateService.DeleteCachedTemplate(descriptor);
+                }
+            }
+            IsTemplateDownloading = false;
+            TemplateDownloadStatus = "";
+        }
+
+        private void ShowMessage(string message)
+        {
+            MessagePopup ??= new MessagePopup();
+            MessagePopup.PushMessage(new GeneratorMessage()
+            {
+                Message = message,
+                MessageBrush = Brushes.Red,
+                SubMessage = "数据包编辑器",
+                SubMessageBrush = Brushes.DarkGray,
+                Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
+            });
         }
 
         /// <summary>
@@ -179,25 +326,30 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
         /// </summary>
         private async Task AttributeNextStep(FrameworkElement ele)
         {
-            #region 解决方案无名称不生成
-            if (SolutionName.Trim().Length == 0 || GeneratorPathList.Count == 0)
+            if (IsTemplateDownloading)
             {
-                MessagePopup.PushMessage(new GeneratorMessage()
-                {
-                    Message = "生成失败！解决方案未设置名称",
-                    MessageBrush = Brushes.Red,
-                    SubMessage = "数据包编辑器",
-                    SubMessageBrush = Brushes.DarkGray,
-                    Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
-                });
+                ShowMessage("生成失败！模板正在下载，请稍候再试");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(SolutionTemplatePath) || !File.Exists(SolutionTemplatePath))
+            {
+                ShowMessage("生成失败！模板文件不可用，请返回上一步重新选择");
+                return;
+            }
+            #region 解决方案无名称不生成
+            string targetFolder = SelectedSolutionPath?.Text;
+            if (SolutionName.Trim().Length == 0 || GeneratorPathList.Count == 0 || string.IsNullOrWhiteSpace(targetFolder))
+            {
+                ShowMessage("生成失败！解决方案名称或位置未设置");
                 return;
             }
             #endregion
+            string targetSolutionFolder = Path.Combine(targetFolder, SolutionName);
 
             #region 复制解决方案到指定目录,并转移数据包，新建编辑页数据包节点
             if (File.Exists(SolutionTemplatePath))
             {
-                File.Copy(SolutionTemplatePath,SelectedSolutionPath.Text + "\\" + SolutionName + ".sln",true);
+                File.Copy(SolutionTemplatePath, Path.Combine(targetFolder, SolutionName + ".sln"), true);
             }
 
             string solutionContent = File.ReadAllText(SolutionTemplatePath);
@@ -214,16 +366,16 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                     if (Datapacks.Count == 0)
                     {
                         string solutionName = Path.GetFileNameWithoutExtension(SolutionTemplatePath);
-                        CopyFolder(Path.GetDirectoryName(SolutionTemplatePath) + "\\" + solutionName, SelectedSolutionPath + "\\" + SolutionName);
+                        CopyFolder(Path.Combine(Path.GetDirectoryName(SolutionTemplatePath), solutionName), targetSolutionFolder);
                         #region 为编辑页添加数据包节点
                         DatapackTreeItem datapackTreeItems = new();
                         datapackTreeItems.HeadText.Text = SolutionName;
                         TreeViewItem treeViewItem = new()
                         {
                             Header = datapackTreeItems,
-                            Uid = SelectedSolutionPath + "\\" + SolutionName
+                            Uid = targetSolutionFolder
                         };
-                        if (Directory.GetFileSystemEntries(SelectedSolutionPath + "\\" + SolutionName).Length > 0)
+                        if (Directory.Exists(targetSolutionFolder) && Directory.GetFileSystemEntries(targetSolutionFolder).Length > 0)
                         {
                             treeViewItem.Items.Add(new TreeViewItem());
                             treeViewItem.Expanded += ContentReader.DatapackTreeItems_Expanded;
@@ -242,16 +394,16 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                                 DatapackName = "DatapackView";
                             }
                             //把数据包转移到生成目录
-                            CopyFolder(solutionPath, SelectedSolutionPath + "\\" + SolutionName);
+                            CopyFolder(solutionPath, targetSolutionFolder);
                             #region 为编辑页添加数据包节点
                             DatapackTreeItem datapackTreeItems = new();
                             datapackTreeItems.HeadText.Text = SolutionName;
                             TreeViewItem treeViewItem = new()
                             {
                                 Header = datapackTreeItems,
-                                Uid = SelectedSolutionPath + "\\" + SolutionName
+                                Uid = targetSolutionFolder
                             };
-                            if (Directory.GetFileSystemEntries(SelectedSolutionPath + "\\" + SolutionName).Length > 0)
+                            if (Directory.Exists(targetSolutionFolder) && Directory.GetFileSystemEntries(targetSolutionFolder).Length > 0)
                             {
                                 treeViewItem.Items.Add(new TreeViewItem());
                                 treeViewItem.Expanded += ContentReader.DatapackTreeItems_Expanded;
@@ -269,7 +421,7 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
             #endregion
 
             #region 导航到编辑页
-            NavigationService.GetNavigationService(context.Frame).Navigate(context.EditPage);
+            context.Navigation.Navigate(context.EditPage);
             #endregion
         }
 
@@ -277,12 +429,13 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
         /// <summary>
         /// 属性设置窗体进入上一步
         /// </summary>
-        private void AttributeLastStep(FrameworkElement ele)
+        private async Task AttributeLastStep(FrameworkElement ele)
         {
+            await CancelTemplateDownloadAsync();
             //返回模板选择页
             DatapackView datapack = Window.GetWindow(ele) as DatapackView;
-            DatapackViewModel context = datapack.DataContext as DatapackViewModel;
-            NavigationService.GetNavigationService(context.Frame).Navigate((object)context.TemplateSelectPage);
+            DatapackViewModel context = datapack?.DataContext as DatapackViewModel;
+            context?.Navigation?.Navigate(context.TemplateSelectPage);
         }
         #endregion
     }

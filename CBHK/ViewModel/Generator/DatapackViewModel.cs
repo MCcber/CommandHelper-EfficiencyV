@@ -1,42 +1,18 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using System.Diagnostics;
-using System;
-using System.Windows;
-using CBHK.View;
-using CBHK.ViewModel.Component.Datapack.HomePage;
+using CommunityToolkit.Mvvm.ComponentModel;
+using System.Windows.Navigation;
 using CBHK.View.Component.Datapack.EditPage;
 using CBHK.View.Component.Datapack.HomePage;
 using CBHK.View.Component.Datapack.DatapackInitializationView;
-using System.IO;
 
 namespace CBHK.ViewModel.Generator
 {
     public partial class DatapackViewModel : ObservableObject
     {
-        #region Field
-        /// <summary>
-        /// 主页
-        /// </summary>
-        private MainView home = null;
-
-        #region 语言服务器线程
-        Process serverProcess = new();
-        ProcessStartInfo startInfo = new()
-        {
-            // 设置不在新窗口中启动新的进程
-            CreateNoWindow = true,
-            UseShellExecute = false
-        };
-        #endregion
-        
-        #endregion
-
         #region Property
         /// <summary>
         /// 分页框架
         /// </summary>
-        [ObservableProperty]
-        private DependencyObject frame = null;
+        public NavigationService Navigation { get; set; }
         /// <summary>
         /// 主页
         /// </summary>
@@ -59,25 +35,5 @@ namespace CBHK.ViewModel.Generator
         private EditPageView editPage = null;
         #endregion
 
-        public DatapackViewModel()
-        {
-            startInfo.FileName = AppDomain.CurrentDomain.BaseDirectory + "AutoCompleteServer.exe";
-            if (File.Exists(startInfo.FileName))
-            {
-                serverProcess = Process.Start(startInfo);
-            }
-        }
-
-        /// <summary>
-        /// 处理关闭任务
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        public async void Datapack_Closing(object sender, System.ComponentModel.CancelEventArgs e)
-        {
-            serverProcess.Kill();
-            HomePageViewModel context = HomePage.DataContext as HomePageViewModel;
-            await context.ReCalculateSolutionPath();
-        }
     }
 }

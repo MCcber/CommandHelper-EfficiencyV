@@ -1,8 +1,9 @@
-﻿using CBHK.Domain;
+using CBHK.Domain;
 using CBHK.Domain.Model;
 using CBHK.View;
 using CBHK.View.Generator;
 using CBHK.ViewModel;
+using CBHK.ViewModel.Generator;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Ioc;
@@ -77,6 +78,7 @@ namespace CBHK.Utility
                 { "TrimPattern", StartTrimPatternGeneratorCommand },
                 { "VillagerTrade", StartVillagerTradeGeneratorCommand },
                 { "WorldClock", StartWorldClockGeneratorCommand },
+                { "DisplayEntitiesAnimation", StartDisplayEntitiesAnimationCommand },
             };
         }
 
@@ -153,8 +155,11 @@ namespace CBHK.Utility
         /// </summary>
         private void StartArmorStandGenerator()
         {
+            ArmorStandViewModel.BeginStartupTiming();
             ArmorStandView armorStand = container.Resolve<ArmorStandView>();
+            ArmorStandViewModel.MarkStartup("窗口解析与构造");
             armorStand.Show();
+            ArmorStandViewModel.MarkStartup("窗口 Show");
             armorStand.Focus();
             SetCBHKState();
         }
@@ -636,6 +641,18 @@ namespace CBHK.Utility
             SetCBHKState();
             worldClockView.Show();
             worldClockView.Focus();
+        }
+
+        [RelayCommand]
+        /// <summary>
+        /// 启动展示实体动画生成器
+        /// </summary>
+        private void StartDisplayEntitiesAnimation()
+        {
+            DisplayEntitiesAnimationView displayEntitiesAnimationView = container.Resolve<DisplayEntitiesAnimationView>();
+            SetCBHKState();
+            displayEntitiesAnimationView.Show();
+            displayEntitiesAnimationView.Focus();
         }
 
         #endregion

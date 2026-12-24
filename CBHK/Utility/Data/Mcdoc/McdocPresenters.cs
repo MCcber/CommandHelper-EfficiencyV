@@ -756,6 +756,11 @@ namespace CBHK.Utility.Data.Mcdoc
 
         public override McdocNodeHead Describe(McdocTreeNode node)
         {
+            // 颜色形态挂在联合成员上（如 TextStyle.color 的 #[color="hex_rgb"] string 分支），
+            // 只查 union 自己的 DeclaredType/Type 看不到它；选中可放 Hex 的标量分支时把拾色器位映射到行上。
+            var colorKind = SelectedColorKindFor(node);
+            var isHexColor = colorKind == "hex_rgb";
+            var isNamedColorEnum = colorKind == "named" && node?.ScalarEditorKind == "Enum";
             // misode UnionHead：可选时下拉首项是 unset（选中即删除该字段）
             // misode UnionHead：{(!selectedType || optional) && <option value=SPECIAL_UNSET>}
             // 已经匹配到成员的可选/必选都不给 unset；必选但没匹配到时要给（并且默认就落在它上面）
@@ -794,11 +799,34 @@ namespace CBHK.Utility.Data.Mcdoc
                 AllowCustomValue = node.ScalarEditorKind is not null && node.AllowCustomValue,
                 IsIconSelect = node.ScalarEditorKind is not null && node.MirrorIconSelect,
                 Options = node.ScalarEditorKind is not null ? node.EnumOptionList : null,
+                // named 命名色仍走枚举下拉（ColorKind 留空，避免被模板选择器送到文本型颜色编辑器），
+                // 但 IsColorEnum 必须为 true，行尾才会按当前枚举值显示颜色色块。
+                ColorKind = isHexColor ? "hex_rgb" : "",
+                IsColorPicker = isHexColor,
+                IsColorEnum = isNamedColorEnum,
                 BranchOptions = branches,
                 IsRawKey = IsRawKeyNode(node),
                 CanUnset = canUnset,
                 Diagnostics = DiagnosticsFor(node),
             };
+        }
+
+        /// <summary>
+        /// 选中标量分支的颜色形态。hex_rgb 走拾色器；named 走枚举下拉并用 IsColorEnum 标出色块；
+        /// 其余形态（composite/dec）保持原编辑器，不在这里改它们的行为。
+        /// </summary>
+        private static string SelectedColorKindFor(McdocTreeNode node)
+        {
+            if (node?.ScalarEditorKind is null)
+            {
+                return "";
+            }
+            var kind = ColorKindFor(node.SelectedUnionBranchNode);
+            if (string.IsNullOrEmpty(kind))
+            {
+                kind = node.SelectedUnionMember?.Attributes?.FirstOrDefault(item => item?.Name == "color")?.Value?.AsString() ?? "";
+            }
+            return kind;
         }
 
         public override IReadOnlyList<McdocTreeNode> Children(McdocTreeNode node)

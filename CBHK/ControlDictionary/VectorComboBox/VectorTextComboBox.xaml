@@ -176,6 +176,7 @@
                                 UseLayoutRounding="False">
                                 <Viewbox
                                     Margin="0,8,5,8"
+                                    Height="{Binding ArrowHeight, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=VectorComboBox:VectorTextComboBox}}"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Center">
                                     <Grid>

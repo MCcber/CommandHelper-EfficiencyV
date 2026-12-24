@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Immutable;
 using System.Windows.Media.Media3D;
+using HelixToolkit.Wpf.SharpDX;
+using DxMaterial = HelixToolkit.Wpf.SharpDX.Material;
 
 namespace CBHK.Utility.Data
 {
@@ -17,30 +19,31 @@ namespace CBHK.Utility.Data
 
         public Rect3D Bounds => Geometry is null ? Rect3D.Empty : Geometry.Bounds;
 
+        private HelixToolkit.SharpDX.MeshGeometry3D sharpDxGeometry;
+
+        /// <summary>SharpDX 渲染用的几何：按需从 WPF 网格转换一次并缓存。</summary>
+        public HelixToolkit.SharpDX.MeshGeometry3D SharpDxGeometry => sharpDxGeometry ??= SharpDxPreviewFactory.ToSharpDx(Geometry);
+
         /// <summary>
-        /// 变成可以直接挂进 <c>HelixViewport3D.Children</c> 的节点：一个 <see cref="GeometryModel3D"/> 包住整块骨骼，
-        /// 正反面共用同一份材质（模型被切开看内壁时不会漏成黑面）。
+        /// 变成可以直接挂进视口的节点：一个 <see cref="MeshGeometryModel3D"/> 包住整块骨骼，
+        /// 双面显示（模型被切开看内壁时不会漏成黑面）。
         /// 变换由调用方给——摆姿是运行期的事，网格本身冻结不动。
         /// </summary>
-        public ModelVisual3D CreateVisual(Material material, Transform3D transform = null)
+        public MeshGeometryModel3D CreateSharpDxVisual(DxMaterial material, Transform3D transform = null)
         {
-            GeometryModel3D model = new(Geometry, material)
+            MeshGeometryModel3D model = new()
             {
-                BackMaterial = material,
-            };
-
-            ModelVisual3D visual = new()
-            {
-                Content = model,
+                Geometry = SharpDxGeometry,
+                Material = material,
+                CullMode = SharpDX.Direct3D11.CullMode.None,
             };
             if (transform is not null)
             {
-                visual.Transform = transform;
+                model.Transform = transform;
             }
-            return visual;
+            return model;
         }
     }
-
     /// <summary>
     /// 一份模型源折出来的全部网格，顺序与文件里的骨骼声明顺序一致。
     /// 它只认几何与 UV，不认盔甲架：部位与骨骼的对应关系是 <see cref="CBHK.Model.Preview.ArmorStandPartBinding"/> 的事。

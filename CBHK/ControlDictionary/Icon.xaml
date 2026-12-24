@@ -763,12 +763,12 @@
     <DrawingImage x:Key="IconSun">
         <DrawingImage.Drawing>
             <DrawingGroup>
-                <GeometryDrawing Brush="#FFD45E">
+                <GeometryDrawing Brush="#FFFFFF">
                     <GeometryDrawing.Geometry>
                         <EllipseGeometry Center="12,12" RadiusX="4.4" RadiusY="4.4" />
                     </GeometryDrawing.Geometry>
                 </GeometryDrawing>
-                <GeometryDrawing Brush="#FFD45E">
+                <GeometryDrawing Brush="#FFFFFF">
                     <GeometryDrawing.Geometry>
                         <GeometryGroup FillRule="Nonzero">
                             <RectangleGeometry Rect="11,1.2,2,3.4" />
@@ -796,6 +796,30 @@
                                 </RectangleGeometry.Transform>
                             </RectangleGeometry>
                         </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!--  预览置顶开关：叠放的层次，最上层实心（置顶显示、不被小景遮挡，纯矢量）  -->
+    <DrawingImage x:Key="IconTopmost">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#FFFFFF">
+                    <GeometryDrawing.Geometry>
+                        <PathGeometry Figures="M 12,2 L 21,7 L 12,12 L 3,7 Z" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing>
+                    <GeometryDrawing.Pen>
+                        <Pen
+                            Brush="#FFFFFF"
+                            LineJoin="Round"
+                            Thickness="2" />
+                    </GeometryDrawing.Pen>
+                    <GeometryDrawing.Geometry>
+                        <PathGeometry Figures="M 3,12 L 12,17 L 21,12 M 3,17 L 12,22 L 21,17" />
                     </GeometryDrawing.Geometry>
                 </GeometryDrawing>
             </DrawingGroup>

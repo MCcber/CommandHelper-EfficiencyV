@@ -590,6 +590,44 @@ namespace CBHK.ViewModel.Component.FireworkRocket
             syncingCamera = false;
         }
 
+        /// <summary>用户拖拽视口：以火箭空对象为注视点，按鼠标位移环绕旋转（俯仰夹在 ±90°，距离不变）。</summary>
+        public void OrbitCamera(double dx, double dy)
+        {
+            Point3D focus = RocketFocusPoint;
+            Vector3D offset = Camera.Position - focus;
+            double distance = offset.Length;
+            if (double.IsNaN(distance) || double.IsInfinity(distance) || distance < 1e-6)
+            {
+                return;
+            }
+            double yaw = ModelCameraPresets.YawOf(offset) + dx * ModelCameraPresets.OrbitDegreesPerPixel;
+            double pitch = ModelCameraPresets.ClampPitch(ModelCameraPresets.PitchOf(offset) + dy * ModelCameraPresets.OrbitDegreesPerPixel);
+            orbitYawDegrees = yaw;
+            ApplyCameraOrbit(focus, yaw, pitch, distance);
+            UpdateBillboardTransform();
+            UpdateParticleScale();
+        }
+
+        /// <summary>用户滚动滚轮：沿视线方向拉近/推远，距离夹在 [minCameraDistance, maxCameraDistance]。</summary>
+        public void ZoomCamera(double notches)
+        {
+            if (Math.Abs(notches) < 1e-9)
+            {
+                return;
+            }
+            Point3D focus = RocketFocusPoint;
+            Vector3D offset = Camera.Position - focus;
+            double distance = offset.Length;
+            if (double.IsNaN(distance) || double.IsInfinity(distance) || distance < 1e-6)
+            {
+                return;
+            }
+            double zoomed = Math.Clamp(distance * Math.Pow(0.9, notches), minCameraDistance, maxCameraDistance);
+            ApplyCameraOrbit(focus, ModelCameraPresets.YawOf(offset), ModelCameraPresets.PitchOf(offset), zoomed);
+            UpdateBillboardTransform();
+            UpdateParticleScale();
+        }
+
         /// <summary>
         /// 让火箭空对象随时间轴起落，并在高度变化时通知 Helix 更新固定旋转中心。
         /// </summary>

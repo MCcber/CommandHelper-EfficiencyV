@@ -6,7 +6,6 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Media3D;
 using CBHK.Utility.Data;
-using HelixToolkit.Wpf;
 
 namespace CBHK.Model.Preview
 {
@@ -79,7 +78,7 @@ namespace CBHK.Model.Preview
                 return geometry;
             }
 
-            MeshBuilder builder = new();
+            PreviewMeshBuilder builder = new();
             // 同一纹素可能落在相邻/重叠三角形里：每个纹素只发一个小四边形，否则半透明纹饰会叠亮。
             HashSet<(int X, int Y)> emitted = [];
             for (int index = 0; index + 2 < indices.Count; index += 3)

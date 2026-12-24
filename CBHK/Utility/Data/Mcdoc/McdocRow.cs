@@ -608,12 +608,33 @@ namespace CBHK.Utility.Data.Mcdoc
             ["red"] = Color.FromRgb(0xB0, 0x2E, 0x26), ["black"] = Color.FromRgb(0x1D, 0x1D, 0x21),
         };
 
+        /// <summary>
+        /// 色块与提示里的当前颜色原文：hex/命名色先取 Node.Value；命名色枚举行的 Value 可能为空，
+        /// 依次回落到选中的枚举值与 JSON 字符串，保证枚举颜色行也能显示当前颜色。
+        /// </summary>
+        public string ColorSwatchTooltip
+        {
+            get
+            {
+                var text = Convert.ToString(Node.Value)?.Trim();
+                if (string.IsNullOrEmpty(text) && Node.SelectedEnumOption is { } selected)
+                {
+                    text = Convert.ToString(selected.Value?.LiteralValue ?? selected.Name)?.Trim();
+                }
+                if (string.IsNullOrEmpty(text) && Node.Json?.Kind == McdocJsonKind.String)
+                {
+                    text = Node.Json.StringValue?.Trim();
+                }
+                return text ?? "";
+            }
+        }
+
         /// <summary>色块用：hex 直接解析，named 查 16 色表，dec_rgb 由整数拆 RGB；composite_* 给中性灰。</summary>
         public Brush ColorSwatchBrush
         {
             get
             {
-                var text = Convert.ToString(Node.Value)?.Trim();
+                var text = ColorSwatchTooltip;
                 if (string.IsNullOrEmpty(text))
                 {
                     return Brushes.Transparent;
@@ -1247,6 +1268,8 @@ namespace CBHK.Utility.Data.Mcdoc
             OnPropertyChanged(nameof(ErrorBorderBrush));
             // 值/键存在性会改这几个只读摘要的结论，但它们不参与行模板选择，可以安全重读。
             OnPropertyChanged(nameof(PreviewText));
+            OnPropertyChanged(nameof(ColorSwatchBrush));
+            OnPropertyChanged(nameof(ColorSwatchTooltip));
             OnPropertyChanged(nameof(SetDefaultVisibility));
             OnPropertyChanged(nameof(ClearVisibility));
             OnPropertyChanged(nameof(RequiredBadgeVisibility));
@@ -1263,6 +1286,13 @@ namespace CBHK.Utility.Data.Mcdoc
                 // 避免把正在输入的编辑器换掉；结构子行仍由管线的 StructureChanged 负责。
                 RefreshDiagnosticsOnly();
                 return;
+            }
+            if (args.PropertyName == nameof(McdocTreeNode.SelectedEnumOption))
+            {
+                // 命名色枚举行靠选中项决定行尾色块；Value 可能一直为空，必须在这里单独刷新色块与提示
+                OnPropertyChanged(nameof(PreviewText));
+                OnPropertyChanged(nameof(ColorSwatchBrush));
+                OnPropertyChanged(nameof(ColorSwatchTooltip));
             }
             if (args.PropertyName == nameof(McdocTreeNode.SelectedEnumOption) && Node.AllowCustomValue)
             {

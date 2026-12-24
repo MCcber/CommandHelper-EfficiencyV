@@ -36,6 +36,18 @@ namespace CBHK.CustomControl.Container
         public static readonly DependencyProperty IsAllowDragToScrollProperty =
             DependencyProperty.Register("IsAllowDragToScroll", typeof(bool), typeof(VectorScrollViewer), new PropertyMetadata(default(bool)));
 
+        /// <summary>
+        /// 为 true 时只把控件自身底色设为透明，边框与滚动条仍按主题色绘制。
+        /// </summary>
+        public bool IsBackgroundTransparent
+        {
+            get { return (bool)GetValue(IsBackgroundTransparentProperty); }
+            set { SetValue(IsBackgroundTransparentProperty, value); }
+        }
+
+        public static readonly DependencyProperty IsBackgroundTransparentProperty =
+            DependencyProperty.Register("IsBackgroundTransparent", typeof(bool), typeof(VectorScrollViewer), new PropertyMetadata(default(bool)));
+
         public Brush BottomBorderBrush
         {
             get { return (Brush)GetValue(BottomBorderBrushProperty); }
@@ -107,7 +119,8 @@ namespace CBHK.CustomControl.Container
         {
             if(ThemeBackground is SolidColorBrush themeBrush)
             {
-                Background = new SolidColorBrush(themeBrush.Color);
+                // 透明表面模式下底色透明，滚动条与边框仍保留主题色。
+                Background = IsBackgroundTransparent ? Brushes.Transparent : new SolidColorBrush(themeBrush.Color);
                 ScrollbarBackground = new SolidColorBrush(ColorTool.Lighten(themeBrush.Color, 0.6f));
                 LeftTopBorderBrush = new SolidColorBrush(ColorTool.Lighten(themeBrush.Color, 0.2f));
                 RightBottomBorderBrush = new SolidColorBrush(ColorTool.Lighten(themeBrush.Color, 0.1f));
@@ -145,7 +158,7 @@ namespace CBHK.CustomControl.Container
         protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
         {
             base.OnPropertyChanged(e);
-            if(e.Property == ThemeBackgroundProperty)
+            if(e.Property == ThemeBackgroundProperty || e.Property == IsBackgroundTransparentProperty)
             {
                 UpdateBorderColorByBackgroundColor();
             }
