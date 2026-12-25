@@ -1,5 +1,6 @@
 using CBHK.CustomControl.Container;
 using CBHK.Model.Constant;
+using CBHK.Utility;
 using CBHK.Utility.Common;
 using CBHK.Utility.Data;
 using CBHK.Utility.Visual;
@@ -613,36 +614,14 @@ namespace CBHK.CustomControl.VectorComboBox
 
         private static DependencyObject GetParentNode(DependencyObject node)
         {
-            if (node is Visual or System.Windows.Media.Media3D.Visual3D)
-            {
-                return VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node);
-            }
-            return LogicalTreeHelper.GetParent(node);
+            return VisualTreeSearch.Parent(node) ?? LogicalTreeHelper.GetParent(node);
         }
 
         /// <summary>在弹层里找那个搜索输入框（模板里只有一个）。</summary>
         private Input.VectorTextBox FindSearchBox()
         {
             DependencyObject root = popup?.Child;
-            return root is null ? null : FindDescendant<Input.VectorTextBox>(root);
-        }
-
-        private static T FindDescendant<T>(DependencyObject root) where T : DependencyObject
-        {
-            int count = VisualTreeHelper.GetChildrenCount(root);
-            for (int i = 0; i < count; i++)
-            {
-                DependencyObject child = VisualTreeHelper.GetChild(root, i);
-                if (child is T match)
-                {
-                    return match;
-                }
-                if (FindDescendant<T>(child) is { } nested)
-                {
-                    return nested;
-                }
-            }
-            return null;
+            return root is null ? null : VisualTreeSearch.FindDescendant<Input.VectorTextBox>(root);
         }
         #endregion
     }

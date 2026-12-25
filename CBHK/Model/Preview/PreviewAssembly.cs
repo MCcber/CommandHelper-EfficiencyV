@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Windows;
@@ -30,7 +30,7 @@ namespace CBHK.Model.Preview
     /// 再沿剪影边界向内收一条细白边交给视口叠在模型上面；各部件交界处没有单独的面，白边连成整份模型的外轮廓且不向外撑大体积。
     /// </para>
     /// </summary>
-    public class PreviewAssembly
+    public class PreviewAssembly : IPreviewScene
     {
         /// <summary>
         /// 发光白边在屏幕上的目标宽度，按每个几何像素（1 像素 = 1/16 方块）在模型中心深度处投到屏幕上的长度计算。

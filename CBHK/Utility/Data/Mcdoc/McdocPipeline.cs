@@ -55,8 +55,9 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public RebuildingScope BeginRebuilding()
         {
-            var scope = new RebuildingScope(this, Rebuilding);
+            RebuildingScope scope = new RebuildingScope(this, Rebuilding, GetLoading?.Invoke() ?? false);
             Rebuilding = true;
+            SetLoading?.Invoke(true);
             return scope;
         }
 
@@ -65,18 +66,21 @@ namespace CBHK.Utility.Data.Mcdoc
             #region Field
             private readonly McdocPipeline owner;
             private readonly bool wasRebuilding;
+            private readonly bool wasLoading;
             #endregion
 
-            internal RebuildingScope(McdocPipeline owner, bool wasRebuilding)
+            internal RebuildingScope(McdocPipeline owner, bool wasRebuilding, bool wasLoading)
             {
                 this.owner = owner;
                 this.wasRebuilding = wasRebuilding;
+                this.wasLoading = wasLoading;
             }
 
             public void Dispose()
             {
                 if (owner is not null)
                 {
+                    owner.SetLoading?.Invoke(wasLoading);
                     owner.Rebuilding = wasRebuilding;
                 }
             }
@@ -168,17 +172,13 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 return;
             }
-            var nodes = pendingChildBuilds.ToList();
+            List<McdocTreeNode> nodes = pendingChildBuilds.ToList();
             pendingChildBuilds.Clear();
-            var written = 0;
+            int written = 0;
             McdocTreeNode anchor = null;
-            var wasLoading = GetLoading?.Invoke() ?? false;
-            var wasRebuilding = Rebuilding;
-            Rebuilding = true;
-            SetLoading?.Invoke(true);
-            try
+            using (BeginRebuilding())
             {
-                foreach (var node in nodes)
+                foreach (McdocTreeNode node in nodes)
                 {
                     if (node is null || !Document.IsAttached(node))
                     {
@@ -194,11 +194,6 @@ namespace CBHK.Utility.Data.Mcdoc
                     MarkTextDirty(null);
                     TextDirty?.Invoke();
                 }
-            }
-            finally
-            {
-                SetLoading?.Invoke(wasLoading);
-                Rebuilding = wasRebuilding;
             }
             if (written > 0 && anchor is not null)
             {
@@ -291,11 +286,7 @@ namespace CBHK.Utility.Data.Mcdoc
                 // 但**添加/展开**这类手势不能只排延后：用户点完 ⊕ 必须当场看到新子行，
                 // 否则要点一次折叠/展开（现场：block_state_property 的 Properties 添加后子结构空白）。
                 // 先用当前模型把这一层拼进投影，延后重建随后再按新解出的类型校正。
-                var wasDeferredLoading = GetLoading?.Invoke() ?? false;
-                var wasDeferredRebuilding = Rebuilding;
-                Rebuilding = true;
-                SetLoading?.Invoke(true);
-                try
+                using (BeginRebuilding())
                 {
                     node.EnsureChildren();
                     if (!Projector.RefreshAround(node))
@@ -305,11 +296,6 @@ namespace CBHK.Utility.Data.Mcdoc
                     Diagnostics.Refresh(node, refreshHead: true);
                     McdocWriteTrace.Trace("structure-runtime-splice", "path=" + (node.JsonPath ?? "?"));
                 }
-                finally
-                {
-                    SetLoading?.Invoke(wasDeferredLoading);
-                    Rebuilding = wasDeferredRebuilding;
-                }
                 ScheduleRebuild?.Invoke(node.RebuildAnchor);
                 MarkTextDirty(null);
                 TextDirty?.Invoke();
@@ -318,11 +304,7 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             // 闸门必须覆盖【刷新 → 物化到不动点 → 投影 → 回写】整段：
             // 只包住 RefreshNode 的话，后面的 Reset 会 EnsureChildren → 钩子 → 又排一次重建（自激循环）
-            var wasLoading = GetLoading?.Invoke() ?? false;
-            var wasRebuilding = Rebuilding;
-            Rebuilding = true;
-            SetLoading?.Invoke(true);
-            try
+            using (BeginRebuilding())
             {
                 Document.RefreshNode(node);
                 var writes = new List<McdocTreeNode>();
@@ -335,11 +317,6 @@ namespace CBHK.Utility.Data.Mcdoc
                 EnsureProjectionCurrent();
                 MarkTextDirtyAfterSync(node, writes);
                 TextDirty?.Invoke();
-            }
-            finally
-            {
-                SetLoading?.Invoke(wasLoading);
-                Rebuilding = wasRebuilding;
             }
             DrainPendingChildBuilds();
         }
@@ -362,20 +339,11 @@ namespace CBHK.Utility.Data.Mcdoc
             // 靠它做动态索引的同层 spread 自然解不出来（现场：List 支切 Object 支后只有 function 行、
             // 文档里 json={}，enchantment/formula 一个都不出现）。
             // 这里与"给列表加一项"走**同一条时序**：物化到不动点（写判别键 → 整篇重解）→ 重投影 → 再排一拍定向重建。
-            var wasLoading = GetLoading?.Invoke() ?? false;
-            var wasRebuilding = Rebuilding;
-            Rebuilding = true;
-            SetLoading?.Invoke(true);
-            var written = 0;
-            try
+            int written = 0;
+            using (BeginRebuilding())
             {
                 var shellsBefore = SnapshotEmptyStalePaths();
                 written = Materializer.MaterializeUntilStable() + PurgeStaleShells(shellsBefore, null);
-            }
-            finally
-            {
-                SetLoading?.Invoke(wasLoading);
-                Rebuilding = wasRebuilding;
             }
             if (written > 0 && Document is not null)
             {
@@ -413,11 +381,7 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             // 锚点已被上一次重建换掉时才按路径重找：同路径可能命中动态键占位行（无键身份）
             var current = Document.IsAttached(anchor) ? anchor : Document.FindNode(anchor.JsonPath) ?? anchor;
-            var wasLoading = GetLoading?.Invoke() ?? false;
-            var wasRebuilding = Rebuilding;
-            Rebuilding = true;
-            SetLoading?.Invoke(true);
-            try
+            using (BeginRebuilding())
             {
                 var rebuilt = Document.RebuildNode(current);
                 if (rebuilt is null)
@@ -438,11 +402,6 @@ namespace CBHK.Utility.Data.Mcdoc
                 EnsureProjectionCurrent();
                 MarkTextDirtyAfterSync(rebuilt, writes);
                 TextDirty?.Invoke();
-            }
-            finally
-            {
-                SetLoading?.Invoke(wasLoading);
-                Rebuilding = wasRebuilding;
             }
             DrainPendingChildBuilds();
         }
@@ -583,18 +542,9 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>一次值变更的完整一拍：诊断 + 依赖重建 + 子级懒建排空（不许在这里再进 OnValueChanged）。</summary>
         private void HandleValueChange(McdocTreeNode node)
         {
-            var wasLoading = GetLoading?.Invoke() ?? false;
-            var wasRebuilding = Rebuilding;
-            Rebuilding = true;
-            SetLoading?.Invoke(true);
-            try
+            using (BeginRebuilding())
             {
                 OnValueChangedCore(node);
-            }
-            finally
-            {
-                SetLoading?.Invoke(wasLoading);
-                Rebuilding = wasRebuilding;
             }
             DrainPendingChildBuilds();
         }
@@ -1453,22 +1403,13 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 return;
             }
-            var wasLoading = GetLoading?.Invoke() ?? false;
-            var wasRebuilding = Rebuilding;
-            Rebuilding = true;
-            SetLoading?.Invoke(true);
-            try
+            using (BeginRebuilding())
             {
                 Document.Load(rootType, Document.RootJson);
                 Materializer.MaterializeUntilStable();
                 Projector.Reset(Document.ProjectionRoots);
                 MarkTextDirty(null);
                 TextDirty?.Invoke();
-            }
-            finally
-            {
-                SetLoading?.Invoke(wasLoading);
-                Rebuilding = wasRebuilding;
             }
         }
         #endregion

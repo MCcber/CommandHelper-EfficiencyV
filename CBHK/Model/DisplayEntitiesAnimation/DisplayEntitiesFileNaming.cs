@@ -64,18 +64,46 @@ internal static class DisplayEntitiesFileNaming
         return candidate;
     }
 
-    /// <summary>在目录下取首个空闲的「baseName 序号extension」路径，默认从 1 开始。</summary>
-    public static string ResolveUniqueNumberedPath(string directory, string baseName, string extension, int startIndex = 1)
+    /// <summary>校验新建文件/文件夹名称：空名、非法字符、已存在同名项返回中文错误，合法返回 null。可自定义空名称文案与文件名校验器。</summary>
+    public static string ValidateNewEntryName(
+        string directory,
+        string name,
+        Func<string, string> validateFileName = null,
+        string emptyMessage = "名称不能为空")
     {
-        int index = startIndex < 1 ? 1 : startIndex;
-        string candidate;
-        do
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(name)))
         {
-            candidate = Path.Combine(directory, $"{baseName} {index}{extension}");
-            index++;
+            return string.IsNullOrEmpty(emptyMessage) ? "名称不能为空" : emptyMessage;
         }
-        while (File.Exists(candidate) || Directory.Exists(candidate));
-        return candidate;
+        Func<string, string> validator = validateFileName ?? ValidateFileName;
+        string error = validator(name);
+        if (error is not null)
+        {
+            return error;
+        }
+        if (!string.IsNullOrEmpty(directory))
+        {
+            try
+            {
+                string target = Path.Combine(directory, name);
+                if (File.Exists(target) || Directory.Exists(target))
+                {
+                    return "已存在同名文件或文件夹";
+                }
+            }
+            catch (Exception)
+            {
+                return "名称无效";
+            }
+        }
+        return null;
+    }
+
+    /// <summary>校验按文件种类规范化后的新条目名称（供文件处理器复用）。</summary>
+    public static string ValidateNewEntryName(string directory, string input, DisplayEntitiesFileKind kind)
+    {
+        string name = DisplayEntitiesFileExtensions.NormalizeFileName(kind, input);
+        return ValidateNewEntryName(directory, name);
     }
 
     /// <summary>为解决方案副本或导入取首个空闲文件夹名：「baseName suffix」「baseName suffix 2」…；同时检查同名目录与 .mcsln 文件。</summary>

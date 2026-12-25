@@ -1,4 +1,6 @@
-﻿using CBHK.Model.DisplayEntitiesAnimation;
+using CBHK.Model.DisplayEntitiesAnimation;
+using CBHK.ViewModel.Component.DisplayEntitiesAnimation.FileTree;
+using CBHK.ViewModel.Component.DisplayEntitiesAnimation.Files;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
@@ -9,217 +11,309 @@ using System.Linq;
 
 namespace CBHK.ViewModel.Component.DisplayEntitiesAnimation;
 
-/// <summary>维护解决方案的文件层级、右键目标与目录展开状态。</summary>
+/// <summary>
+/// 文件系统树的视图状态协调器：只维护显示节点、搜索/排序条件、选中/上下文与命令；
+/// 扫描构建委托 FileTreeBuilder，过滤排序委托 FileTreeQuery，历史委托 SelectionHistory。
+/// </summary>
 public sealed partial class DisplayEntitiesFileTree : ObservableObject
 {
     private readonly IDisplayEntitiesSceneWorkspace sceneWorkspace;
     private readonly IDisplayEntitiesIconProvider icons;
     private readonly Action<string> report;
+    private readonly DisplayEntitiesFileTreeQuery query = new();
+    private readonly DisplayEntitiesSelectionHistory history = new(50);
+    private IDisplayEntitiesHomeSettingsStore settingsStore;
+    private DisplayEntitiesFileKindRegistry kindRegistry;
+    private DisplayEntitiesFileTreeBuilder builder;
+    private DisplayEntitiesSolution currentSolution;
+    private bool navigatingHistory;
 
     internal DisplayEntitiesFileTree(IDisplayEntitiesSceneWorkspace sceneWorkspace, IDisplayEntitiesIconProvider icons, Action<string> report)
     {
         this.sceneWorkspace = sceneWorkspace;
         this.icons = icons;
         this.report = report;
+        kindRegistry = new DisplayEntitiesFileKindRegistry();
+        builder = new DisplayEntitiesFileTreeBuilder(sceneWorkspace, icons, kindRegistry);
+        history.Changed += History_Changed;
+    }
+
+    internal void AttachSettingsStore(IDisplayEntitiesHomeSettingsStore store)
+    {
+        settingsStore = store;
+    }
+
+    internal void AttachKindRegistry(DisplayEntitiesFileKindRegistry registry)
+    {
+        kindRegistry = registry ?? new DisplayEntitiesFileKindRegistry();
+        builder = new DisplayEntitiesFileTreeBuilder(sceneWorkspace, icons, kindRegistry);
+        OnPropertyChanged(nameof(CanRenameContextNode));
+        OnPropertyChanged(nameof(CanDeleteContextNode));
     }
 
     public ObservableCollection<DisplayEntitiesFileNode> FileNodes { get; } = [];
+
+    [ObservableProperty]
+    private string searchText = string.Empty;
+
+    [ObservableProperty]
+    private DisplayEntitiesFileSort sort = DisplayEntitiesFileSort.NameAscending;
+
+    [ObservableProperty]
+    private DisplayEntitiesFileNode selectedFileNode;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanExpandContextNode))]
     [NotifyPropertyChangedFor(nameof(CanCollapseContextNode))]
     [NotifyPropertyChangedFor(nameof(CanRenameContextNode))]
     [NotifyPropertyChangedFor(nameof(CanDeleteContextNode))]
+    [NotifyPropertyChangedFor(nameof(HasContextNode))]
+    [NotifyPropertyChangedFor(nameof(IsContextScene))]
+    [NotifyPropertyChangedFor(nameof(IsContextFolder))]
+    [NotifyPropertyChangedFor(nameof(IsContextFile))]
+    [NotifyPropertyChangedFor(nameof(IsContextRoot))]
     private DisplayEntitiesFileNode contextFileNode;
 
     public bool CanExpandContextNode => ContextFileNode?.IsDirectory ?? FileNodes.Any(node => node.IsDirectory);
     public bool CanCollapseContextNode => CanExpandContextNode;
-    public bool CanRenameContextNode => ContextFileNode is not null;
-    public bool CanDeleteContextNode => ContextFileNode is not null;
+    public bool CanRenameContextNode => GetContextCapabilities()?.CanRename == true;
+    public bool CanDeleteContextNode => GetContextCapabilities()?.CanDelete == true;
+    public bool HasContextNode => ContextFileNode is not null;
+    public bool IsContextScene => ContextFileNode?.IsScene == true;
+    public bool IsContextFolder => ContextFileNode?.IsDirectory == true;
+    public bool IsContextFile => ContextFileNode is { IsDirectory: false };
+    public bool IsContextRoot => ContextFileNode?.IsRoot == true;
 
-    /// <summary>按当前解决方案的 scenes 列表重建文件树（只列出方案引用的场景及其相对目录层级），保留原先已展开的文件夹。</summary>
+    public int HistoryIndex => history.Index;
+    public bool CanGoBack => history.CanGoBack;
+    public bool CanGoForward => history.CanGoForward;
+
+    private DisplayEntitiesFileNodeCapabilities GetContextCapabilities()
+    {
+        if (ContextFileNode is null)
+        {
+            return null;
+        }
+        return kindRegistry.ForNode(ContextFileNode).GetCapabilities(ContextFileNode, currentSolution is not null);
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        RebuildTree();
+    }
+
+    partial void OnSortChanged(DisplayEntitiesFileSort value)
+    {
+        RebuildTree();
+    }
+
+    partial void OnContextFileNodeChanged(DisplayEntitiesFileNode value)
+    {
+        NotifyHistoryCommands();
+    }
+
+    partial void OnSelectedFileNodeChanged(DisplayEntitiesFileNode value)
+    {
+        NotifyHistoryCommands();
+    }
+
+    private void History_Changed(object sender, EventArgs e)
+    {
+        NotifyHistoryCommands();
+    }
+
+    private void NotifyHistoryCommands()
+    {
+        OnPropertyChanged(nameof(HistoryIndex));
+        OnPropertyChanged(nameof(CanGoBack));
+        OnPropertyChanged(nameof(CanGoForward));
+        GoBackCommand.NotifyCanExecuteChanged();
+        GoForwardCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>按当前解决方案重建文件树：固定 root 根目录，扫描目录与场景引用，保留展开、选中与上下文路径。</summary>
     internal void Refresh(DisplayEntitiesSolution solution)
+    {
+        currentSolution = solution;
+        RebuildTree();
+    }
+
+    internal void RefreshFavorites()
+    {
+        HashSet<string> favorites = settingsStore?.LoadSceneFavorites() ?? new(StringComparer.OrdinalIgnoreCase);
+        foreach (DisplayEntitiesFileNode node in FileNodes)
+        {
+            ApplyFavoriteFlags(node, favorites);
+        }
+    }
+
+    private static void ApplyFavoriteFlags(DisplayEntitiesFileNode node, HashSet<string> favorites)
+    {
+        if (!node.IsDirectory)
+        {
+            node.IsFavorite = favorites.Contains(node.FullPath);
+        }
+        foreach (DisplayEntitiesFileNode child in node.Children)
+        {
+            ApplyFavoriteFlags(child, favorites);
+        }
+    }
+
+    private void RebuildTree()
     {
         HashSet<string> expanded = new(StringComparer.OrdinalIgnoreCase);
         foreach (DisplayEntitiesFileNode node in FileNodes)
         {
-            CollectExpandedPaths(node, expanded);
+            DisplayEntitiesFileTreeNodeNavigation.CollectExpandedPaths(node, expanded);
         }
-        ObservableCollection<DisplayEntitiesFileNode> fresh = solution is not null
-            ? BuildTree(solution)
+        string selectedPath = SelectedFileNode?.FullPath ?? ContextFileNode?.FullPath;
+        string contextPath = ContextFileNode?.FullPath;
+
+        HashSet<string> favorites = settingsStore?.LoadSceneFavorites() ?? new(StringComparer.OrdinalIgnoreCase);
+        ObservableCollection<DisplayEntitiesFileNode> fresh = currentSolution is not null
+            ? builder.Build(currentSolution, favorites)
             : [];
+        DisplayEntitiesFileNode root = fresh.FirstOrDefault();
+        if (root is not null)
+        {
+            query.FilterAndSort(root, SearchText, Sort);
+            DisplayEntitiesFileTreeNodeNavigation.RestoreExpandedPaths(root, expanded);
+            root.IsExpanded = true;
+        }
         FileNodes.Clear();
         foreach (DisplayEntitiesFileNode node in fresh)
         {
-            RestoreExpandedPaths(node, expanded);
             FileNodes.Add(node);
+        }
+        DisplayEntitiesFileNode selected = DisplayEntitiesFileTreeNodeNavigation.Find(FileNodes, selectedPath);
+        DisplayEntitiesFileNode context = DisplayEntitiesFileTreeNodeNavigation.Find(FileNodes, contextPath);
+        if (selected is not null)
+        {
+            selected.IsSelected = true;
+            SelectedFileNode = selected;
+        }
+        else if (SelectedFileNode is not null)
+        {
+            SelectedFileNode = null;
+        }
+        if (context is not null)
+        {
+            ContextFileNode = context;
+        }
+        else if (ContextFileNode is not null)
+        {
+            ContextFileNode = null;
         }
         OnPropertyChanged(nameof(CanExpandContextNode));
         OnPropertyChanged(nameof(CanCollapseContextNode));
-    }
-
-    /// <summary>
-    /// 按解决方案 scenes 列表在内存中构建文件树：只列出方案引用的场景及其相对目录层级，不枚举磁盘上未列入方案的其它文件。
-    /// </summary>
-    private ObservableCollection<DisplayEntitiesFileNode> BuildTree(DisplayEntitiesSolution solution)
-    {
-        ObservableCollection<DisplayEntitiesFileNode> nodes = [];
-        if (solution is null || string.IsNullOrEmpty(solution.DirectoryPath))
-        {
-            return nodes;
-        }
-        string root = Path.GetFullPath(solution.DirectoryPath).TrimEnd(Path.DirectorySeparatorChar);
-        string rootPrefix = root + Path.DirectorySeparatorChar;
-        Dictionary<string, DisplayEntitiesFileNode> folders = new(StringComparer.OrdinalIgnoreCase);
-        foreach (string relative in solution.Scenes)
-        {
-            if (string.IsNullOrWhiteSpace(relative))
-            {
-                continue;
-            }
-            string fullPath = solution.ResolveScenePath(relative);
-            if (string.IsNullOrEmpty(fullPath))
-            {
-                continue;
-            }
-            string relativeFromRoot = fullPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase)
-                ? fullPath[rootPrefix.Length..]
-                : Path.GetFileName(fullPath);
-            string[] parts = relativeFromRoot.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 0)
-            {
-                continue;
-            }
-            ObservableCollection<DisplayEntitiesFileNode> target = nodes;
-            string currentPath = root;
-            for (int index = 0; index < parts.Length - 1; index++)
-            {
-                currentPath = Path.Combine(currentPath, parts[index]);
-                if (!folders.TryGetValue(currentPath, out DisplayEntitiesFileNode folder))
-                {
-                    folder = new(parts[index], currentPath, true, DisplayEntitiesSceneKind.Unknown, icons);
-                    folders[currentPath] = folder;
-                    target.Add(folder);
-                }
-                target = folder.Children;
-            }
-            string fileName = parts[^1];
-            DisplayEntitiesSceneKind kind = File.Exists(fullPath) ? sceneWorkspace.ReadSceneKind(fullPath) : DisplayEntitiesSceneKind.Unknown;
-            DisplayEntitiesFileNode fileNode = new(fileName, fullPath, false, kind, icons);
-            target.Add(fileNode);
-        }
-        SortTree(nodes);
-        return nodes;
-    }
-
-    private static void SortTree(ObservableCollection<DisplayEntitiesFileNode> nodes)
-    {
-        if (nodes.Count == 0)
-        {
-            return;
-        }
-        List<DisplayEntitiesFileNode> ordered = [.. nodes];
-        ordered.Sort((left, right) =>
-        {
-            if (left.IsDirectory != right.IsDirectory)
-            {
-                return left.IsDirectory ? -1 : 1;
-            }
-            return StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name);
-        });
-        nodes.Clear();
-        foreach (DisplayEntitiesFileNode node in ordered)
-        {
-            SortTree(node.Children);
-            nodes.Add(node);
-        }
-    }
-
-    private static void CollectExpandedPaths(DisplayEntitiesFileNode node, HashSet<string> expanded)
-    {
-        if (node.IsDirectory && node.IsExpanded)
-        {
-            expanded.Add(node.FullPath);
-        }
-        foreach (DisplayEntitiesFileNode child in node.Children)
-        {
-            CollectExpandedPaths(child, expanded);
-        }
-    }
-
-    private static void RestoreExpandedPaths(DisplayEntitiesFileNode node, HashSet<string> expanded)
-    {
-        if (node.IsDirectory && expanded.Contains(node.FullPath))
-        {
-            node.IsExpanded = true;
-        }
-        foreach (DisplayEntitiesFileNode child in node.Children)
-        {
-            RestoreExpandedPaths(child, expanded);
-        }
+        OnPropertyChanged(nameof(CanRenameContextNode));
+        OnPropertyChanged(nameof(CanDeleteContextNode));
     }
 
     internal void ExpandFolderInFileTree(string directory)
     {
         foreach (DisplayEntitiesFileNode node in FileNodes)
         {
-            if (ExpandPathToFolder(node, directory))
+            if (DisplayEntitiesFileTreeNodeNavigation.ExpandPathToFolder(node, directory))
             {
                 return;
             }
         }
     }
 
-    private static bool ExpandPathToFolder(DisplayEntitiesFileNode node, string directory)
-    {
-        if (!node.IsDirectory)
-        {
-            return false;
-        }
-        if (DisplayEntitiesPathUtility.IsSamePath(node.FullPath, directory))
-        {
-            node.IsExpanded = true;
-            return true;
-        }
-        foreach (DisplayEntitiesFileNode child in node.Children)
-        {
-            if (ExpandPathToFolder(child, directory))
-            {
-                node.IsExpanded = true;
-                return true;
-            }
-        }
-        return false;
-    }
-
     internal DisplayEntitiesFileNode FindFileNode(string fullPath)
     {
-        foreach (DisplayEntitiesFileNode node in FileNodes)
-        {
-            DisplayEntitiesFileNode found = FindFileNode(node, fullPath);
-            if (found is not null)
-            {
-                return found;
-            }
-        }
-        return null;
+        return DisplayEntitiesFileTreeNodeNavigation.Find(FileNodes, fullPath);
     }
 
-    private static DisplayEntitiesFileNode FindFileNode(DisplayEntitiesFileNode node, string fullPath)
+    /// <summary>设置逻辑选中/上下文节点；recordHistory 为 true 时记录选中历史并截断前进分支。</summary>
+    internal void SelectFileNode(DisplayEntitiesFileNode node, bool recordHistory)
     {
-        if (DisplayEntitiesPathUtility.IsSamePath(node.FullPath, fullPath))
+        if (node is null)
         {
-            return node;
+            return;
         }
-        foreach (DisplayEntitiesFileNode child in node.Children)
+        if (recordHistory && !navigatingHistory
+            && ReferenceEquals(SelectedFileNode, node) && ReferenceEquals(ContextFileNode, node))
         {
-            DisplayEntitiesFileNode found = FindFileNode(child, fullPath);
-            if (found is not null)
+            return;
+        }
+        DisplayEntitiesFileTreeNodeNavigation.ClearSelectionFlags(FileNodes, node);
+        node.IsSelected = true;
+        SelectedFileNode = node;
+        ContextFileNode = node;
+        DisplayEntitiesFileTreeNodeNavigation.ExpandAncestors(FileNodes, node);
+        if (recordHistory && !navigatingHistory)
+        {
+            history.Push(node.FullPath);
+        }
+    }
+
+    internal void ResetHistory()
+    {
+        history.Reset();
+    }
+
+    private void NavigateToHistoryPath(string fullPath)
+    {
+        DisplayEntitiesFileNode node = FindFileNode(fullPath);
+        if (node is null)
+        {
+            return;
+        }
+        navigatingHistory = true;
+        try
+        {
+            SelectFileNode(node, recordHistory: false);
+        }
+        finally
+        {
+            navigatingHistory = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    private void GoBack()
+    {
+        while (history.TryBack(out string path))
+        {
+            if (FindFileNode(path) is not null)
             {
-                return found;
+                NavigateToHistoryPath(path);
+                return;
             }
         }
-        return null;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoForward))]
+    private void GoForward()
+    {
+        while (history.TryForward(out string path))
+        {
+            if (FindFileNode(path) is not null)
+            {
+                NavigateToHistoryPath(path);
+                return;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSearch()
+    {
+        SearchText = string.Empty;
+    }
+
+    [RelayCommand]
+    private void SetSort(DisplayEntitiesFileSort sort)
+    {
+        Sort = sort;
+    }
+
+    [RelayCommand]
+    private void ApplySearch()
+    {
+        RebuildTree();
     }
 
     [RelayCommand]
@@ -244,26 +338,14 @@ public sealed partial class DisplayEntitiesFileTree : ObservableObject
             {
                 if (node.IsDirectory)
                 {
-                    SetExpandedRecursive(node, expand);
+                    DisplayEntitiesFileTreeNodeNavigation.SetExpandedRecursive(node, expand);
                 }
             }
             return;
         }
         if (ContextFileNode.IsDirectory)
         {
-            SetExpandedRecursive(ContextFileNode, expand);
-        }
-    }
-
-    private static void SetExpandedRecursive(DisplayEntitiesFileNode node, bool expand)
-    {
-        node.IsExpanded = expand;
-        foreach (DisplayEntitiesFileNode child in node.Children)
-        {
-            if (child.IsDirectory)
-            {
-                SetExpandedRecursive(child, expand);
-            }
+            DisplayEntitiesFileTreeNodeNavigation.SetExpandedRecursive(ContextFileNode, expand);
         }
     }
 }

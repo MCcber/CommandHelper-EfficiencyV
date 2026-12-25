@@ -14,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -25,9 +26,9 @@ namespace CBHK.ViewModel.Component.Recipe
     /// </summary>
     public abstract partial class RecipeEditorViewModelBase : ObservableObject, IPageViewModel
     {
-        private readonly SlotDropStrategyRegistry dropStrategies;
+        private readonly RecipeSlotDropService dropStrategies;
 
-        protected RecipeEditorViewModelBase(IEventAggregator eventAggregator, SlotDropStrategyRegistry dropStrategies, Resource resource)
+        protected RecipeEditorViewModelBase(IEventAggregator eventAggregator, RecipeSlotDropService dropStrategies, Resource resource)
         {
             EventAggregator = eventAggregator;
             this.dropStrategies = dropStrategies;
@@ -37,6 +38,25 @@ namespace CBHK.ViewModel.Component.Recipe
         protected Resource Resource { get; }
 
         protected IEventAggregator EventAggregator { get; }
+
+        protected static void RemoveTrailingComma(StringBuilder builder)
+        {
+            if (builder.Length > 0 && builder[builder.Length - 1] == ',')
+            {
+                builder.Length -= 1;
+            }
+        }
+
+        /// <summary>物品只存裸 id，与物品库一致；缺图时按无图显示。</summary>
+        protected ItemStructure CreateItem(string itemID)
+        {
+            string iconPath = Path.Combine(Resource.ImageSetDirectoryPath, itemID + ".png");
+            return new ItemStructure
+            {
+                ImagePath = CBHK.Utility.Data.IconLoader.Load(iconPath),
+                IDAndName = itemID
+            };
+        }
 
         #region Property
         public MessagePopup MessagePopup { get; set; }
@@ -222,7 +242,7 @@ namespace CBHK.ViewModel.Component.Recipe
 
         public void ApplyDrop(RecipeSlotViewModel slot, ItemStructure item)
         {
-            dropStrategies.Get(slot.Role).Apply(slot, item);
+            dropStrategies.Apply(slot, item);
         }
 
         /// <summary>

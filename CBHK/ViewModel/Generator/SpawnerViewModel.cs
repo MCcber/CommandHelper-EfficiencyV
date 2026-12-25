@@ -2,6 +2,7 @@ using CBHK.CustomControl.Container;
 using CBHK.CustomControl.VectorComboBox;
 using CBHK.Model.Data;
 using CBHK.Utility.Common;
+using CBHK.Utility.Data;
 using CBHK.Utility.Visual.MessageTip;
 using CBHK.View;
 using CBHK.View.Component.Spawner.Control;
@@ -216,7 +217,7 @@ namespace CBHK.ViewModel.Generator
         private async Task SaveAll()
         {
             List<string> Results = [];
-            await Task.Run(() =>
+            await Task.Run(async () =>
             {
                 foreach (VectorRichTabItem item in SpawnerPageList)
                 {
@@ -246,10 +247,17 @@ namespace CBHK.ViewModel.Generator
                         {
                             if (JObject.Parse(item).SelectToken("SpawnData.entity.oldID") is JToken id)
                             {
-                                entityID = id.ToString().Replace("minecraft:", "");
+                                entityID = MinecraftId.StripNamespace(id.ToString());
                             }
                         }
-                        File.WriteAllTextAsync(openFolderDialog.FolderName + "spawner" + entityID + index + ".command", item);
+                        string savePath = Path.Combine(openFolderDialog.FolderName, "spawner" + entityID + index + ".command");
+                        try
+                        {
+                            await File.WriteAllTextAsync(savePath, item);
+                        }
+                        catch (IOException)
+                        {
+                        }
                         index++;
                     }
                 }
@@ -263,15 +271,7 @@ namespace CBHK.ViewModel.Generator
             string data = isPath ? File.ReadAllText(filePathOrData) : filePathOrData;
 
             #region 提取可用NBT数据
-            string nbtData = "";
-            if (data.Contains('{') && data.Contains('}'))
-            {
-                nbtData = data[data.IndexOf('{')..(data.LastIndexOf('}') + 1)];
-            }
-            //补齐缺失双引号对的key
-            nbtData = Regex.Replace(nbtData, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
-            //清除数值型数据的单位
-            nbtData = Regex.Replace(nbtData, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
+            string nbtData = ExternalCommandParser.ExtractBracedNbt(data);
             #endregion
 
             try
@@ -320,7 +320,8 @@ namespace CBHK.ViewModel.Generator
             #endregion
 
             #region 处理潜在实体数据
-            if (nbtObj.SelectToken("SpawnPotentialList") is JArray spawnPotentials)
+            JArray spawnPotentials = nbtObj.SelectToken("SpawnPotentials") as JArray ?? nbtObj.SelectToken("SpawnPotentialList") as JArray;
+            if (spawnPotentials is not null)
             {
                 foreach (JObject spawnPotential in spawnPotentials.Cast<JObject>())
                 {

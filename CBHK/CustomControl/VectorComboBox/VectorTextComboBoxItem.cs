@@ -1,14 +1,45 @@
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Windows.Media;
 
 namespace CBHK.CustomControl.VectorComboBox
 {
-    public class VectorTextComboBoxItem
+    public class VectorTextComboBoxItem : INotifyPropertyChanged
     {
+        #region Field
+        private string itemID;
+        private string text;
+        private bool isSelected;
+        private FontFamily fontFamily;
+        #endregion
+
         #region Property
-        public string ItemID { get; set; }
-        public string Text { get; set; }
-        public bool IsSelected { get; set; }
-        public FontFamily FontFamily { get; set; }
+        public string ItemID
+        {
+            get => itemID;
+            set => SetField(ref itemID, value);
+        }
+
+        public string Text
+        {
+            get => text;
+            set => SetField(ref text, value);
+        }
+
+        public bool IsSelected
+        {
+            get => isSelected;
+            set => SetField(ref isSelected, value);
+        }
+
+        public FontFamily FontFamily
+        {
+            get => fontFamily;
+            set => SetField(ref fontFamily, value);
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
         #endregion
 
         #region Method
@@ -21,6 +52,22 @@ namespace CBHK.CustomControl.VectorComboBox
             => obj is VectorTextComboBoxItem other && string.Equals(Key, other.Key, System.StringComparison.Ordinal);
 
         public override int GetHashCode() => Key?.GetHashCode() ?? 0;
+
+        protected bool SetField<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
+        {
+            if (EqualityComparer<T>.Default.Equals(field, value))
+            {
+                return false;
+            }
+            field = value;
+            OnPropertyChanged(propertyName);
+            return true;
+        }
+
+        protected void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
 
         private string Key => string.IsNullOrEmpty(ItemID) ? Text : ItemID;
         #endregion

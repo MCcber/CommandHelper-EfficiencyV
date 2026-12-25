@@ -34,7 +34,7 @@ namespace CBHK.ViewModel.Component.Recipe
         /// </summary>
         /// <param name="EventAggregator"></param>
         /// <param name="DropStrategies"></param>
-        public CraftingTableViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies, Resource resource) : base(EventAggregator, DropStrategies, resource)
+        public CraftingTableViewModel(IEventAggregator EventAggregator, RecipeSlotDropService DropStrategies, Resource resource) : base(EventAggregator, DropStrategies, resource)
         {
             for (int i = 1; i <= 9; i++)
             {
@@ -137,10 +137,7 @@ namespace CBHK.ViewModel.Component.Recipe
                     }
                 }
                 //去除末尾逗号并追加闭中括号
-                if (keyData.ToString().EndsWith(","))
-                {
-                    keyData.Remove(keyData.ToString().Length - 1, 1);
-                }
+                RemoveTrailingComma(keyData);
                 keyData.Append("},");
                 #endregion
             }
@@ -168,18 +165,12 @@ namespace CBHK.ViewModel.Component.Recipe
                             keyData.Append(Format.Ingredient(itemID, tags.Count > 0 && j <= (tags.Count - 1) ? tags[j] : "") + ",");
                         }
                         //去除末尾逗号并追加闭中括号
-                        if (keyData.ToString().EndsWith(","))
-                        {
-                            keyData.Remove(keyData.ToString().Length - 1, 1);
-                        }
+                        RemoveTrailingComma(keyData);
                         keyData.Append("],");
                     }
                 }
                 //去除末尾逗号并追加闭中括号
-                if (keyData.ToString().EndsWith(","))
-                {
-                    keyData.Remove(keyData.ToString().Length - 1, 1);
-                }
+                RemoveTrailingComma(keyData);
                 keyData.Append("],");
                 #endregion
             }
@@ -187,7 +178,7 @@ namespace CBHK.ViewModel.Component.Recipe
             #region 合并合成结果数据
             ItemStructure resultStructure = ResultSlot.Items.Count > 0 ? ResultSlot.Items[0] : null;
             string resultItemID = resultStructure is not null ? RecipeSlotViewModel.GetItemId(resultStructure) : "";
-            string countValue = int.Parse(Count.ToString()).ToString();
+            string countValue = ((int)Count).ToString();
             string resultData = Format.ResultUsesItemStack
                 // 1.20.5 起结果是 ItemStack（id 字段）
                 ? "\"result\":" + Format.ResultObject(resultItemID) + (Count > 1 ? ",\"count\":" + countValue + "}" : "}") + "}"
@@ -331,7 +322,7 @@ namespace CBHK.ViewModel.Component.Recipe
                 });
                 if (itemCountObj is not null)
                 {
-                    Count = int.Parse(itemCountObj.ToString());
+                    Count = int.TryParse(itemCountObj.ToString(), out int parsedCount) ? parsedCount : 0;
                 }
             }
             #endregion
@@ -348,11 +339,7 @@ namespace CBHK.ViewModel.Component.Recipe
         private void AddItem(RecipeSlotViewModel slot, JToken itemToken)
         {
             string itemID = itemToken.ToString().Replace("minecraft:", "");
-            slot.Items.Add(new ItemStructure()
-            {
-                ImagePath = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + itemID + ".png")),
-                IDAndName = itemID
-            });
+            slot.Items.Add(CreateItem(itemID));
         }
         #endregion
     }

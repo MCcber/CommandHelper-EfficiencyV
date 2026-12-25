@@ -42,5 +42,10 @@
             Stretch="None"
             VerticalAlignment="Stretch"
             Visibility="Collapsed" />
+        <Canvas
+            x:Name="GizmoCanvas"
+            Panel.ZIndex="2"
+            IsHitTestVisible="False"
+            ClipToBounds="True" />
     </Grid>
 </UserControl>

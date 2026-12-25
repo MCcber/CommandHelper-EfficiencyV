@@ -138,11 +138,6 @@
                         Foreground="White"
                         Style="{DynamicResource VectorNumbericUpDownStyle}"
                         Text="{Binding Delay}">
-                        <behavior:Interaction.Triggers>
-                            <behavior:EventTrigger EventName="ValueChanged">
-                                <behavior:CallMethodAction MethodName="SliderValue_ValueChanged" TargetObject="{Binding}" />
-                            </behavior:EventTrigger>
-                        </behavior:Interaction.Triggers>
                     </Input:VectorNumbericUpDown>
                     <VectorButton:VectorToggleIconTextButton
                         Grid.Row="0"
@@ -169,11 +164,6 @@
                         Foreground="White"
                         Style="{DynamicResource VectorNumbericUpDownStyle}"
                         Text="{Binding MaxNearbyEntities}">
-                        <behavior:Interaction.Triggers>
-                            <behavior:EventTrigger EventName="ValueChanged">
-                                <behavior:CallMethodAction MethodName="SliderValue_ValueChanged" TargetObject="{Binding}" />
-                            </behavior:EventTrigger>
-                        </behavior:Interaction.Triggers>
                     </Input:VectorNumbericUpDown>
                     <VectorButton:VectorToggleIconTextButton
                         Grid.Row="1"
@@ -200,11 +190,6 @@
                         Foreground="White"
                         Style="{DynamicResource VectorNumbericUpDownStyle}"
                         Text="{Binding MaxSpawnDelay}">
-                        <behavior:Interaction.Triggers>
-                            <behavior:EventTrigger EventName="ValueChanged">
-                                <behavior:CallMethodAction MethodName="SliderValue_ValueChanged" TargetObject="{Binding}" />
-                            </behavior:EventTrigger>
-                        </behavior:Interaction.Triggers>
                     </Input:VectorNumbericUpDown>
                     <VectorButton:VectorToggleIconTextButton
                         Grid.Row="2"
@@ -231,11 +216,6 @@
                         Foreground="White"
                         Style="{DynamicResource VectorNumbericUpDownStyle}"
                         Text="{Binding MinSpawnDelay}">
-                        <behavior:Interaction.Triggers>
-                            <behavior:EventTrigger EventName="ValueChanged">
-                                <behavior:CallMethodAction MethodName="SliderValue_ValueChanged" TargetObject="{Binding}" />
-                            </behavior:EventTrigger>
-                        </behavior:Interaction.Triggers>
                     </Input:VectorNumbericUpDown>
                     <VectorButton:VectorToggleIconTextButton
                         Grid.Row="3"
@@ -262,11 +242,6 @@
                         Foreground="White"
                         Style="{DynamicResource VectorNumbericUpDownStyle}"
                         Text="{Binding RequiredPlayerRange}">
-                        <behavior:Interaction.Triggers>
-                            <behavior:EventTrigger EventName="ValueChanged">
-                                <behavior:CallMethodAction MethodName="SliderValue_ValueChanged" TargetObject="{Binding}" />
-                            </behavior:EventTrigger>
-                        </behavior:Interaction.Triggers>
                     </Input:VectorNumbericUpDown>
                     <VectorButton:VectorToggleIconTextButton
                         Grid.Row="4"
@@ -293,11 +268,6 @@
                         Foreground="White"
                         Style="{DynamicResource VectorNumbericUpDownStyle}"
                         Text="{Binding SpawnCount}">
-                        <behavior:Interaction.Triggers>
-                            <behavior:EventTrigger EventName="ValueChanged">
-                                <behavior:CallMethodAction MethodName="SliderValue_ValueChanged" TargetObject="{Binding}" />
-                            </behavior:EventTrigger>
-                        </behavior:Interaction.Triggers>
                     </Input:VectorNumbericUpDown>
                     <VectorButton:VectorToggleIconTextButton
                         Grid.Row="5"
@@ -324,11 +294,6 @@
                         Foreground="White"
                         Style="{DynamicResource VectorNumbericUpDownStyle}"
                         Text="{Binding SpawnRange}">
-                        <behavior:Interaction.Triggers>
-                            <behavior:EventTrigger EventName="ValueChanged">
-                                <behavior:CallMethodAction MethodName="SliderValue_ValueChanged" TargetObject="{Binding}" />
-                            </behavior:EventTrigger>
-                        </behavior:Interaction.Triggers>
                     </Input:VectorNumbericUpDown>
                     <VectorButton:VectorToggleIconTextButton
                         Grid.Row="6"

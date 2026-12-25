@@ -341,12 +341,8 @@ namespace CBHK.Model.Generator.WrittenBook
             Dictionary<WrittenBookPage, int> pageIndexByPage = BuildPageIndex(pages);
             for (int i = 0; i < jsonPages.Count; i++)
             {
-                JToken pageToken = jsonPages[i];
-                if (pageToken is JObject wrapper && wrapper.GetValue("raw", StringComparison.OrdinalIgnoreCase) is JToken rawToken)
-                {
-                    // 生成写出对 Filterable 包装只取 raw 作为页面内容
-                    pageToken = rawToken;
-                }
+                // 生成写出对 Filterable 包装只取 raw 作为页面内容
+                JToken pageToken = WrittenBookPageTokens.GetRaw(jsonPages[i]) ?? jsonPages[i];
                 // 迁移到旧版 schema 后页面字段是 JSON 文本组件字符串；生成写出会先解析字符串再按目标版本清洗，
                 // 生成前检查也展开字符串内部，保持与生成一致。
                 if (pageToken is JValue stringPage && stringPage.Type == JTokenType.String)

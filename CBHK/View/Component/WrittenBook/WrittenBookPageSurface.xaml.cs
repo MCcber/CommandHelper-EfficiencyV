@@ -23,7 +23,7 @@ namespace CBHK.View.Component.WrittenBook
         private static readonly Thickness RightPageEditorMargin = WrittenBookPageMetrics.RightPageEditorMargin;
         private bool isLeftPage = true;
         private bool backgroundReported;
-        private IReadOnlyList<WrittenBookComment> currentComments = Array.Empty<WrittenBookComment>();
+        private IReadOnlyList<WrittenBookComment> currentComments = [];
         private bool showComments;
         private WrittenBookComment focusedComment;
         private readonly WrittenBookPreviewSurfaceBinder previewBinder;
@@ -74,11 +74,11 @@ namespace CBHK.View.Component.WrittenBook
         /// <summary>应用批注高亮与右缘编号标记；关闭时只隐藏标记与高亮，不改批注数据。</summary>
         public void SetCommentPresentation(IReadOnlyList<WrittenBookComment> comments, bool visible, WrittenBookComment focusedComment = null)
         {
-            currentComments = comments ?? Array.Empty<WrittenBookComment>();
+            currentComments = comments ?? [];
             showComments = visible;
             this.focusedComment = focusedComment;
             WrittenBookCommentHighlighter.Apply(PageEditor.Document, currentComments, showComments && currentComments.Count > 0, focusedComment);
-            CommentMarkers.UpdateMarkers(showComments ? currentComments : Array.Empty<WrittenBookComment>());
+            CommentMarkers.UpdateMarkers(showComments ? currentComments : []);
         }
 
         /// <summary>只切换当前聚焦批注的淡黄底色，不重建角标。</summary>
@@ -166,7 +166,7 @@ namespace CBHK.View.Component.WrittenBook
                 PageEditor.IsReadOnly = true;
                 PageEditor.Visibility = Visibility.Collapsed;
                 PreviewEventLayer.RefreshEvents();
-                CommentMarkers.UpdateMarkers(Array.Empty<WrittenBookComment>());
+                CommentMarkers.UpdateMarkers([]);
                 return;
             }
             PageEditor.Visibility = Visibility.Visible;

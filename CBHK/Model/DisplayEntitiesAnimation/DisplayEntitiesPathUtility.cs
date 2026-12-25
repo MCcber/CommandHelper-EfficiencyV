@@ -66,4 +66,44 @@ internal static class DisplayEntitiesPathUtility
         mapped = Path.Combine(replacement, suffix);
         return true;
     }
+
+    /// <summary>把文档里的相对路径（/ 或 \）解析为基准目录下的完整路径；失败返回空串。</summary>
+    public static string Resolve(string baseDirectory, string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath))
+        {
+            return string.Empty;
+        }
+        try
+        {
+            string basePath = string.IsNullOrWhiteSpace(baseDirectory) ? string.Empty : baseDirectory;
+            string normalized = relativePath.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+            return Path.GetFullPath(Path.Combine(basePath, normalized)).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+        catch (Exception)
+        {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>把完整路径算成基准目录下的相对路径，并以 / 作为文档分隔符（磁盘路径仍用平台分隔符）。</summary>
+    public static string ToRelative(string baseDirectory, string fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath))
+        {
+            return string.Empty;
+        }
+        if (string.IsNullOrWhiteSpace(baseDirectory))
+        {
+            return fullPath.Replace('\\', '/');
+        }
+        try
+        {
+            return Path.GetRelativePath(baseDirectory, fullPath).Replace('\\', '/');
+        }
+        catch (Exception)
+        {
+            return fullPath.Replace('\\', '/');
+        }
+    }
 }

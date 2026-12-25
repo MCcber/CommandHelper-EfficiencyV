@@ -1,4 +1,6 @@
+using CBHK.Utility.Common;
 using System.Collections.Immutable;
+using System.ComponentModel;
 
 namespace CBHK.Model.Generator.ArmorStand
 {
@@ -8,11 +10,17 @@ namespace CBHK.Model.Generator.ArmorStand
     /// </summary>
     public enum EquipmentSlot
     {
+        [Description("头部")]
         Head,
+        [Description("身体")]
         Chest,
+        [Description("腿部")]
         Legs,
+        [Description("脚部")]
         Feet,
+        [Description("主手")]
         MainHand,
+        [Description("副手")]
         OffHand,
     }
 
@@ -22,6 +30,8 @@ namespace CBHK.Model.Generator.ArmorStand
     /// </summary>
     public static class EquipmentSlots
     {
+        public const string LocalizationKeyPrefix = "Data.EquipmentSlot";
+
         /// <summary>固定顺序：头、胸、腿、脚、主手、副手。</summary>
         public static ImmutableArray<EquipmentSlot> CanonicalOrder { get; } =
         [
@@ -33,19 +43,14 @@ namespace CBHK.Model.Generator.ArmorStand
             EquipmentSlot.OffHand,
         ];
 
-        /// <summary>槽位在界面上的显示名。</summary>
+        public static string LocalizationKeyOf(EquipmentSlot slot)
+            => $"{LocalizationKeyPrefix}.{slot}";
+
+        public static LocalizedText LocalizedTitleOf(EquipmentSlot slot)
+            => LocalizedText.From(LocalizationKeyOf(slot), EnumDisplayAdapter.GetFallbackText(slot));
+
+        /// <summary>槽位在界面上的显示名（按当前语言解析）。</summary>
         public static string TitleOf(EquipmentSlot slot)
-        {
-            return slot switch
-            {
-                EquipmentSlot.Head => "头部",
-                EquipmentSlot.Chest => "身体",
-                EquipmentSlot.Legs => "腿部",
-                EquipmentSlot.Feet => "脚部",
-                EquipmentSlot.MainHand => "主手",
-                EquipmentSlot.OffHand => "副手",
-                _ => slot.ToString(),
-            };
-        }
+            => LocalizedTitleOf(slot).Resolve();
     }
 }

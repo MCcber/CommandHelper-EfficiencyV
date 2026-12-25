@@ -123,11 +123,7 @@ namespace CBHK.Utility.Visual.FireworkRocket
         {
             string texturePath = Path.Combine(fireworkModelRoot, "textures", "items", "fireworks.png");
             BitmapImage texture = LoadSceneBitmap(texturePath);
-            FormatConvertedBitmap readable = new(texture, PixelFormats.Bgra32, null, 0);
-            int width = readable.PixelWidth;
-            int height = readable.PixelHeight;
-            byte[] pixels = new byte[width * height * 4];
-            readable.CopyPixels(pixels, width * 4, 0);
+            byte[] pixels = SharpDxPreviewFactory.ToBgra32Bytes(texture, out int width, out int height);
 
             JArray cubes = new();
 

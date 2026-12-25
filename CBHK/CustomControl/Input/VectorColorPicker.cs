@@ -249,28 +249,9 @@ namespace CBHK.CustomControl.Input
         #region Event
         private void VectorColorPicker_Loaded(object sender, RoutedEventArgs e)
         {
+            LostFocus -= VectorColorPicker_LostFocus;
             LostFocus += VectorColorPicker_LostFocus;
-            // 1. 从当前颜色反推 HSV
-            var hsv = HsvColor.FromRgb(SelectedColor);
-            currentHue = hsv.H;
-            currentSat = hsv.S;
-            currentVal = hsv.V;
-
-            // 2. 更新色相条滑块位置
-            double hueX = (currentHue / 360) * HueCanvas.ActualWidth;
-            Canvas.SetLeft(HueThumb, hueX - (HueThumb.ActualWidth / 2));
-
-            // 3. 更新调色板底色
-            var hueColor = new HsvColor(currentHue, 1, 1).ToRgb();
-            ColorBase.Fill = new SolidColorBrush(hueColor);
-
-            // 4. 更新调色板滑块位置
-            double paletteX = currentSat * PaletteArea.ActualWidth;
-            double paletteY = (1 - currentVal) * PaletteArea.ActualHeight;
-            Canvas.SetLeft(PaletteThumb, paletteX - (PaletteThumb.ActualWidth / 2));
-            Canvas.SetTop(PaletteThumb, paletteY - (PaletteThumb.ActualHeight / 2));
-
-            // 5. 更新显示的文本和预览
+            SyncPositionsFromColor(SelectedColor);
             UpdateFinalColor();
         }
 
@@ -305,46 +286,45 @@ namespace CBHK.CustomControl.Input
             Eyedropper = GetTemplateChild("Eyedropper") as VectorFlatIconButton;
             ColorPreview = GetTemplateChild("ColorPreview") as Border;
 
+            PickerToggle.Click -= ShowColorPopup_Click;
             PickerToggle.Click += ShowColorPopup_Click;
             if(OriginBottomHeight == 0)
             {
                 OriginBottomHeight = 6;
             }
-            PickerToggle.Loaded += (sender,e) =>
-            {
-                PickerToggle.OriginBottomHeight = OriginBottomHeight;
-                object extraBottomLine = PickerToggle.Template.FindName("extraBottomLine", PickerToggle);
-                if (extraBottomLine is RowDefinition row)
-                {
-                    row.Height = new(OriginBottomHeight, GridUnitType.Pixel);
-                }
-            };;
+            PickerToggle.Loaded -= PickerToggle_Loaded;
+            PickerToggle.Loaded += PickerToggle_Loaded;
 
             // 按下必须用 Preview：Thumb 的类处理器会吃掉冒泡的 MouseLeftButtonDown 并自己开拖，
             // 于是点在滑块上时我们的处理根本跑不到（表现为"点Thumb不动、点条背景才跟手"）。
             // Preview 是隧道阶段，先于 Thumb 的类处理器，标记 Handled 后滑块就不会自己抢捕获了。
+            HueCanvas.PreviewMouseLeftButtonDown -= Hue_MouseDown;
             HueCanvas.PreviewMouseLeftButtonDown += Hue_MouseDown;
+            HueCanvas.MouseMove -= Hue_MouseMove;
             HueCanvas.MouseMove += Hue_MouseMove;
+            HueCanvas.MouseUp -= HueCanvas_MouseUp;
             HueCanvas.MouseUp += HueCanvas_MouseUp;
 
+            PaletteThumb.DragDelta -= PaletteThumb_DragDelta;
             PaletteThumb.DragDelta += PaletteThumb_DragDelta;
+            PaletteThumb.DragCompleted -= PaletteThumb_DragCompleted;
             PaletteThumb.DragCompleted += PaletteThumb_DragCompleted;
 
+            PaletteArea.MouseLeftButtonDown -= Palette_MouseDown;
             PaletteArea.MouseLeftButtonDown += Palette_MouseDown;
+            PaletteArea.MouseLeftButtonUp -= PaletteArea_MouseLeftButtonUp;
             PaletteArea.MouseLeftButtonUp += PaletteArea_MouseLeftButtonUp;
+            PaletteArea.MouseMove -= Palette_MouseMove;
             PaletteArea.MouseMove += Palette_MouseMove;
+            PaletteArea.MouseUp -= PaletteArea_MouseUp;
             PaletteArea.MouseUp += PaletteArea_MouseUp;
             // 只在"调色板自己"丢了捕获时解除拖动。LostMouseCapture 会冒泡：
             // 子级（比如滑块）丢捕获也冒上来，不判来源就会在刚按下的一瞬间把拖动标记清掉，
             // 表现就是拖动期间不更新、松手才跳一次。
-            PaletteArea.LostMouseCapture += (sender, e) =>
-            {
-                if (ReferenceEquals(e.OriginalSource, PaletteArea))
-                {
-                    isPaletteDragging = false;
-                }
-            };
+            PaletteArea.LostMouseCapture -= PaletteArea_LostMouseCapture;
+            PaletteArea.LostMouseCapture += PaletteArea_LostMouseCapture;
 
+            Eyedropper.Click -= Eyedropper_Click;
             Eyedropper.Click += Eyedropper_Click;
 
             UpdateVisuals();
@@ -354,9 +334,27 @@ namespace CBHK.CustomControl.Input
             {
                 SyncPositionsFromColor(SelectedColor);
             }
-            else
+        }
+
+        private void PickerToggle_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (sender is not VectorTextButton pickerToggle)
             {
-                Loaded += (s, e) => SyncPositionsFromColor(SelectedColor);
+                return;
+            }
+            pickerToggle.OriginBottomHeight = OriginBottomHeight;
+            object extraBottomLine = pickerToggle.Template.FindName("extraBottomLine", pickerToggle);
+            if (extraBottomLine is RowDefinition row)
+            {
+                row.Height = new(OriginBottomHeight, GridUnitType.Pixel);
+            }
+        }
+
+        private void PaletteArea_LostMouseCapture(object sender, MouseEventArgs e)
+        {
+            if (ReferenceEquals(e.OriginalSource, PaletteArea))
+            {
+                isPaletteDragging = false;
             }
         }
 

@@ -1,3 +1,4 @@
+using CBHK.Utility.Common;
 using System;
 using System.Collections.Generic;
 
@@ -7,6 +8,9 @@ namespace CBHK.Model.Generator.FireworkRokect
     public static class FireworkConfig
     {
         #region Field
+        public const string ShapeKeyPrefix = "Data.Firework.Shape";
+        public const string TrajectoryKeyPrefix = "Data.Firework.Trajectory";
+
         public static readonly string[] ShapeNames = ["small_ball", "large_ball", "star", "creeper", "burst"];
         public static readonly string[] ShapeLabels = ["球形", "大球形", "星形", "苦力怕形", "零散形"];
         public static readonly IReadOnlyDictionary<string, string> Colors = new Dictionary<string, string>
@@ -33,9 +37,52 @@ namespace CBHK.Model.Generator.FireworkRokect
             ["Flicker"] = "闪烁",
             ["Trail"] = "拖尾",
         };
+
+        /// <summary>形状下拉的稳定 Id（small_ball 等）与本地化文本定义。</summary>
+        public static readonly IReadOnlyList<LocalizedOptionDefinition> ShapeOptions = CreateShapeOptions();
+
+        public static readonly IReadOnlyList<LocalizedOptionDefinition> TrajectoryOptions = CreateTrajectoryOptions();
         #endregion
 
         #region 方法
+        private static IReadOnlyList<LocalizedOptionDefinition> CreateShapeOptions()
+        {
+            LocalizedOptionDefinition[] definitions = new LocalizedOptionDefinition[ShapeNames.Length];
+            for (int i = 0; i < ShapeNames.Length; i++)
+            {
+                definitions[i] = new LocalizedOptionDefinition(ShapeNames[i], ShapeTextAt(i));
+            }
+            return definitions;
+        }
+
+        private static IReadOnlyList<LocalizedOptionDefinition> CreateTrajectoryOptions()
+        {
+            List<LocalizedOptionDefinition> definitions = [];
+            foreach (string id in Trajectories.Keys)
+            {
+                definitions.Add(new LocalizedOptionDefinition(id, TrajectoryText(id)));
+            }
+            return definitions;
+        }
+
+        public static LocalizedText ShapeTextAt(int index)
+        {
+            int normalized = NormalizeShape(index);
+            return LocalizedText.From($"{ShapeKeyPrefix}.{ShapeNames[normalized]}", ShapeLabels[normalized]);
+        }
+
+        public static string ShapeText(int index) => ShapeTextAt(index).Resolve();
+
+        public static LocalizedText TrajectoryText(string trajectoryId)
+        {
+            string fallback = trajectoryId is not null && Trajectories.TryGetValue(trajectoryId, out string label)
+                ? label
+                : trajectoryId;
+            return LocalizedText.From($"{TrajectoryKeyPrefix}.{trajectoryId}", fallback);
+        }
+
+        public static string TrajectoryLabel(string trajectoryId) => TrajectoryText(trajectoryId).Resolve();
+
         public static int NormalizeShape(int index) => index >= 0 && index < ShapeNames.Length ? index : 0;
 
         /// <summary>飞行时长对应 NBT byte，统一截断到 1..127。</summary>

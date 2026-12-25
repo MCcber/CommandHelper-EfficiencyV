@@ -17,7 +17,7 @@ namespace CBHK.ViewModel.Component.Recipe
     /// </summary>
     public class SmithingTableViewModel : RecipeEditorViewModelBase
     {
-        public SmithingTableViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies, Resource resource) : base(EventAggregator, DropStrategies, resource)
+        public SmithingTableViewModel(IEventAggregator EventAggregator, RecipeSlotDropService DropStrategies, Resource resource) : base(EventAggregator, DropStrategies, resource)
         {
             TemplateSlot = new RecipeSlotViewModel(this, "template", RecipeSlotRole.Material, "模板");
             BaseSlot = new RecipeSlotViewModel(this, "base", RecipeSlotRole.Material, "基础");
@@ -99,7 +99,7 @@ namespace CBHK.ViewModel.Component.Recipe
             if (ResultSlot.Items.Count > 0)
             {
                 string resultItemID = RecipeSlotViewModel.GetItemId(ResultSlot.Items[0]);
-                resultData = "\"result\":" + Format.ResultObject(resultItemID) + ",\"count\":" + int.Parse(Count.ToString()) + "}";
+                resultData = "\"result\":" + Format.ResultObject(resultItemID) + ",\"count\":" + (int)Count + "}";
             }
             #endregion
             #region 合并最终结果
@@ -148,16 +148,6 @@ namespace CBHK.ViewModel.Component.Recipe
                 slot.Tags[0] = tagToken.ToString();
             }
             slot.Refresh();
-        }
-
-        private ItemStructure CreateItem(string itemID)
-        {
-            string iconPath = Resource.ImageSetDirectoryPath + itemID + ".png";
-            return new ItemStructure()
-            {
-                ImagePath = File.Exists(iconPath) ? new BitmapImage(new Uri(iconPath)) : null,
-                IDAndName = itemID
-            };
         }
 
         private static string GetTag(RecipeSlotViewModel slot)

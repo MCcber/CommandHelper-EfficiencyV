@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CBHK.Utility.Common;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.Generic;
 using System.Windows.Media;
@@ -8,6 +9,14 @@ namespace CBHK.Model.Generator.WrittenBook
     /// <summary>可复用的 Entry 文本样式（标题/正文变体）：一组文本属性 + 是否标题样式（生成目录时识别为标题）。</summary>
     public partial class WrittenBookTextStyle : ObservableObject
     {
+        private readonly Action languageRefreshHandler;
+
+        public WrittenBookTextStyle()
+        {
+            languageRefreshHandler = HandleLanguageChanged;
+            LocalizationLanguageMonitor.Register(languageRefreshHandler);
+        }
+
         public Guid Id { get; init; } = Guid.NewGuid();
 
         [ObservableProperty]
@@ -42,13 +51,25 @@ namespace CBHK.Model.Generator.WrittenBook
         [ObservableProperty]
         private int instanceCount;
 
-        public string UpdateMenuHeader => "更新“" + Name + "”以匹配所选内容";
+        public string UpdateMenuHeader => LocalizedMessageFacade.Format(
+            "Message.WrittenBook.UpdateStyleMenuHeader",
+            "更新“{name}”以匹配所选内容",
+            ("name", Name));
 
-        public string SelectInstancesMenuHeader => "选择所有 " + InstanceCount.ToString() + " 个实例";
+        public string SelectInstancesMenuHeader => LocalizedMessageFacade.Format(
+            "Message.WrittenBook.SelectInstancesMenuHeader",
+            "选择所有 {count} 个实例",
+            ("count", InstanceCount));
 
         partial void OnNameChanged(string value) => OnPropertyChanged(nameof(UpdateMenuHeader));
 
         partial void OnInstanceCountChanged(int value) => OnPropertyChanged(nameof(SelectInstancesMenuHeader));
+
+        private void HandleLanguageChanged()
+        {
+            OnPropertyChanged(nameof(UpdateMenuHeader));
+            OnPropertyChanged(nameof(SelectInstancesMenuHeader));
+        }
 
         public WrittenBookTextStyle Clone()
         {
@@ -78,13 +99,6 @@ namespace CBHK.Model.Generator.WrittenBook
             Strikethrough = other.Strikethrough;
             Obfuscated = other.Obfuscated;
             Color = other.Color;
-            OnPropertyChanged(nameof(IsTitle));
-            OnPropertyChanged(nameof(Bold));
-            OnPropertyChanged(nameof(Italic));
-            OnPropertyChanged(nameof(Underlined));
-            OnPropertyChanged(nameof(Strikethrough));
-            OnPropertyChanged(nameof(Obfuscated));
-            OnPropertyChanged(nameof(Color));
         }
     }
 

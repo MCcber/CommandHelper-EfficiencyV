@@ -25,4 +25,366 @@
     <system:String x:Key="Settings.WindowBackground">设置窗体背景色</system:String>
     <system:String x:Key="Settings.CornerPreference">窗体边框风格</system:String>
     <!--#endregion-->
+
+    <!--#region FixedUi (Ui.*) 固定界面文案维护区-->
+    <!-- 主界面 -->
+    <system:String x:Key="Ui.Main.Tab.Generators">生成器</system:String>
+    <system:String x:Key="Ui.Main.Tab.Tutorials">教程</system:String>
+    <system:String x:Key="Ui.Main.Tab.More">更多</system:String>
+    <system:String x:Key="Ui.Main.Tab.Settings">设置</system:String>
+    <system:String x:Key="Ui.Main.Tab.Test">测试</system:String>
+    <system:String x:Key="Ui.Main.Search.Generators">搜索生成器</system:String>
+
+    <!-- 通用 -->
+    <system:String x:Key="Ui.Common.Version">版本</system:String>
+    <system:String x:Key="Ui.Common.All">全部</system:String>
+    <system:String x:Key="Ui.Common.ImportFromClipboard">从剪切板导入</system:String>
+    <system:String x:Key="Ui.Common.ImportFromFile">从文件导入</system:String>
+    <system:String x:Key="Ui.Common.Tooltip.F5Run">F5:运行</system:String>
+    <system:String x:Key="Ui.Common.Tooltip.EscReturn">ESC:返回</system:String>
+    <system:String x:Key="Ui.Common.Tooltip.EscReturnHome">ESC:返回主页</system:String>
+
+    <!-- 物品生成器 -->
+    <system:String x:Key="Ui.Item.Add">添加</system:String>
+    <system:String x:Key="Ui.Item.Clear">清空</system:String>
+
+    <!-- 配方生成器 -->
+    <system:String x:Key="Ui.Recipe.Title">配方生成器</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.AddRecipe">添加配方</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.ClearRecipes">清空配方</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.CraftingTable">工作台</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.Furnace">熔炉</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.Smoker">烟熏炉</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.BlastFurnace">高炉</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.Campfire">篝火</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.SmithingTable">锻造台</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.Stonecutter">切石机</system:String>
+    <system:String x:Key="Ui.Recipe.SearchItems">搜索物品</system:String>
+    <system:String x:Key="Ui.Recipe.Tab.OriginalItems">原版物品库</system:String>
+    <system:String x:Key="Ui.Recipe.Tab.CustomItems">自定义物品库</system:String>
+
+    <!-- Mcdoc 生成器顶栏 -->
+    <system:String x:Key="Ui.McdocChrome.VersionTooltip">切换游戏版本：按新版本的 #[since]/#[until] 重新求值，文档内容保留</system:String>
+    <system:String x:Key="Ui.McdocChrome.ClearUnknownFields">清理遗留键</system:String>
+    <system:String x:Key="Ui.McdocChrome.ClearUnknownFields.Tooltip">清空当前版本不存在的键（先弹窗确认，会从 JSON 里删除）</system:String>
+    <system:String x:Key="Ui.McdocChrome.Copy">复制</system:String>
+    <system:String x:Key="Ui.McdocChrome.Copy.Tooltip">复制当前 JSON（Ctrl+Shift+C）</system:String>
+    <system:String x:Key="Ui.McdocChrome.Save">保存</system:String>
+    <system:String x:Key="Ui.McdocChrome.Save.Tooltip">另存 JSON（Ctrl+S）</system:String>
+
+    <!-- 展示实体生成器 -->
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Select.Tooltip">选择：点选视口中的模型</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Move.Tooltip">平移：拖动轴箭头或中心点平移</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Pivot.Tooltip">轴心：拖动十字标记编辑旋转/缩放轴心</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Rotate.Tooltip">旋转：拖动红/绿/蓝旋转环</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Scale.Tooltip">缩放：拖动轴方块或中心方块缩放</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Shear.Tooltip">切变：拖动 X/Y/Z 切变标记</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Snap.Tooltip">吸附：平移 1/16、旋转 15°、缩放 0.25、切变 0.05</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.EmptyHint">当前没有打开的 .mcscene 场景</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.AddChild">添加子节点...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.InstantiateSubScene">实例化子场景...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.ExpandCollapse">展开/折叠分支</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Cut">剪切</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Copy">复制</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Duplicate">创建副本</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Paste">粘贴</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.AttachScript">附加脚本...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Rename">重命名</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.ChangeKind">更改类型...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.MoveUp">向上移动</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.MoveDown">向下移动</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Reparent">重设父节点...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.ReparentToNewNode">重设父节点为新节点...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.SetAsSceneRoot">设为场景根节点</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.SaveBranchAsScene">将分支保存为场景...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.CopyNodePath">复制节点路径</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.UniqueNameAccess">作为唯一名称访问</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.OpenDocument">打开文档</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.DocumentTitle">节点文档</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Delete">删除</system:String>
+    <system:String x:Key="Ui.DisplayEntities.NodeKind.Root">场景根节点</system:String>
+    <system:String x:Key="Ui.DisplayEntities.NodeKind.Marker">标记节点（Marker）</system:String>
+    <system:String x:Key="Ui.DisplayEntities.NodeKind.ItemDisplayer">物品展示实体（ItemDisplayer）</system:String>
+    <system:String x:Key="Ui.DisplayEntities.NodeKind.BlockDisplayer">方块展示实体（BlockDisplayer）</system:String>
+    <system:String x:Key="Ui.DisplayEntities.NodeKind.TextDisplayer">文本展示实体（TextDisplayer）</system:String>
+    <system:String x:Key="Ui.DisplayEntities.SceneKind.Text">文本展示实体场景</system:String>
+    <system:String x:Key="Ui.DisplayEntities.SceneKind.Block">方块展示实体场景</system:String>
+    <system:String x:Key="Ui.DisplayEntities.SceneKind.Item">物品展示实体场景</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Title">文件系统</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Back.Tooltip">返回上一个选中的节点</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Forward.Tooltip">转到下一个选中的节点</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.SearchWatermark">搜索资源和文件</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Sort.Tooltip">排序方式</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Sort.NameAscending">名称升序</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Sort.NameDescending">名称降序</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Sort.Type">按类型</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Sort.ModifiedDescending">按修改时间</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewFolder">新建文件夹...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewScene">新建场景...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewScript">新建脚本...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewResource">新建资源...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewTextFile">新建文本文件...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.ResourceJson">JSON 资源（.json）</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.ResourceImage">图像资源（.png）</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OperationCopy">复制</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OperationMove">移动</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OpenTerminal">在终端中打开</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OpenInExplorer">Open in File Explorer</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OpenScene">打开场景</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.RunScene">运行场景</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewInheritedScene">新建继承场景</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.SetAsMainScene">设置为主场景</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Instantiate">实例化</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.EditDependencies">编辑依赖项...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.ViewOwners">查看所有者...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewSubmenu">新建</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.CopyPath">复制路径</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.CopyAbsolutePath">复制绝对路径</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.CopyUid">复制UID</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Rename">重命名...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.CopyAs">复制为...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.MoveOrCopyTo">移动/复制到...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Delete">删除</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.AddFavorite">添加到收藏</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OpenTerminalFolder">在终端中打开文件夹</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OpenInExternalApp">在外部程序中打开</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.ShowInExplorer">Show in File Explorer</system:String>
+
+    <!-- 用户须知 -->
+    <system:String x:Key="Ui.Notice.Title">用户须知</system:String>
+    <system:String x:Key="Ui.Notice.Heading">本应用适用人群</system:String>
+    <system:String x:Key="Ui.Notice.Target1">1.有基本编程能力</system:String>
+    <system:String x:Key="Ui.Notice.Target2">2.对Minecraft原版技术体系有相对完整认知</system:String>
+    <system:String x:Key="Ui.Notice.Target3">3.设备的系统为win10或更新</system:String>
+    <system:String x:Key="Ui.Notice.Target4">4.上述1~3项需满足任意两项或全部</system:String>
+    <system:String x:Key="Ui.Notice.DoNotShowAgain">下次不再显示本窗体</system:String>
+    <system:String x:Key="Ui.Notice.Understood">已了解</system:String>
+    <!--#endregion-->
+
+    <!--#region DynamicData (Enum.* / Data.*) 动态下拉、列表与枚举维护区-->
+    <!-- 设置页枚举下拉 -->
+    <system:String x:Key="Enum.WindowVisualType.Default">普通</system:String>
+    <system:String x:Key="Enum.WindowVisualType.Acrylic">亚克力</system:String>
+    <system:String x:Key="Enum.WindowVisualType.Mica">云母</system:String>
+    <system:String x:Key="Enum.WindowVisualType.MicaAlt">云母Alt</system:String>
+    <system:String x:Key="Enum.WindowThemeType.CommandBlockOrange">命令方块橙</system:String>
+    <system:String x:Key="Enum.WindowThemeType.CommandBlockBlueGreen">命令方块绿</system:String>
+    <system:String x:Key="Enum.WindowThemeType.CommandBlockPurple">命令方块紫</system:String>
+    <system:String x:Key="Enum.WindowThemeType.Custom">自定义</system:String>
+    <system:String x:Key="Enum.WindowCornerPreference.Default">系统默认</system:String>
+    <system:String x:Key="Enum.WindowCornerPreference.DoNotRound">强制方形</system:String>
+    <system:String x:Key="Enum.WindowCornerPreference.Round">强制圆角</system:String>
+    <system:String x:Key="Enum.WindowCornerPreference.RoundSmall">强制小圆角</system:String>
+    <system:String x:Key="Enum.LanuchState.Visible">可见</system:String>
+    <system:String x:Key="Enum.LanuchState.Hidden">隐藏</system:String>
+
+    <!-- 主页：排序与分类维度 -->
+    <system:String x:Key="Data.Sort.Default">默认排序</system:String>
+    <system:String x:Key="Data.Sort.EnglishAscending">按英文字母升序</system:String>
+    <system:String x:Key="Data.Sort.EnglishDescending">按英文字母降序</system:String>
+    <system:String x:Key="Data.Sort.PinyinAscending">按中文拼音升序</system:String>
+    <system:String x:Key="Data.Sort.PinyinDescending">按中文拼音降序</system:String>
+    <system:String x:Key="Data.CategoryTitle.Function">按功能分类</system:String>
+    <system:String x:Key="Data.CategoryTitle.Output">按产出分类</system:String>
+    <system:String x:Key="Data.CategoryTitle.Version">按版本分类</system:String>
+    <system:String x:Key="Data.Category.All">全部</system:String>
+    <system:String x:Key="Data.Category.Entity">实体</system:String>
+    <system:String x:Key="Data.Category.Item">物品</system:String>
+    <system:String x:Key="Data.Category.Resource">资源</system:String>
+    <system:String x:Key="Data.Category.World">世界</system:String>
+    <system:String x:Key="Data.Category.Datapack">数据包</system:String>
+    <system:String x:Key="Data.Category.Command">命令</system:String>
+    <system:String x:Key="Data.Category.JsonFile">Json文件</system:String>
+    <system:String x:Key="Data.Category.NbtFile">NBT文件</system:String>
+
+    <!-- 主页生成器入口（MainView）：Data.Generator.<Id> -->
+    <system:String x:Key="Data.Generator.Advancement">进度</system:String>
+    <system:String x:Key="Data.Generator.Armorstand">盔甲架</system:String>
+    <system:String x:Key="Data.Generator.BlockSoundSet">方块音效集</system:String>
+    <system:String x:Key="Data.Generator.BlockTransformer">方块转换器</system:String>
+    <system:String x:Key="Data.Generator.BannerPattern">旗帜图案</system:String>
+    <system:String x:Key="Data.Generator.ChatType">聊天类型</system:String>
+    <system:String x:Key="Data.Generator.CustomWorld">自定义世界</system:String>
+    <system:String x:Key="Data.Generator.DamageType">伤害类型</system:String>
+    <system:String x:Key="Data.Generator.Datapack">数据包</system:String>
+    <system:String x:Key="Data.Generator.DisplayEntitiesAnimation">展示实体动画</system:String>
+    <system:String x:Key="Data.Generator.Dimension">维度</system:String>
+    <system:String x:Key="Data.Generator.DimensionType">维度类型</system:String>
+    <system:String x:Key="Data.Generator.Entity">实体</system:String>
+    <system:String x:Key="Data.Generator.Firework">烟花</system:String>
+    <system:String x:Key="Data.Generator.Item">物品</system:String>
+    <system:String x:Key="Data.Generator.ItemModifier">物品修饰器</system:String>
+    <system:String x:Key="Data.Generator.LootTable">战利品表</system:String>
+    <system:String x:Key="Data.Generator.Ooc">单命令</system:String>
+    <system:String x:Key="Data.Generator.Predicate">战利品表谓词</system:String>
+    <system:String x:Key="Data.Generator.Recipe">配方</system:String>
+    <system:String x:Key="Data.Generator.Sign">告示牌</system:String>
+    <system:String x:Key="Data.Generator.Spawner">刷怪笼</system:String>
+    <system:String x:Key="Data.Generator.Tag">标签</system:String>
+    <system:String x:Key="Data.Generator.Villager">村民</system:String>
+    <system:String x:Key="Data.Generator.WrittenBook">成书</system:String>
+    <system:String x:Key="Data.Generator.BlockStateProvider">方块状态提供器</system:String>
+    <system:String x:Key="Data.Generator.ContextFloatProvider">浮点数数值提供器</system:String>
+    <system:String x:Key="Data.Generator.ContextIntProvider">整数数值提供器</system:String>
+    <system:String x:Key="Data.Generator.DecoratedPotPattern">饰纹陶罐图案</system:String>
+    <system:String x:Key="Data.Generator.Dialog">对话框</system:String>
+    <system:String x:Key="Data.Generator.Enchantment">魔咒</system:String>
+    <system:String x:Key="Data.Generator.EnchantmentProvider">魔咒提供器</system:String>
+    <system:String x:Key="Data.Generator.Instrument">山羊角乐器</system:String>
+    <system:String x:Key="Data.Generator.JukeboxSong">唱片机曲目</system:String>
+    <system:String x:Key="Data.Generator.SlotSource">槽位源</system:String>
+    <system:String x:Key="Data.Generator.SulfurCubeArchetype">硫方怪原型</system:String>
+    <system:String x:Key="Data.Generator.TestEnvironment">测试环境</system:String>
+    <system:String x:Key="Data.Generator.TestInstance">测试实例</system:String>
+    <system:String x:Key="Data.Generator.Timeline">时间线</system:String>
+    <system:String x:Key="Data.Generator.TradeSet">交易集</system:String>
+    <system:String x:Key="Data.Generator.TrialSpawner">试炼刷怪笼配置</system:String>
+    <system:String x:Key="Data.Generator.TrimMaterial">纹饰材料</system:String>
+    <system:String x:Key="Data.Generator.TrimPattern">纹饰图案</system:String>
+    <system:String x:Key="Data.Generator.VillagerTrade">村民交易</system:String>
+    <system:String x:Key="Data.Generator.WorldClock">世界时钟</system:String>
+    <system:String x:Key="Data.Generator.VariantResource">数据包变种资源</system:String>
+
+    <!-- 数据包变种资源入口 -->
+    <system:String x:Key="Data.Generator.CatVariant">猫变种</system:String>
+    <system:String x:Key="Data.Generator.CatSoundVariant">猫音效变种</system:String>
+    <system:String x:Key="Data.Generator.ChickenVariant">鸡变种</system:String>
+    <system:String x:Key="Data.Generator.ChickenSoundVariant">鸡音效变种</system:String>
+    <system:String x:Key="Data.Generator.CowVariant">牛变种</system:String>
+    <system:String x:Key="Data.Generator.CowSoundVariant">牛音效变种</system:String>
+    <system:String x:Key="Data.Generator.FrogVariant">青蛙变种</system:String>
+    <system:String x:Key="Data.Generator.PaintingVariant">画变种</system:String>
+    <system:String x:Key="Data.Generator.PigVariant">猪变种</system:String>
+    <system:String x:Key="Data.Generator.PigSoundVariant">猪音效变种</system:String>
+    <system:String x:Key="Data.Generator.WolfVariant">狼变种</system:String>
+    <system:String x:Key="Data.Generator.WolfSoundVariant">狼音效变种</system:String>
+    <system:String x:Key="Data.Generator.ZombieNautilusVariant">僵尸鹦鹉螺变种</system:String>
+
+    <!-- 烟花生成器：形状与轨迹 -->
+    <system:String x:Key="Data.Firework.Shape.small_ball">球形</system:String>
+    <system:String x:Key="Data.Firework.Shape.large_ball">大球形</system:String>
+    <system:String x:Key="Data.Firework.Shape.star">星形</system:String>
+    <system:String x:Key="Data.Firework.Shape.creeper">苦力怕形</system:String>
+    <system:String x:Key="Data.Firework.Shape.burst">零散形</system:String>
+    <system:String x:Key="Data.Firework.Trajectory.Flicker">闪烁</system:String>
+    <system:String x:Key="Data.Firework.Trajectory.Trail">拖尾</system:String>
+
+    <!-- 盔甲架：六个装备槽位 -->
+    <system:String x:Key="Data.EquipmentSlot.Head">头部</system:String>
+    <system:String x:Key="Data.EquipmentSlot.Chest">身体</system:String>
+    <system:String x:Key="Data.EquipmentSlot.Legs">腿部</system:String>
+    <system:String x:Key="Data.EquipmentSlot.Feet">脚部</system:String>
+    <system:String x:Key="Data.EquipmentSlot.MainHand">主手</system:String>
+    <system:String x:Key="Data.EquipmentSlot.OffHand">副手</system:String>
+
+    <!-- 配方生成器页签标题：Data.Recipe.<RecipeType> -->
+    <system:String x:Key="Data.Recipe.CraftingTable">工作台</system:String>
+    <system:String x:Key="Data.Recipe.Furnace">熔炉</system:String>
+    <system:String x:Key="Data.Recipe.BlastFurnace">高炉</system:String>
+    <system:String x:Key="Data.Recipe.Campfire">篝火</system:String>
+    <system:String x:Key="Data.Recipe.SmithingTable">锻造台</system:String>
+    <system:String x:Key="Data.Recipe.Smoker">烟熏炉</system:String>
+    <system:String x:Key="Data.Recipe.Stonecutter">切石机</system:String>
+    <!--#endregion-->
+
+    <!--#region Messages (Message.* / Glossary.*) 消息模板与术语维护区-->
+    <!-- 物品生成器：拼接/动态消息 -->
+    <system:String x:Key="Message.Item.ImportFailed">导入失败！{reason}</system:String>
+    <system:String x:Key="Message.Item.PageNotReady">页面还没就绪，稍后再试</system:String>
+    <system:String x:Key="Message.Item.GeneratedSuccess">物品全部生成成功！数据已进入剪切板</system:String>
+
+    <!-- 展示实体生成器：首页与编辑页状态/弹窗消息 -->
+    <system:String x:Key="Message.DisplayEntities.Ready">就绪</system:String>
+    <system:String x:Key="Message.DisplayEntities.ScanCompleted">已扫描：{count} 个解决方案</system:String>
+    <system:String x:Key="Message.DisplayEntities.ScanCompletedWithSkipped">已扫描：{count} 个解决方案，跳过 {skipped} 个无效文件</system:String>
+    <system:String x:Key="Message.DisplayEntities.FooterTotal">共 {count} 个解决方案</system:String>
+    <system:String x:Key="Message.DisplayEntities.FooterFiltered">筛选出 {shown} 个，共 {total} 个解决方案</system:String>
+    <system:String x:Key="Message.DisplayEntities.ImportFailed">导入失败</system:String>
+    <system:String x:Key="Message.DisplayEntities.ImportCompleted">已导入解决方案：{name}（{sceneCount} 个场景）</system:String>
+    <system:String x:Key="Message.DisplayEntities.ImportCompletedWithSkipped">已导入解决方案：{name}（{sceneCount} 个场景，跳过 {skippedCount} 个缺失或无效场景）</system:String>
+    <system:String x:Key="Message.DisplayEntities.ImportSkippedDetails">已导入解决方案“{name}”，以下 {skippedCount} 个场景未复制：{items}其余场景已复制，跳过的条目未写入解决方案清单。</system:String>
+    <system:String x:Key="Message.DisplayEntities.CreateSolutionFileMissing">创建解决方案失败：无法找到新建文件</system:String>
+    <system:String x:Key="Message.DisplayEntities.CreateSolutionCompleted">已创建解决方案：{name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.CreateSolutionFailed">创建解决方案失败：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.SolutionFileNotFound">无法打开解决方案：文件不存在</system:String>
+    <system:String x:Key="Message.DisplayEntities.OpenEditorFailed">无法打开编辑器：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.FavoriteSaveFailed">收藏保存失败：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.FavoriteSettingsSaveFailed">无法保存收藏设置：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.FavoriteAdded">已添加到收藏：{name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.FavoriteRemoved">已取消收藏：{name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.NoSolutionSelected">未选择解决方案</system:String>
+    <system:String x:Key="Message.DisplayEntities.RenameFailed">重命名失败：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RenameCompleted">已重命名解决方案：{name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RenameCompletedWithWarning">已重命名解决方案：{name}（{warning}）</system:String>
+    <system:String x:Key="Message.DisplayEntities.DuplicateFailed">创建副本失败</system:String>
+    <system:String x:Key="Message.DisplayEntities.DuplicateCompleted">已创建副本：{name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveConfirm">确定要移除解决方案“{name}”吗？仅删除 .mcsln 文件，引用的场景文件会保留。</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveFailed">移除解决方案失败：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveCompleted">已移除解决方案：{name}（场景文件已保留）</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveCompletedWithWarning">已移除解决方案：{name}（场景文件已保留，{warning}）</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckSolutionFileMissing">运行检查失败：解决方案文件不存在</system:String>
+    <system:String x:Key="Message.DisplayEntities.SolutionFileMissingBody">解决方案文件不存在。</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckFailed">运行检查失败：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.ReadSolutionFailed">无法读取解决方案：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckPassedDialog">解决方案“{name}”检查通过：{sceneCount} 个场景，{nodeCount} 个节点。</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckPassed">运行检查通过：{sceneCount} 个场景，{nodeCount} 个节点</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckFoundIssuesDetails">发现 {issueCount} 个问题（可读取 {sceneCount} 个场景，{nodeCount} 个节点）：{items}</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckCompletedWithIssues">运行检查完成：发现 {issueCount} 个问题</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingFileMissing">移除缺失项失败：解决方案文件不存在</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingFailed">移除缺失项失败：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.NoMissingReferences">所选解决方案没有缺失或无效的场景引用。</system:String>
+    <system:String x:Key="Message.DisplayEntities.NoMissingItems">没有需要移除的缺失项：{name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.UnreadableScenesBlocked">以下 {unreadableCount} 个场景当前无法读取，未移除任何条目（可稍后重试）：{items}</system:String>
+    <system:String x:Key="Message.DisplayEntities.NoRemovableItems">没有可移除的缺失项：{name}（{unreadableCount} 个场景暂时无法读取）</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingConfirm">以下场景引用缺失或无效，确定从解决方案“{name}”中移除吗？仅删除清单条目，不删除磁盘文件。{items}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingConfirmUnreadable">另有 {unreadableCount} 个场景当前无法读取，将保留在清单中。</system:String>
+    <system:String x:Key="Message.DisplayEntities.SaveFailed">保存失败：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingCompleted">已移除 {removedCount} 个缺失项：{name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingCompletedWithKept">已移除 {removedCount} 个缺失项：{name}（保留 {unreadableCount} 个暂时无法读取的场景）</system:String>
+    <system:String x:Key="Message.DisplayEntities.EmptyPath">（空路径）</system:String>
+    <system:String x:Key="Message.DisplayEntities.IssueLine">• {path}：{message}</system:String>
+    <system:String x:Key="Message.DisplayEntities.TagsSaved">已保存标签：{name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.InvalidPath">路径无效或为空</system:String>
+    <system:String x:Key="Message.DisplayEntities.FileMissing">文件不存在</system:String>
+    <system:String x:Key="Message.DisplayEntities.UnableToReadScene">无法读取场景：{error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.MissingSolutionPath">无法打开解决方案：缺少解决方案路径</system:String>
+    <system:String x:Key="Message.DisplayEntities.Doc.Root">场景根节点：作为场景的层级根节点参与父子变换合成，不直接生成展示实体命令。可在节点上设置变换、重设父节点、设为场景根节点。</system:String>
+    <system:String x:Key="Message.DisplayEntities.Doc.Marker">标记节点：用于组织层级或标记位置，不直接生成展示实体命令。其变换会沿父子层级影响子节点。</system:String>
+    <system:String x:Key="Message.DisplayEntities.Doc.ItemDisplayer">物品展示实体节点：输出 minecraft:item_display。可在检查器编辑变换、展示属性、item 与 item_transform；在视口使用选择/平移/轴心/旋转/缩放/切变手柄调整结构化变换。</system:String>
+    <system:String x:Key="Message.DisplayEntities.Doc.BlockDisplayer">方块展示实体节点：输出 minecraft:block_display。可在检查器编辑变换、展示属性与 block_state；在视口使用变换手柄调整结构化变换。</system:String>
+    <system:String x:Key="Message.DisplayEntities.Doc.TextDisplayer">文本展示实体节点：输出 minecraft:text_display。可在检查器编辑变换、展示属性与文本字段。</system:String>
+
+    <!-- 成书样式菜单：拼接消息 -->
+    <system:String x:Key="Message.WrittenBook.UpdateStyleMenuHeader">更新“{name}”以匹配所选内容</system:String>
+    <system:String x:Key="Message.WrittenBook.SelectInstancesMenuHeader">选择所有 {count} 个实例</system:String>
+
+    <!-- 数据包编辑器：模板下载状态与提示 -->
+    <system:String x:Key="Message.Datapack.LocalTemplateReady">本地模板已就绪</system:String>
+    <system:String x:Key="Message.Datapack.LocalTemplateReadyNamed">本地模板已就绪：{name}</system:String>
+    <system:String x:Key="Message.Datapack.Downloading">正在下载模板…</system:String>
+    <system:String x:Key="Message.Datapack.DownloadingNamed">正在下载模板：{name}…</system:String>
+    <system:String x:Key="Message.Datapack.DownloadCompleted">模板下载完成</system:String>
+    <system:String x:Key="Message.Datapack.DownloadCompletedNamed">模板下载完成：{name}</system:String>
+    <system:String x:Key="Message.Datapack.DownloadFailed">下载失败：{error}</system:String>
+    <system:String x:Key="Message.Datapack.TemplateBusy">生成失败！模板正在下载，请稍候再试</system:String>
+    <system:String x:Key="Message.Datapack.TemplateUnavailable">生成失败！模板文件不可用，请返回上一步重新选择</system:String>
+    <system:String x:Key="Message.Datapack.NameOrLocationMissing">生成失败！解决方案名称或位置未设置</system:String>
+    <system:String x:Key="Message.Datapack.EditorSubtitle">数据包编辑器</system:String>
+
+    <!-- 通用术语（英文界面把中文固定术语替换为英文资源值） -->
+    <system:String x:Key="Glossary.Common.Generator">生成器</system:String>
+    <system:String x:Key="Glossary.Common.Solution">解决方案</system:String>
+    <system:String x:Key="Glossary.Common.Scene">场景</system:String>
+    <system:String x:Key="Glossary.Common.Template">模板</system:String>
+    <system:String x:Key="Glossary.Common.Item">物品</system:String>
+    <system:String x:Key="Glossary.Common.Entity">实体</system:String>
+    <system:String x:Key="Glossary.Common.Version">版本</system:String>
+    <system:String x:Key="Glossary.Common.Page">页面</system:String>
+    <system:String x:Key="Glossary.Common.Paragraph">段落</system:String>
+    <system:String x:Key="Glossary.Common.Byte">字节</system:String>
+    <system:String x:Key="Glossary.Common.File">文件</system:String>
+    <system:String x:Key="Glossary.Common.Path">路径</system:String>
+    <system:String x:Key="Glossary.Common.Node">节点</system:String>
+    <system:String x:Key="Glossary.Common.Tag">标签</system:String>
+    <!--#endregion-->
 </ResourceDictionary>

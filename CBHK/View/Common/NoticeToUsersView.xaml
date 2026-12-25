@@ -7,7 +7,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:prism="http://prismlibrary.com/"
-    Title="用户须知"
+    Title="{DynamicResource Ui.Notice.Title}"
     Width="800"
     Height="450"
     MinWidth="800"
@@ -54,31 +54,31 @@
                     FontSize="50"
                     FontWeight="Bold"
                     TextAlignment="Center">
-                    <Run Text="本应用适用人群" />
+                    <Run Text="{DynamicResource Ui.Notice.Heading}" />
                 </Paragraph>
                 <Paragraph
                     Margin="10,0,0,0"
                     FontSize="45"
                     TextAlignment="Left">
-                    <Run Text="1.有基本编程能力" />
+                    <Run Text="{DynamicResource Ui.Notice.Target1}" />
                 </Paragraph>
                 <Paragraph
                     Margin="10,0,0,0"
                     FontSize="45"
                     TextAlignment="Left">
-                    <Run Text="2.对Minecraft原版技术体系有相对完整认知" />
+                    <Run Text="{DynamicResource Ui.Notice.Target2}" />
                 </Paragraph>
                 <Paragraph
                     Margin="10,0,0,0"
                     FontSize="45"
                     TextAlignment="Left">
-                    <Run Text="3.设备的系统为win10或更新" />
+                    <Run Text="{DynamicResource Ui.Notice.Target3}" />
                 </Paragraph>
                 <Paragraph
                     Margin="10,0,0,0"
                     FontSize="45"
                     TextAlignment="Left">
-                    <Run Text="4.上述1~3项需满足任意两项或全部" />
+                    <Run Text="{DynamicResource Ui.Notice.Target4}" />
                 </Paragraph>
             </FlowDocument>
         </RichTextBox>
@@ -95,7 +95,7 @@
                 Foreground="White"
                 IsChecked="{Binding DonotShowNextTime}"
                 Style="{DynamicResource VectorTextCheckBoxStyle}"
-                Text="下次不再显示本窗体" />
+                Text="{DynamicResource Ui.Notice.DoNotShowAgain}" />
             <TextBlock
                 x:Name="browseTimeBlock"
                 Margin="0,0,10,10"
@@ -113,7 +113,7 @@
                 Background="{StaticResource ButtonNormal}"
                 Command="{Binding UnderStandCommand}"
                 CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}"
-                Content="已了解"
+                Content="{DynamicResource Ui.Notice.Understood}"
                 IsEnabled="{Binding UnderstandButtonEnable}"
                 Style="{DynamicResource VectorTextButtonStyle}" />
         </DockPanel>

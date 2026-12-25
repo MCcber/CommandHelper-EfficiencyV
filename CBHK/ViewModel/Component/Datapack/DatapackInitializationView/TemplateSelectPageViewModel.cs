@@ -101,11 +101,14 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                     }
 
                     PlatformList.Clear();
-                    PlatformList.Add(new VectorTextComboBoxItem() { Text = "本地", ItemID = ((int)DatapackTemplatePlatform.Local).ToString() });
-                    PlatformList.Add(new VectorTextComboBoxItem() { Text = "Modrinth", ItemID = ((int)DatapackTemplatePlatform.Modrinth).ToString() });
-                    PlatformList.Add(new VectorTextComboBoxItem() { Text = "CurseForge", ItemID = ((int)DatapackTemplatePlatform.CurseForge).ToString() });
-                    PlatformList.Add(new VectorTextComboBoxItem() { Text = "Smithed", ItemID = ((int)DatapackTemplatePlatform.Smithed).ToString() });
-                    PlatformList.Add(new VectorTextComboBoxItem() { Text = "GitHub", ItemID = ((int)DatapackTemplatePlatform.GitHub).ToString() });
+                    foreach (DatapackTemplatePlatform platformOption in Enum.GetValues<DatapackTemplatePlatform>())
+                    {
+                        PlatformList.Add(new VectorTextComboBoxItem() { Text = PlatformDisplayName(platformOption), ItemID = ((int)platformOption).ToString() });
+                    }
+                    if (PlatformList.Count > 0)
+                    {
+                        PlatformList[0].Text = "本地";
+                    }
 
                     DeveloperNameList.Clear();
                     DeveloperNameList.Add(new VectorTextComboBoxItem() { Text = "全部" });
@@ -239,7 +242,7 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
 
             DatapackTemplatePlatform platform = SelectedPlatform == null ? DatapackTemplatePlatform.Local : ParsePlatform(SelectedPlatform);
             string minecraftVersion = IsAll(SelectedVersion) ? "" : SelectedVersion.Text;
-            string query = SearchText == null ? "" : SearchText.Trim();
+            string query = EffectiveQuery();
             Status = "正在加载模板…";
             IsLoading = true;
             isRefreshing = true;
@@ -261,10 +264,6 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                 List<DatapackTemplateDescriptor> descriptors = await templateService.BrowseAsync(platform, minecraftVersion, query, token);
                 if (token.IsCancellationRequested)
                 {
-                    if (ReferenceEquals(platformRequest, current))
-                    {
-                        IsLoading = false;
-                    }
                     return;
                 }
                 List<SolutionTemplateItems> remoteItems = [];
@@ -343,20 +342,12 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                 {
                     Status = platform == DatapackTemplatePlatform.Local ? $"已加载 {descriptors.Count} 个本地模板" : $"已加载 {descriptors.Count} 个 {platformName} 模板";
                 }
-                if (ReferenceEquals(platformRequest, current))
-                {
-                    IsLoading = false;
-                }
             }
             catch (OperationCanceledException)
             {
                 if (!token.IsCancellationRequested)
                 {
                     Status = "加载失败：请求超时";
-                }
-                if (ReferenceEquals(platformRequest, current))
-                {
-                    IsLoading = false;
                 }
             }
             catch (Exception error)
@@ -365,11 +356,19 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                 {
                     Status = "加载失败：" + error.Message;
                 }
+            }
+            finally
+            {
                 if (ReferenceEquals(platformRequest, current))
                 {
                     IsLoading = false;
                 }
             }
+        }
+
+        private string EffectiveQuery()
+        {
+            return SearchText == null ? "" : SearchText.Trim();
         }
 
         /// <summary>远程模板的图标由平台接口异步读取，读取失败保留默认图标，不阻塞列表显示。</summary>
@@ -417,14 +416,7 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
 
         private static BitmapImage DecodeTemplateIcon(byte[] data)
         {
-            using MemoryStream stream = new(data, false);
-            BitmapImage icon = new();
-            icon.BeginInit();
-            icon.CacheOption = BitmapCacheOption.OnLoad;
-            icon.StreamSource = stream;
-            icon.EndInit();
-            icon.Freeze();
-            return icon;
+            return CBHK.Utility.Data.IconLoader.LoadBitmap(data);
         }
 
         private static string ResolvePrimaryCategory(DatapackTemplateDescriptor descriptor)
@@ -560,7 +552,7 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                 e.Accepted = true;
                 return;
             }
-            string query = SearchText == null ? "" : SearchText.Trim();
+            string query = EffectiveQuery();
             bool searchOk = query.Length == 0
                 || (item.SolutionName ?? "").Contains(query, StringComparison.OrdinalIgnoreCase)
                 || (item.Description ?? "").Contains(query, StringComparison.OrdinalIgnoreCase);

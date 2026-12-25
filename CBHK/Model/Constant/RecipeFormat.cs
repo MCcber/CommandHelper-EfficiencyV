@@ -1,4 +1,5 @@
 using System;
+using CBHK.Utility.Data;
 
 namespace CBHK.Model.Constant
 {
@@ -77,29 +78,7 @@ namespace CBHK.Model.Constant
 
         private bool AtLeast(string target)
         {
-            return CompareVersion(version, target) >= 0;
-        }
-
-        private static int CompareVersion(string left, string right)
-        {
-            string[] leftParts = (left ?? "").Split('.');
-            string[] rightParts = (right ?? "").Split('.');
-            int length = Math.Max(leftParts.Length, rightParts.Length);
-
-            for (int i = 0; i < length; i++)
-            {
-                string leftPart = i < leftParts.Length ? leftParts[i] : "0";
-                string rightPart = i < rightParts.Length ? rightParts[i] : "0";
-
-                int result = int.TryParse(leftPart, out int leftNumber) && int.TryParse(rightPart, out int rightNumber)
-                    ? leftNumber.CompareTo(rightNumber)
-                    : string.CompareOrdinal(leftPart, rightPart);
-                if (result != 0)
-                {
-                    return result;
-                }
-            }
-            return 0;
+            return VersionRangeChecker.CompareSegments(version, target) >= 0;
         }
         #endregion
     }

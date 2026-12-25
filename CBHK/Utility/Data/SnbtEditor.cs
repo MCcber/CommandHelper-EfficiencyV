@@ -197,21 +197,7 @@ namespace CBHK.Utility.Data
         /// </summary>
         public static string QuoteKey(string key)
         {
-            if (string.IsNullOrEmpty(key))
-            {
-                return "\"\"";
-            }
-
-            bool needQuote = false;
-            foreach (char symbol in key)
-            {
-                if (symbol is ':' or '{' or '}' or '[' or ']' or ',' or '"' or '\'' or '\\' || char.IsWhiteSpace(symbol))
-                {
-                    needQuote = true;
-                    break;
-                }
-            }
-            return needQuote ? "\"" + key.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"" : key;
+            return SnbtText.QuoteKey(key);
         }
 
         /// <summary>去掉键或字符串两端的引号。</summary>

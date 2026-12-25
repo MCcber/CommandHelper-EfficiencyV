@@ -75,10 +75,10 @@ namespace CBHK.ViewModel.Generator
         private VectorTextTabItem selectedFireworkRocketPage;
 
         /// <summary>
-        /// 形状数据源
+        /// 形状数据源：ItemID 为稳定形状 Id，Text 按当前语言解析，集合统一随语言切换刷新
         /// </summary>
         [ObservableProperty]
-        public ObservableCollection<VectorTextComboBoxItem> shapeList = [];
+        public ObservableCollection<VectorTextComboBoxItem> shapeList = LocalizedOptionFactory.CreateTextCollection(FireworkConfig.ShapeOptions);
 
         #region 版本数据源
         [ObservableProperty]
@@ -99,8 +99,6 @@ namespace CBHK.ViewModel.Generator
             Resource = resource;
             container = Container;
             home = mainView;
-            foreach (string label in FireworkConfig.ShapeLabels)
-                ShapeList.Add(new VectorTextComboBoxItem() { Text = label });
             FireworkRocketPageView fireworkRocketPages = container.Resolve<FireworkRocketPageView>();
             FireworkRocketPageViewModel page = container.Resolve<FireworkRocketPageViewModel>();
             PreparePage(page);
@@ -313,17 +311,9 @@ namespace CBHK.ViewModel.Generator
             importVersion = version1_12 ? "1.12.0" : isComponentSyntax ? "1.20.5" : "1.20.2";
 
             #region 提取可用NBT数据和烟花ID
-            string nbtData = "";
-            if (data.Contains('{') && data.Contains('}'))
-            {
-                nbtData = data[data.IndexOf('{')..(data.LastIndexOf('}') + 1)];
-            }
-            //补齐缺失双引号对的key
-            nbtData = Regex.Replace(nbtData, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
+            string nbtData = ExternalCommandParser.ExtractBracedNbt(data);
             //旧版 summon 的物品 id 值不带引号（如 id:fireworks），补成合法的 JSON 字符串
             nbtData = Regex.Replace(nbtData, "(\"id\"\\s*:\\s*)([^\"\\s,}\\[\\{]+)", "$1\"$2\"");
-            //清除数值型数据的单位
-            nbtData = Regex.Replace(nbtData, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
 
             //召唤实体
             if (Regex.IsMatch(data, @"^/?summon"))
@@ -337,52 +327,43 @@ namespace CBHK.ViewModel.Generator
             }
             else
             {
-                messagePopup.PushMessage(new GeneratorMessage()
-                {
-                    Message = "导入失败！文件内容格式不合法",
-                    MessageBrush = Brushes.Red,
-                    SubMessage = "烟花火箭生成器",
-                    SubMessageBrush = Brushes.DarkGray,
-                    Icon = Resource.GetGeneratorIcon("firework")
-                });
+                ShowImportError(messagePopup);
                 return;
             }
 
+            JObject nbtObj;
             try
             {
-                JToken itemTagID = JObject.Parse(nbtData).SelectToken("itemView.oldID");
+                nbtObj = JObject.Parse(nbtData);
             }
             catch
             {
-                messagePopup.PushMessage(new GeneratorMessage()
-                {
-                    Message = "导入失败！文件内容格式不合法",
-                    MessageBrush = Brushes.Red,
-                    SubMessage = "烟花火箭生成器",
-                    SubMessageBrush = Brushes.DarkGray,
-                    Icon = Resource.GetGeneratorIcon("firework")
-                });
+                ShowImportError(messagePopup);
                 return;
             }
             #endregion
 
             try
             {
-                JObject nbtObj = JObject.Parse(nbtData);
                 //添加实体命令
                 AddFireworkCommand(nbtObj, importVersion, GeneratorMode, isPath ? filePathOrData : "");
             }
             catch
             {
-                messagePopup.PushMessage(new GeneratorMessage()
-                {
-                    Message = "导入失败！文件内容格式不合法",
-                    MessageBrush = Brushes.Red,
-                    SubMessage = "烟花火箭生成器",
-                    SubMessageBrush = Brushes.DarkGray,
-                    Icon = Resource.GetGeneratorIcon("firework")
-                });
+                ShowImportError(messagePopup);
             }
+        }
+
+        private void ShowImportError(MessagePopup messagePopup)
+        {
+            messagePopup.PushMessage(new GeneratorMessage()
+            {
+                Message = "导入失败！文件内容格式不合法",
+                MessageBrush = Brushes.Red,
+                SubMessage = "烟花火箭生成器",
+                SubMessageBrush = Brushes.DarkGray,
+                Icon = Resource.GetGeneratorIcon("firework")
+            });
         }
 
         /// <summary>

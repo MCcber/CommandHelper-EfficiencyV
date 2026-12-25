@@ -176,29 +176,8 @@ namespace CBHK.ViewModel.Generator
             {
                 return true;
             }
-            foreach (var attribute in attributes)
-            {
-                var name = attribute?.Name;
-                if (name is not ("since" or "until"))
-                {
-                    continue;
-                }
-                var bound = attribute.Value?.AsString()?.Trim('"');
-                if (string.IsNullOrEmpty(bound))
-                {
-                    continue;
-                }
-                var order = McdocAttributeRegistry.CompareVersions(gameVersion, bound);
-                if (name == "since" && order < 0)
-                {
-                    return false;
-                }
-                if (name == "until" && order >= 0)
-                {
-                    return false;
-                }
-            }
-            return true;
+            (string since, string until) = McdocVersionRange.FromAttributes(attributes);
+            return McdocVersionRange.Contains(gameVersion, since, until);
         }
         #endregion
     }

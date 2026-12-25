@@ -122,6 +122,78 @@ namespace CBHK.Utility.Data
             return trimmed.Length > 0 && Version.TryParse(trimmed, out version);
         }
 
+        /// <summary>逐段比较版本号：段内数字按数值比较，非数字段按 Ordinal 比较，缺段补 0。</summary>
+        public static int CompareSegments(string left, string right)
+        {
+            string[] leftParts = (left ?? "").Split('.');
+            string[] rightParts = (right ?? "").Split('.');
+            int length = Math.Max(leftParts.Length, rightParts.Length);
+
+            for (int i = 0; i < length; i++)
+            {
+                string leftPart = i < leftParts.Length ? leftParts[i] : "0";
+                string rightPart = i < rightParts.Length ? rightParts[i] : "0";
+
+                int result = int.TryParse(leftPart, out int leftNumber) && int.TryParse(rightPart, out int rightNumber)
+                    ? leftNumber.CompareTo(rightNumber)
+                    : string.CompareOrdinal(leftPart, rightPart);
+                if (result != 0)
+                {
+                    return result;
+                }
+            }
+            return 0;
+        }
+
+        /// <summary>逐段比较版本号：段内数字按数值比较，非数字段按 0 处理，缺段补 0。</summary>
+        public static int CompareNumericSegments(string left, string right)
+        {
+            string[] leftParts = (left ?? "").Split('.');
+            string[] rightParts = (right ?? "").Split('.');
+            int length = Math.Max(leftParts.Length, rightParts.Length);
+
+            for (int i = 0; i < length; i++)
+            {
+                int leftNumber = i < leftParts.Length && int.TryParse(leftParts[i], out int parsedLeft) ? parsedLeft : 0;
+                int rightNumber = i < rightParts.Length && int.TryParse(rightParts[i], out int parsedRight) ? parsedRight : 0;
+                if (leftNumber != rightNumber)
+                {
+                    return leftNumber < rightNumber ? -1 : 1;
+                }
+            }
+            return 0;
+        }
+
+        /// <summary>把版本键解析为 System.Version，无法解析时回退 0.0。</summary>
+        public static Version ParseOrZero(string key)
+        {
+            return Version.TryParse(key, out Version parsed) ? parsed : new Version(0, 0);
+        }
+
+        /// <summary>剥离 -/+ 后缀后按 System.Version 数值比较；空或非法文本按 0.0 处理。</summary>
+        public static int CompareLooseNumeric(string left, string right)
+        {
+            Version a = ParseLoose(left);
+            Version b = ParseLoose(right);
+            return Compare(a ?? new Version(0, 0), b ?? new Version(0, 0));
+        }
+
+        private static Version ParseLoose(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return null;
+            }
+            string cleaned = text.Trim();
+            int suffix = cleaned.IndexOfAny(['-', '+']);
+            if (suffix >= 0)
+            {
+                cleaned = cleaned[..suffix];
+            }
+            Version.TryParse(cleaned, out Version version);
+            return version;
+        }
+
         private static int Compare(Version a, Version b)
         {
             int cmp = a.Major.CompareTo(b.Major);

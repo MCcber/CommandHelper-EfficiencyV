@@ -60,18 +60,10 @@ namespace CBHK.ViewModel.Component.Datapack
         /// </summary>
         private static SolidColorBrush whiteBrush = new((Color)ColorConverter.ConvertFromString("#FFFFFF"));
 
-        //目标类型目录配置文件路径
-        static string TargetFolderNameListFilePath = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\Datapack\data\targetFolderNameList.ini";
         //能够读取的文件类型配置文件路径
         static string ReadableFileExtensionListFilePath = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\Datapack\data\ReadableFileExtensionList.ini";
-        //原版命名空间配置文件路径
-        static string OriginalTargetFolderNameListFilePath = AppDomain.CurrentDomain.BaseDirectory + @"Resource\Configs\Datapack\data\minecraftNameSpaceList.ini";
-        //存储目标目录类型列表
-        public static List<string> TargetFolderNameList = [];
         //存储能够读取的文件类型列表
         public static List<string> ReadableFileExtensionList = [];
-        //存储原版命名空间类型列表
-        public static List<string> OriginalTargetFolderNameList = [];
         /// <summary>
         /// 编辑页数据上下文
         /// </summary>
@@ -81,32 +73,6 @@ namespace CBHK.ViewModel.Component.Datapack
         {
             //读取可读取文件类型列表
             ReadableFileExtensionList = File.ReadAllLines(ReadableFileExtensionListFilePath).ToList();
-            //读取原版命名空间列表
-            OriginalTargetFolderNameList = File.ReadAllLines(OriginalTargetFolderNameListFilePath).ToList();
-            //读取可用命名空间列表
-            TargetFolderNameList = File.ReadAllLines(TargetFolderNameListFilePath).ToList();
-        }
-
-        /// <summary>
-        ///为文件夹添加users，everyone用户组的完全控制权限
-        /// </summary>
-        /// <param name="dirPath"></param>
-        private static void AddSecurity(string dirPath)
-        {
-            //获取文件夹信息
-            var dir = new DirectoryInfo(dirPath);
-            //获得该文件夹的所有访问权限
-            var dirSecurity = dir.GetAccessControl(AccessControlSections.All);
-            //设定文件ACL继承
-            var inherits = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
-            //添加ereryone用户组的访问权限规则 完全控制权限
-            var everyoneFileSystemAccessRule = new FileSystemAccessRule("Everyone", FileSystemRights.FullControl, inherits, PropagationFlags.None, AccessControlType.Allow);
-            //添加Users用户组的访问权限规则 完全控制权限
-            var usersFileSystemAccessRule = new FileSystemAccessRule("Users", FileSystemRights.FullControl, inherits, PropagationFlags.None, AccessControlType.Allow);
-            dirSecurity.ModifyAccessRule(AccessControlModification.Add, everyoneFileSystemAccessRule, out var isModified);
-            dirSecurity.ModifyAccessRule(AccessControlModification.Add, usersFileSystemAccessRule, out isModified);
-            //设置访问权限
-            dir.SetAccessControl(dirSecurity);
         }
 
         /// <summary>
@@ -148,7 +114,7 @@ namespace CBHK.ViewModel.Component.Datapack
                 {
                     result = ContentType.Folder;
                     #region 判断是否为数据包
-                    if (!path.EndsWith("\\"))
+                    if (!path.EndsWith("\\", StringComparison.Ordinal))
                     {
                         path += "\\";
                     }

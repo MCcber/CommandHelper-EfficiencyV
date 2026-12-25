@@ -36,19 +36,45 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 return false;
             }
-            var option = node.UnionTypeNameList?.FirstOrDefault(item =>
+            EnumMember option = null;
+            if (node.UnionTypeNameList is { } options)
             {
-                var raw = item.Value?.LiteralValue;
-                var index = raw switch
+                for (int index = 0; index < options.Count; index++)
                 {
-                    int value => value,
-                    decimal number => (int)number,
-                    string text when int.TryParse(text, out var parsed) => parsed,
-                    _ => -2,
-                };
-                return index == memberIndex;
-            });
+                    EnumMember item = options[index];
+                    if (TryGetOptionIndex(item, out int optionIndex) && optionIndex == memberIndex)
+                    {
+                        option = item;
+                        break;
+                    }
+                }
+            }
             return option is not null && SwitchTo(node, option, runtime);
+        }
+
+        /// <summary>
+        /// 选项 → 成员下标：LiteralValue 可能是 int / decimal（截断）/ 字符串数字；解不出来返回 false（-1 语义）。
+        /// </summary>
+        internal static bool TryGetOptionIndex(EnumMember option, out int index)
+        {
+            object raw = option?.Value?.LiteralValue;
+            if (raw is int value)
+            {
+                index = value;
+                return true;
+            }
+            if (raw is decimal number)
+            {
+                index = (int)number;
+                return true;
+            }
+            if (raw is string text && int.TryParse(text, out int parsed))
+            {
+                index = parsed;
+                return true;
+            }
+            index = -1;
+            return false;
         }
 
         /// <summary>
@@ -297,13 +323,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>求值后的成员（下标与下拉选项一致）。</summary>
         private static McdocType EvaluatedMemberAt(McdocTreeNode node, EnumMember option)
         {
-            var index = option?.Value?.LiteralValue switch
+            if (!TryGetOptionIndex(option, out int index))
             {
-                int value => value,
-                decimal number => (int)number,
-                string text when int.TryParse(text, out var parsed) => parsed,
-                _ => -1,
-            };
+                index = -1;
+            }
             var members = node?.Type?.Members;
             return members is not null && index >= 0 && index < members.Count ? members[index] : null;
         }
@@ -658,13 +681,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>选项下标 → 求值后的成员（下标存在 EnumMember.Value 里）。</summary>
         private static McdocType MemberAt(McdocTreeNode node, EnumMember option)
         {
-            var index = option?.Value?.LiteralValue switch
+            if (!TryGetOptionIndex(option, out int index))
             {
-                int value => value,
-                decimal number => (int)number,
-                string text when int.TryParse(text, out var parsed) => parsed,
-                _ => -1,
-            };
+                index = -1;
+            }
             var members = node?.Type?.Members;
             return members is not null && index >= 0 && index < members.Count ? members[index] : null;
         }
@@ -696,13 +716,10 @@ namespace CBHK.Utility.Data.Mcdoc
         /// <summary>选中项对应的**声明**成员（union 的 Type.Members 已经被求值过，拿不到"声明成什么"）。</summary>
         private static McdocType DeclaredMember(McdocTreeNode node, EnumMember option)
         {
-            var index = option?.Value?.LiteralValue switch
+            if (!TryGetOptionIndex(option, out int index))
             {
-                int value => value,
-                decimal number => (int)number,
-                string text when int.TryParse(text, out var parsed) => parsed,
-                _ => -1,
-            };
+                index = -1;
+            }
             var members = node?.DeclaredType?.Members;
             if (members is null || index < 0)
             {

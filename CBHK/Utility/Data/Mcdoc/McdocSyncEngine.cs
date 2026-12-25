@@ -48,7 +48,14 @@ namespace CBHK.Utility.Data.Mcdoc
         #region 方法
         public static bool TryApply(McdocTreeDocument document, McdocJsonValue newRoot, out McdocSyncStats stats)
         {
-            stats = new McdocSyncStats();
+            McdocSyncStats result = new McdocSyncStats();
+            bool applied = TryApplyCore(document, newRoot, result);
+            stats = result;
+            return applied;
+        }
+
+        private static bool TryApplyCore(McdocTreeDocument document, McdocJsonValue newRoot, McdocSyncStats stats)
+        {
             if (document is null || newRoot is null)
             {
                 return false;
@@ -81,10 +88,7 @@ namespace CBHK.Utility.Data.Mcdoc
             var nodeCount = Math.Max(1, CountNodes(document.Nodes));
             if (deepest.Count > MaxAnchors || deepest.Count > nodeCount * MaxAnchorRatio)
             {
-                stats.Fallback = true;
-                stats.FallbackReason = "锚点过多 anchors=" + deepest.Count + " nodes=" + nodeCount;
-                stats.ElapsedMs = ElapsedMs(started);
-                return false;
+                return Fail("锚点过多 anchors=" + deepest.Count + " nodes=" + nodeCount);
             }
 
             // 根层成员增删（README §八 第 1 步）：变化落在文档根上时只动受影响的顶层行。
@@ -93,10 +97,7 @@ namespace CBHK.Utility.Data.Mcdoc
             if ((addedMembers.Count > 0 || removedMembers.Count > 0)
                 && !TryApplyRootMembers(document, newRoot, addedMembers, removedMembers, coverage, stats))
             {
-                stats.Fallback = true;
-                stats.FallbackReason = "根层成员差分失败 added=" + addedMembers.Count + " removed=" + removedMembers.Count;
-                stats.ElapsedMs = ElapsedMs(started);
-                return false;
+                return Fail("根层成员差分失败 added=" + addedMembers.Count + " removed=" + removedMembers.Count);
             }
 
             foreach (var patch in valuePatches)
@@ -111,10 +112,7 @@ namespace CBHK.Utility.Data.Mcdoc
                 }
                 if (node.Type?.IsDirective == true)
                 {
-                    stats.Fallback = true;
-                    stats.FallbackReason = "补丁节点是指令 path=" + patch.Path;
-                    stats.ElapsedMs = ElapsedMs(started);
-                    return false;
+                    return Fail("补丁节点是指令 path=" + patch.Path);
                 }
                 McdocWriteTrace.LogText("TryApply补丁 " + patch.Path + " 容器键", Keys(node.Parent?.Json));
                 node.Json = patch.Value;
@@ -140,10 +138,7 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 // 作废的子树不在任何锚点里：局部拼接保证不了行与文档一一对应，交给整树重建
                 document.AdoptRoot(newRoot);
-                stats.Fallback = true;
-                stats.FallbackReason = "作废子树未被锚点覆盖 anchors=" + deepest.Count + " coverage=" + coverage.Count;
-                stats.ElapsedMs = ElapsedMs(started);
-                return false;
+                return Fail("作废子树未被锚点覆盖 anchors=" + deepest.Count + " coverage=" + coverage.Count);
             }
             document.AdoptRoot(newRoot);
 
@@ -152,10 +147,7 @@ namespace CBHK.Utility.Data.Mcdoc
                 var node = document.FindNode(anchorPath);
                 if (node is null)
                 {
-                    stats.Fallback = true;
-                    stats.FallbackReason = "锚点节点缺失 path=" + anchorPath;
-                    stats.ElapsedMs = ElapsedMs(started);
-                    return false;
+                    return Fail("锚点节点缺失 path=" + anchorPath);
                 }
                 // union 节点：重建选中分支的容器子级，避免 PopulateChildren 按 JSON 重新挑分支
                 var target = node.Type?.Kind == McdocTypeKind.Union
@@ -164,10 +156,7 @@ namespace CBHK.Utility.Data.Mcdoc
                 var rebuilt = document.RebuildNode(target);
                 if (rebuilt is null)
                 {
-                    stats.Fallback = true;
-                    stats.FallbackReason = "锚点重建失败 path=" + anchorPath;
-                    stats.ElapsedMs = ElapsedMs(started);
-                    return false;
+                    return Fail("锚点重建失败 path=" + anchorPath);
                 }
                 stats.RebuiltNodes++;
                 stats.RebuiltNodeList.Add(rebuilt);
@@ -175,6 +164,14 @@ namespace CBHK.Utility.Data.Mcdoc
 
             stats.ElapsedMs = ElapsedMs(started);
             return true;
+
+            bool Fail(string reason)
+            {
+                stats.Fallback = true;
+                stats.FallbackReason = reason;
+                stats.ElapsedMs = ElapsedMs(started);
+                return false;
+            }
 
             void Diff(string path, McdocJsonValue oldValue, McdocJsonValue newValue, bool isDocumentRoot = false)
             {
@@ -272,35 +269,9 @@ namespace CBHK.Utility.Data.Mcdoc
             bool TryPlanRootMembers(List<KeyValuePair<string, McdocJsonValue>> oldPairs,
                 List<KeyValuePair<string, McdocJsonValue>> newPairs)
             {
-                var rank = new Dictionary<string, int>(StringComparer.Ordinal);
-                for (var index = 0; index < newPairs.Count; index++) rank[newPairs[index].Key] = index;
-                var pendingAdded = new List<string>();
-                var pendingRemoved = new List<string>();
-                var last = -1;
-                foreach (var pair in oldPairs)
+                if (!TryPlanKeyChanges(oldPairs, newPairs, out List<string> pendingAdded, out List<string> pendingRemoved))
                 {
-                    if (!rank.TryGetValue(pair.Key, out var position))
-                    {
-                        pendingRemoved.Add(pair.Key);
-                        continue;
-                    }
-                    if (position < last)
-                    {
-                        return false;   // 公共键被重排
-                    }
-                    last = position;
-                }
-                var oldKeys = new HashSet<string>(oldPairs.Select(pair => pair.Key), StringComparer.Ordinal);
-                foreach (var pair in newPairs)
-                {
-                    if (!oldKeys.Contains(pair.Key))
-                    {
-                        pendingAdded.Add(pair.Key);
-                    }
-                }
-                if (pendingAdded.Count + pendingRemoved.Count == 0)
-                {
-                    return false;   // 只是键序不同
+                    return false;
                 }
                 addedMembers.AddRange(pendingAdded);
                 removedMembers.AddRange(pendingRemoved);
@@ -349,46 +320,20 @@ namespace CBHK.Utility.Data.Mcdoc
                 List<KeyValuePair<string, McdocJsonValue>> oldPairs,
                 List<KeyValuePair<string, McdocJsonValue>> newPairs, HashSet<string> added)
             {
-                var rank = new Dictionary<string, int>(StringComparer.Ordinal);
-                for (var index = 0; index < newPairs.Count; index++) rank[newPairs[index].Key] = index;
-                var pendingAdded = new List<string>();
-                var pendingRemoved = new List<string>();
-                var last = -1;
-                foreach (var pair in oldPairs)
+                if (!TryPlanKeyChanges(oldPairs, newPairs, out List<string> pendingAdded, out List<string> pendingRemoved))
                 {
-                    if (!rank.TryGetValue(pair.Key, out var position))
-                    {
-                        pendingRemoved.Add(pair.Key);
-                        continue;
-                    }
-                    if (position < last)
-                    {
-                        return false;   // 公共键被重排
-                    }
-                    last = position;
-                }
-                var oldKeys = new HashSet<string>(oldPairs.Select(pair => pair.Key), StringComparer.Ordinal);
-                foreach (var pair in newPairs)
-                {
-                    if (!oldKeys.Contains(pair.Key))
-                    {
-                        pendingAdded.Add(pair.Key);
-                    }
-                }
-                if (pendingAdded.Count + pendingRemoved.Count == 0)
-                {
-                    return false;   // 只是键序不同
+                    return false;
                 }
                 if (memberOps.Count + pendingAdded.Count + pendingRemoved.Count > MaxAnchors)
                 {
                     return false;
                 }
-                foreach (var key in pendingAdded)
+                foreach (string key in pendingAdded)
                 {
                     memberOps.Add(new McdocMemberOp { Path = path, Key = key, Container = newContainer, Insert = true });
                     added.Add(key);
                 }
-                foreach (var key in pendingRemoved)
+                foreach (string key in pendingRemoved)
                 {
                     memberOps.Add(new McdocMemberOp { Path = path, Key = key, Container = newContainer, Insert = false });
                 }
@@ -415,6 +360,59 @@ namespace CBHK.Utility.Data.Mcdoc
                     return false;
                 }
             }
+            return true;
+        }
+
+        /// <summary>
+        /// 根层/非根键差异计划共用：算出新增/删除的键；公共键被重排或只是键序不同返回 false。
+        /// </summary>
+        private static bool TryPlanKeyChanges(
+            List<KeyValuePair<string, McdocJsonValue>> oldPairs,
+            List<KeyValuePair<string, McdocJsonValue>> newPairs,
+            out List<string> pendingAdded,
+            out List<string> pendingRemoved)
+        {
+            pendingAdded = null;
+            pendingRemoved = null;
+            Dictionary<string, int> rank = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int index = 0; index < newPairs.Count; index++)
+            {
+                rank[newPairs[index].Key] = index;
+            }
+            List<string> added = new List<string>();
+            List<string> removed = new List<string>();
+            int last = -1;
+            foreach (KeyValuePair<string, McdocJsonValue> pair in oldPairs)
+            {
+                if (!rank.TryGetValue(pair.Key, out int position))
+                {
+                    removed.Add(pair.Key);
+                    continue;
+                }
+                if (position < last)
+                {
+                    return false;   // 公共键被重排
+                }
+                last = position;
+            }
+            HashSet<string> oldKeys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, McdocJsonValue> pair in oldPairs)
+            {
+                oldKeys.Add(pair.Key);
+            }
+            foreach (KeyValuePair<string, McdocJsonValue> pair in newPairs)
+            {
+                if (!oldKeys.Contains(pair.Key))
+                {
+                    added.Add(pair.Key);
+                }
+            }
+            if (added.Count + removed.Count == 0)
+            {
+                return false;   // 只是键序不同
+            }
+            pendingAdded = added;
+            pendingRemoved = removed;
             return true;
         }
 

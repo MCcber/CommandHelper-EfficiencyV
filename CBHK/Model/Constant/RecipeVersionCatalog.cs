@@ -1,4 +1,5 @@
 using CBHK.CustomControl.VectorComboBox;
+using CBHK.Utility.Data;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -79,7 +80,7 @@ namespace CBHK.Model.Constant
                 return [.. FallbackMilestones];
             }
 
-            return [.. versions.OrderBy(version => version, Comparer<string>.Create(CompareVersion))];
+            return [.. versions.OrderBy(version => version, Comparer<string>.Create(VersionRangeChecker.CompareSegments))];
         }
 
         /// <summary>
@@ -100,7 +101,7 @@ namespace CBHK.Model.Constant
             string resolved = null;
             foreach (string key in keys)
             {
-                if (CompareVersion(key, version) <= 0)
+                if (VersionRangeChecker.CompareSegments(key, version) <= 0)
                 {
                     resolved = key;
                 }
@@ -117,32 +118,7 @@ namespace CBHK.Model.Constant
 
             return [.. resource.RunningDataObject.Properties()
                 .Select(property => property.Name)
-                .OrderBy(key => key, Comparer<string>.Create(CompareVersion))];
-        }
-
-        /// <summary>
-        /// 按段比较版本号，段内按数字比，非数字段按字符串比
-        /// </summary>
-        private static int CompareVersion(string left, string right)
-        {
-            string[] leftParts = (left ?? "").Split('.');
-            string[] rightParts = (right ?? "").Split('.');
-            int length = Math.Max(leftParts.Length, rightParts.Length);
-
-            for (int i = 0; i < length; i++)
-            {
-                string leftPart = i < leftParts.Length ? leftParts[i] : "0";
-                string rightPart = i < rightParts.Length ? rightParts[i] : "0";
-
-                int result = int.TryParse(leftPart, out int leftNumber) && int.TryParse(rightPart, out int rightNumber)
-                    ? leftNumber.CompareTo(rightNumber)
-                    : string.CompareOrdinal(leftPart, rightPart);
-                if (result != 0)
-                {
-                    return result;
-                }
-            }
-            return 0;
+                .OrderBy(key => key, Comparer<string>.Create(VersionRangeChecker.CompareSegments))];
         }
         #endregion
     }

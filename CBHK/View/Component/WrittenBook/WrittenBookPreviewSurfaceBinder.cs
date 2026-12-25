@@ -35,7 +35,7 @@ namespace CBHK.View.Component.WrittenBook
                 ApplyPagePadding();
                 eventLayer.AttachEditor(editor);
                 eventLayer.RefreshEvents();
-                commentMarkers.UpdateMarkers(showComments ? comments ?? Array.Empty<WrittenBookComment>() : Array.Empty<WrittenBookComment>());
+                commentMarkers.UpdateMarkers(showComments ? comments ?? [] : []);
                 error = null;
                 return true;
             }
@@ -62,7 +62,7 @@ namespace CBHK.View.Component.WrittenBook
         {
             editor.Document = new FlowDocument();
             eventLayer.RefreshEvents();
-            commentMarkers.UpdateMarkers(Array.Empty<WrittenBookComment>());
+            commentMarkers.UpdateMarkers([]);
         }
     }
 }

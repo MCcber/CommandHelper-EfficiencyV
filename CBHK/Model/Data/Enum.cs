@@ -151,20 +151,6 @@ namespace CBHK.Model.Data
         Boolean
     }
 
-    public enum NumberType
-    {
-        Byte,
-        Short,
-        Int,
-        Float,
-        Double,
-        Long,
-        UnsignedInt,
-        UnsignedFloat,
-        UnsignedLong,
-        Decimal
-    }
-
     public enum McdocSyncPhase
     {
         Idle,

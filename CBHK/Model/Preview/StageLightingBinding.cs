@@ -20,21 +20,27 @@ namespace CBHK.Model.Preview
 
     internal sealed record PreviewLightChannelSpec(PreviewLightKind Kind, string Key, int MaxLevel);
 
-    /// <summary>预览灯种到平滑光照灯种通道的唯一映射表，顺序与枚举一致。</summary>
+    /// <summary>预览灯种到平滑光照灯种通道的唯一映射表，顺序与枚举一致，数值从 <see cref="PreviewLightPreset"/> 派生。</summary>
     internal static class PreviewLightChannels
     {
-        public const int TorchMaxLightLevel = 14;
-        public const int LanternMaxLightLevel = 15;
-        public const int CandleMaxLightLevel = 3;
-        public const int FireplaceMaxLightLevel = 15;
+        public const int TorchMaxLightLevel = PreviewLightPreset.TorchMaxLevel;
+        public const int LanternMaxLightLevel = PreviewLightPreset.LanternMaxLevel;
+        public const int CandleMaxLightLevel = PreviewLightPreset.CandleMaxLevel;
+        public const int FireplaceMaxLightLevel = PreviewLightPreset.FireplaceMaxLevel;
 
-        public static readonly PreviewLightChannelSpec[] All =
-        [
-            new PreviewLightChannelSpec(PreviewLightKind.Torch, "torch", TorchMaxLightLevel),
-            new PreviewLightChannelSpec(PreviewLightKind.Lantern, "lantern", LanternMaxLightLevel),
-            new PreviewLightChannelSpec(PreviewLightKind.Candle, "candle", CandleMaxLightLevel),
-            new PreviewLightChannelSpec(PreviewLightKind.Fireplace, "fireplace", FireplaceMaxLightLevel),
-        ];
+        public static readonly PreviewLightChannelSpec[] All = CreateAll();
+
+        private static PreviewLightChannelSpec[] CreateAll()
+        {
+            PreviewLightPreset[] presets = PreviewLightPreset.All;
+            PreviewLightChannelSpec[] specs = new PreviewLightChannelSpec[presets.Length];
+            for (int i = 0; i < presets.Length; i++)
+            {
+                PreviewLightPreset preset = presets[i];
+                specs[i] = new PreviewLightChannelSpec(preset.Kind, preset.ChannelKey, preset.MaxLevel);
+            }
+            return specs;
+        }
 
         public static PreviewLightChannelSpec For(PreviewLightKind kind) => All[Index(kind)];
 
@@ -187,15 +193,7 @@ namespace CBHK.Model.Preview
         private static DxMaterial CreateAtlasMaterial(LightmapImage image)
         {
             DxTextureModel texture = new(image.Pixels, DxFormat.B8G8R8A8_UNorm, image.Width, image.Height);
-            DxDiffuseMaterial material = new()
-            {
-                DiffuseColor = new DxColor4(1, 1, 1, 1),
-                DiffuseMap = texture,
-                DiffuseMapSampler = DxSampler.PointSamplerWrap,
-                EnableUnLit = true,
-            };
-            material.Freeze();
-            return material;
+            return CBHK.Utility.Data.SharpDxPreviewFactory.CreateUnlitMaterial(texture);
         }
     }
 }

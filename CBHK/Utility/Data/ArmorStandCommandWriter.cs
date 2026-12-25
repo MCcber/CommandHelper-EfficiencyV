@@ -168,23 +168,12 @@ namespace CBHK.Utility.Data
 
         private static string JsonToSnbt(JsonElement element)
         {
-            return element.ValueKind switch
-            {
-                JsonValueKind.String => QuoteNbt(element.GetString() ?? ""),
-                JsonValueKind.Number => element.GetRawText(),
-                JsonValueKind.True => "1b",
-                JsonValueKind.False => "0b",
-                JsonValueKind.Null => "\"\"",
-                JsonValueKind.Array => "[" + string.Join(",", element.EnumerateArray().Select(JsonToSnbt)) + "]",
-                JsonValueKind.Object => "{" + string.Join(",", element.EnumerateObject().Select(p => SnbtKey(p.Name) + ":" + JsonToSnbt(p.Value))) + "}",
-                _ => "\"\"",
-            };
+            return SnbtText.FromJsonElement(element);
         }
 
         private static string SnbtKey(string key)
         {
-            bool simple = key.Length > 0 && key.All(c => char.IsLetterOrDigit(c) || c is '_' or '-' or '.' or '+');
-            return simple ? key : QuoteNbt(key);
+            return SnbtText.QuoteStrictKey(key);
         }
 
         /// <summary>布尔开关按 <see cref="EntityFlags.Names"/> 的顺序逐个写出，只写打开的那些。</summary>
@@ -376,7 +365,7 @@ namespace CBHK.Utility.Data
         /// <summary>NBT / JSON 都只认这两个转义，其余字符原样保留。</summary>
         private static string QuoteNbt(string value)
         {
-            return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+            return SnbtText.Quote(value ?? string.Empty, SnbtEscapeMode.Basic);
         }
 
         /// <summary>去掉值外面可能带着的一层花括号，只留内部内容。</summary>

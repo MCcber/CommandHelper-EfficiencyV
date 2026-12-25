@@ -156,11 +156,8 @@ namespace CBHK.Utility.Visual
                 if (navigator.Parent is Run run)
                 {
                     bool val = (bool)run.GetValue(property);
-                    if (firstValue == null)
-                    {
-                        firstValue = val;
-                    }
-                    else if (firstValue != val)
+                    firstValue ??= val;
+                    if (firstValue != val)
                     {
                         return null; // 混合状态
                     }

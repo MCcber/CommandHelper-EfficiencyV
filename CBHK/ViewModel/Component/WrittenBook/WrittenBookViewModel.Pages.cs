@@ -438,8 +438,7 @@ namespace CBHK.ViewModel.Generator
             if (!TryParseTreeSplitPath(selection.NodePath, out int pageIndex, out int entryIndex, out string relativePath) || pageIndex != bodyIndex) return false;
             JArray pageArray = root.GetValue("pages", StringComparison.OrdinalIgnoreCase) as JArray;
             if (pageArray is null || bodyIndex >= pageArray.Count) return false;
-            JToken pageToken = pageArray[bodyIndex];
-            if (pageToken is JObject wrapper && wrapper.GetValue("raw", StringComparison.OrdinalIgnoreCase) is JToken rawToken) pageToken = rawToken;
+            JToken pageToken = WrittenBookPageTokens.GetRaw(pageArray[bodyIndex]) ?? pageArray[bodyIndex];
             int entryOffset = 0;
             JToken entryToken;
             if (pageToken is JArray entries)

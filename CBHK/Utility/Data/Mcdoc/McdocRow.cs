@@ -677,7 +677,7 @@ namespace CBHK.Utility.Data.Mcdoc
             get
             {
                 var text = Convert.ToString(Node.Value)?.Trim();
-                if (string.IsNullOrEmpty(text) || !text.StartsWith("#"))
+                if (string.IsNullOrEmpty(text) || !text.StartsWith("#", StringComparison.Ordinal))
                 {
                     return Brushes.Transparent;
                 }

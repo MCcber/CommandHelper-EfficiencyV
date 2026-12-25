@@ -158,6 +158,17 @@
                     BorderThickness="1"
                     ClipToBounds="False"
                     Visibility="Hidden" />
+                <Path
+                    x:Name="CheckGlyph"
+                    Grid.Column="0"
+                    Width="12"
+                    Height="12"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Data="{DynamicResource Checkmark}"
+                    Fill="{TemplateBinding Foreground}"
+                    Stretch="Uniform"
+                    Visibility="Collapsed" />
                 <ContentPresenter
                     x:Name="menuHeaderContainer"
                     Grid.Column="2"
@@ -177,6 +188,11 @@
                     Text="{TemplateBinding InputGestureText}" />
             </Grid>
         </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible" />
+            </Trigger>
+        </ControlTemplate.Triggers>
     </ControlTemplate>
 
     <ControlTemplate x:Key="SubmenuHeaderTemplate" TargetType="{x:Type Container:VectorTextMenuItem}">
@@ -351,6 +367,9 @@
             </Trigger>
             <Trigger Property="Role" Value="SubmenuHeader">
                 <Setter Property="Template" Value="{DynamicResource SubmenuHeaderTemplate}" />
+            </Trigger>
+            <Trigger Property="Role" Value="SubmenuItem">
+                <Setter Property="Template" Value="{DynamicResource SubmenuItemTemplate}" />
             </Trigger>
         </Style.Triggers>
     </Style>

@@ -2,17 +2,19 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows.Media;
 
 namespace CBHK.ViewModel.Component.DisplayEntitiesAnimation;
 
-/// <summary>按路径复用动画场景页签，并在文件移动或移除后更新打开的文档。</summary>
-public sealed partial class DisplayEntitiesSceneTabs : ObservableObject
+/// <summary>按路径复用动画场景页签，并在文件移动、移除或关闭前更新打开的文档（含脏保存询问）。</summary>
+public sealed partial class DisplayEntitiesSceneTabs : ObservableObject, IDisplayEntitiesSceneTabHost
 {
     private readonly IDisplayEntitiesSceneWorkspace sceneWorkspace;
     private readonly IDisplayEntitiesIconProvider icons;
+    private readonly IDisplayEntitiesDialogService dialogs;
     private readonly Action<string> report;
     private readonly Action<DisplayEntitiesSceneTab> activate;
 
@@ -21,10 +23,46 @@ public sealed partial class DisplayEntitiesSceneTabs : ObservableObject
     [ObservableProperty]
     private DisplayEntitiesSceneTab selectedSceneTab;
 
-    internal DisplayEntitiesSceneTabs(IDisplayEntitiesSceneWorkspace sceneWorkspace, IDisplayEntitiesIconProvider icons, Action<string> report, Action<DisplayEntitiesSceneTab> activate)
+    public DisplayEntitiesSceneTab SelectedTab => SelectedSceneTab;
+
+    public IReadOnlyList<DisplayEntitiesSceneTab> OpenTabs => OpenSceneTabs;
+
+    public DisplayEntitiesSceneTab FindOpenTab(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            return null;
+        }
+        string full = Path.GetFullPath(filePath);
+        foreach (DisplayEntitiesSceneTab existing in OpenSceneTabs)
+        {
+            if (DisplayEntitiesPathUtility.IsSamePath(existing.FilePath, full))
+            {
+                return existing;
+            }
+        }
+        return null;
+    }
+
+    void IDisplayEntitiesSceneTabHost.OpenScene(string filePath) => OpenSceneFile(filePath);
+
+    void IDisplayEntitiesSceneTabHost.Clear() => Clear();
+
+    void IDisplayEntitiesSceneTabHost.SyncTabsAfterRename(string oldPath, string newPath, bool isDirectory) =>
+        SyncTabsAfterRename(oldPath, newPath, isDirectory);
+
+    void IDisplayEntitiesSceneTabHost.CloseUnder(string path) => CloseUnder(path);
+
+    internal DisplayEntitiesSceneTabs(
+        IDisplayEntitiesSceneWorkspace sceneWorkspace,
+        IDisplayEntitiesIconProvider icons,
+        IDisplayEntitiesDialogService dialogs,
+        Action<string> report,
+        Action<DisplayEntitiesSceneTab> activate)
     {
         this.sceneWorkspace = sceneWorkspace;
         this.icons = icons;
+        this.dialogs = dialogs;
         this.report = report;
         this.activate = activate;
     }
@@ -85,6 +123,25 @@ public sealed partial class DisplayEntitiesSceneTabs : ObservableObject
         report($"已打开场景：{name}");
     }
 
+    /// <summary>关闭有未保存修改的场景：询问「保存 / 不保存 / 取消」，保存失败或取消不关闭。</summary>
+    private bool ConfirmCloseTab(DisplayEntitiesSceneTab tab)
+    {
+        if (tab is null || !tab.IsDirty)
+        {
+            return true;
+        }
+        DisplayEntitiesSaveChangesChoice choice = dialogs.ConfirmSaveChanges("关闭场景", $"场景“{tab.Name}”有未保存的修改，是否保存？");
+        if (choice == DisplayEntitiesSaveChangesChoice.Cancel)
+        {
+            return false;
+        }
+        if (choice == DisplayEntitiesSaveChangesChoice.Save)
+        {
+            return tab.Save();
+        }
+        return true;
+    }
+
     private void CloseSceneTab(DisplayEntitiesSceneTab tab)
     {
         if (tab is null)
@@ -94,6 +151,11 @@ public sealed partial class DisplayEntitiesSceneTabs : ObservableObject
         int index = OpenSceneTabs.IndexOf(tab);
         if (index < 0)
         {
+            return;
+        }
+        if (!ConfirmCloseTab(tab))
+        {
+            report($"已取消关闭场景：{tab.Name}");
             return;
         }
         bool wasSelected = ReferenceEquals(SelectedSceneTab, tab);
@@ -129,8 +191,7 @@ public sealed partial class DisplayEntitiesSceneTabs : ObservableObject
             {
                 continue;
             }
-            tab.FilePath = updatedPath;
-            tab.Name = Path.GetFileNameWithoutExtension(updatedPath);
+            tab.UpdateFilePath(updatedPath);
         }
     }
 
@@ -140,14 +201,19 @@ public sealed partial class DisplayEntitiesSceneTabs : ObservableObject
         for (int index = OpenSceneTabs.Count - 1; index >= 0; index--)
         {
             DisplayEntitiesSceneTab tab = OpenSceneTabs[index];
-            if (DisplayEntitiesPathUtility.IsUnderOrSame(tab.FilePath, path))
+            if (!DisplayEntitiesPathUtility.IsUnderOrSame(tab.FilePath, path))
             {
-                if (ReferenceEquals(SelectedSceneTab, tab))
-                {
-                    activeRemoved = true;
-                }
-                OpenSceneTabs.RemoveAt(index);
+                continue;
             }
+            if (!ConfirmCloseTab(tab))
+            {
+                continue;
+            }
+            if (ReferenceEquals(SelectedSceneTab, tab))
+            {
+                activeRemoved = true;
+            }
+            OpenSceneTabs.RemoveAt(index);
         }
         if (activeRemoved)
         {

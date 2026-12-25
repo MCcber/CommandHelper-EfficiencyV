@@ -37,26 +37,6 @@ namespace CBHK.Model.Generator.WrittenBook
             }
         }
 
-        private static readonly Dictionary<string, Color> NamedColors = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["black"] = Color.FromRgb(0, 0, 0),
-            ["dark_blue"] = Color.FromRgb(0, 0, 170),
-            ["dark_green"] = Color.FromRgb(0, 170, 0),
-            ["dark_aqua"] = Color.FromRgb(0, 170, 170),
-            ["dark_red"] = Color.FromRgb(170, 0, 0),
-            ["dark_purple"] = Color.FromRgb(170, 0, 170),
-            ["gold"] = Color.FromRgb(255, 170, 0),
-            ["gray"] = Color.FromRgb(170, 170, 170),
-            ["dark_gray"] = Color.FromRgb(85, 85, 85),
-            ["blue"] = Color.FromRgb(85, 85, 255),
-            ["green"] = Color.FromRgb(85, 255, 85),
-            ["aqua"] = Color.FromRgb(85, 255, 255),
-            ["red"] = Color.FromRgb(255, 85, 85),
-            ["light_purple"] = Color.FromRgb(255, 85, 255),
-            ["yellow"] = Color.FromRgb(255, 255, 85),
-            ["white"] = Color.FromRgb(255, 255, 255)
-        };
-
         public static bool TryParseColor(string text, out Color color)
         {
             color = Colors.Black;
@@ -80,14 +60,14 @@ namespace CBHK.Model.Generator.WrittenBook
                 }
                 return false;
             }
-            return NamedColors.TryGetValue(value, out color);
+            return WrittenBookNamedColorCatalog.TryGet(value, out color);
         }
 
-        public static WrittenBookEntryAttributes Read(JToken entry)
+        public static WrittenBookTextStyleData Read(JToken entry)
         {
             if (entry is not JObject obj)
             {
-                return new WrittenBookEntryAttributes(false, false, false, false, false, Colors.Black);
+                return new WrittenBookTextStyleData(false, false, false, false, false, Colors.Black);
             }
             Color color = Colors.Black;
             JToken colorToken = obj.GetValue("color", StringComparison.OrdinalIgnoreCase);
@@ -96,7 +76,7 @@ namespace CBHK.Model.Generator.WrittenBook
             {
                 color = parsed;
             }
-            return new WrittenBookEntryAttributes(
+            return new WrittenBookTextStyleData(
                 ReadBool(obj, "bold"),
                 ReadBool(obj, "italic"),
                 ReadBool(obj, "underlined"),

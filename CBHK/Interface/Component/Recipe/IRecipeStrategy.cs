@@ -1,4 +1,5 @@
 using CBHK.Model.Data;
+using CBHK.Utility.Common;
 using CBHK.ViewModel.Component.Recipe;
 using Prism.Ioc;
 using System.Collections.Generic;
@@ -18,6 +19,14 @@ namespace CBHK.Interface.Component.Recipe
         /// </summary>
         string Uid { get; }
 
+        /// <summary>
+        /// 页签标题的稳定本地化值对象（键 Data.Recipe.&lt;Kind&gt; + 中文兜底）
+        /// </summary>
+        LocalizedText TitleText { get; }
+
+        /// <summary>
+        /// 按当前界面语言解析的页签标题
+        /// </summary>
         string Title { get; }
 
         /// <summary>

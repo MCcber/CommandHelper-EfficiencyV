@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using CBHK.CustomControl.VectorComboBox;
 using CBHK.Utility.Common;
+using CBHK.Utility.Data;
 
 namespace CBHK.CustomControl.TextElement
 {
@@ -199,9 +200,9 @@ namespace CBHK.CustomControl.TextElement
             {
                 string clickEventAction = CBHK.Model.Generator.WrittenBook.WrittenBookCommandBuilder.NormalizeClickAction(ClickEventActionItem);
                 string hoverEventAction = CBHK.Model.Generator.WrittenBook.WrittenBookCommandBuilder.NormalizeHoverAction(HoverEventActionItem);
-                string clickValue = (ClickEventValue ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
-                string hoverValue = (HoverEventValue ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
-                string insertionValue = (InsertionValue ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
+                string clickValue = SnbtText.Escape(ClickEventValue ?? string.Empty, SnbtEscapeMode.Basic);
+                string hoverValue = SnbtText.Escape(HoverEventValue ?? string.Empty, SnbtEscapeMode.Basic);
+                string insertionValue = SnbtText.Escape(InsertionValue ?? string.Empty, SnbtEscapeMode.Basic);
                 string clickEventString = HasClickEvent && clickEventAction.Length > 0
                     ? ",\"clickEvent\":{\"action\":\"" + clickEventAction + "\",\"value\":\"" + clickValue + "\"}"
                     : "";

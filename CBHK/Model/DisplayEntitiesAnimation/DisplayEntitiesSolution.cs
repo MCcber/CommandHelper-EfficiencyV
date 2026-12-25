@@ -19,23 +19,15 @@ public sealed class DisplayEntitiesSolution
     /// <summary>相对解决方案目录的场景文件路径列表。</summary>
     public List<string> Scenes { get; } = [];
 
+    /// <summary>主场景相对路径（.mcsln 根对象可选的 main_scene 字段）。</summary>
+    public string MainScene { get; set; } = string.Empty;
+
     /// <summary>自定义标签（.mcsln 根对象可选的 tags 数组）。</summary>
     public List<string> Tags { get; internal set; } = [];
 
     /// <summary>把相对路径解析为基于解决方案目录的完整路径。</summary>
     public string ResolveScenePath(string relativePath)
     {
-        if (string.IsNullOrEmpty(relativePath))
-        {
-            return string.Empty;
-        }
-        try
-        {
-            return Path.GetFullPath(Path.Combine(DirectoryPath, relativePath.Replace('/', Path.DirectorySeparatorChar)));
-        }
-        catch (Exception)
-        {
-            return string.Empty;
-        }
+        return DisplayEntitiesPathUtility.Resolve(DirectoryPath, relativePath);
     }
 }

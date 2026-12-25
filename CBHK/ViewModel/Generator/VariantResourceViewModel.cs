@@ -2,10 +2,12 @@ using CBHK.CustomControl.VectorComboBox;
 using CBHK.Model.Constant;
 using CBHK.Model.Data;
 using CBHK.Utility;
+using CBHK.Utility.Common;
 using CBHK.Utility.Data;
 using CBHK.Utility.Data.Mcdoc;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
@@ -24,6 +26,11 @@ namespace CBHK.ViewModel.Generator
         #region Field
         private Resource resource = resource;
 
+        private static readonly LocalizedText PageTitleText =
+            LocalizedText.From("Data.Generator.VariantResource", "数据包变种资源");
+
+        private IDisposable localizationSubscription;
+
         /// <summary>下拉成员图标的内嵌资源目录（与主面板生成器图标同目录，文件名 = 成员 Id）。</summary>
         private const string GeneratorIconBasePath =
             "pack://application:,,,/CBHK;component/Resource/CBHK/Image/Generator/";
@@ -31,7 +38,7 @@ namespace CBHK.ViewModel.Generator
 
         #region Property
         [ObservableProperty]
-        private string title = "数据包变种资源";
+        private string title = PageTitleText.Resolve();
 
         /// <summary>
         /// 生成器候选。**必须在字段初始化时就把清单建出来**：
@@ -48,8 +55,10 @@ namespace CBHK.ViewModel.Generator
         #region Event
         public void VariantResource_Loaded(object sender, RoutedEventArgs e)
         {
+            localizationSubscription ??= LocalizationObserver.Subscribe(() => Title = PageTitleText.Resolve());
+            Title = PageTitleText.Resolve();
             // 进来先选中第一项，下拉与树的入口用的是同一个对象
-            if (string.IsNullOrEmpty(SelectedGenerator?.Text))
+            if (string.IsNullOrEmpty(SelectedGenerator?.ItemID))
             {
                 SelectedGenerator = GeneratorList.FirstOrDefault();
             }
@@ -77,20 +86,16 @@ namespace CBHK.ViewModel.Generator
             RefreshGameVersionOptions();
         }
 
-        /// <summary>GeneratorCatalog.VariantEntries → 下拉项（Text 显示中文名，ItemID 带原 Id）。</summary>
+        /// <summary>GeneratorCatalog.VariantEntries → 下拉项（Text 按当前语言解析，ItemID 带原 Id）。</summary>
         private static ObservableCollection<VectorIconTextComboBoxItem> LoadGeneratorList()
         {
-            ObservableCollection<VectorIconTextComboBoxItem> result = [];
+            List<VectorIconTextComboBoxItem> items = [];
             foreach (var entry in GeneratorCatalog.VariantEntries)
             {
-                result.Add(new VectorIconTextComboBoxItem
-                {
-                    Text = entry.Name,
-                    ItemID = entry.Id,
-                    Image = LoadGeneratorIcon(entry.Id)
-                });
+                items.Add(LocalizedOptionFactory.CreateIconText(entry.Id, entry.DisplayText, LoadGeneratorIcon(entry.Id)));
             }
-            return result;
+            // 集合订阅语言变更，切换语言时原地刷新每个选项的 Text，ItemID/选中项对象保持稳定
+            return new LocalizedOptionCollection<VectorIconTextComboBoxItem>(items);
         }
 
         /// <summary>按成员 Id 加载内嵌图标；缺图或加载失败时静默回退为空图标。</summary>

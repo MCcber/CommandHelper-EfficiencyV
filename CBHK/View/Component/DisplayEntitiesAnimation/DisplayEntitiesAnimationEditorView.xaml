@@ -9,6 +9,8 @@
     xmlns:local="clr-namespace:CBHK.View.Component.DisplayEntitiesAnimation"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:Utility="clr-namespace:CBHK.Utility.Data"
+    xmlns:ThreeD="clr-namespace:CBHK.CustomControl.ThreeD"
+    xmlns:Input="clr-namespace:CBHK.CustomControl.Input"
     xmlns:model="clr-namespace:CBHK.Model.DisplayEntitiesAnimation"
     xmlns:b="clr-namespace:CBHK.View.Component.DisplayEntitiesAnimation.Behaviors"
     mc:Ignorable="d"
@@ -28,44 +30,6 @@
             <Setter Property="Cursor" Value="Hand" />
         </Style>
 
-        <!--  工作区标签（Tag 绑定选中状态，只切高亮）  -->
-        <Style x:Key="EditorTabButtonStyle" TargetType="{x:Type VectorButton:VectorFlatTextButton}" BasedOn="{StaticResource EditorMenuButtonStyle}">
-            <Setter Property="Height" Value="32" />
-            <Setter Property="MinWidth" Value="64" />
-            <Setter Property="Padding" Value="16,0" />
-            <Setter Property="Margin" Value="0" />
-            <Setter Property="FontWeight" Value="Normal" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
-                    <Setter Property="FontWeight" Value="SemiBold" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
-        <!--  标签选中框（主题色描边 + 加粗底边，仅在选中时显示）  -->
-        <Style x:Key="EditorTabFrameStyle" TargetType="{x:Type Border}">
-            <Setter Property="BorderBrush" Value="{DynamicResource CommonForeground}" />
-            <Setter Property="BorderThickness" Value="1,1,1,3" />
-            <Setter Property="IsHitTestVisible" Value="False" />
-            <Setter Property="Visibility" Value="Collapsed" />
-        </Style>
-
-        <!--  底栏页签（动画 / 输出）  -->
-        <Style x:Key="EditorDockTabStyle" TargetType="{x:Type VectorButton:VectorFlatTextButton}" BasedOn="{StaticResource EditorTabButtonStyle}">
-            <Setter Property="Height" Value="30" />
-            <Setter Property="MinWidth" Value="72" />
-            <Setter Property="Padding" Value="16,0" />
-            <Setter Property="Margin" Value="0" />
-        </Style>
-
-        <!--  输出形式切换（命令 / 数据包）  -->
-        <Style x:Key="EditorSmallTabButtonStyle" TargetType="{x:Type VectorButton:VectorFlatTextButton}" BasedOn="{StaticResource EditorTabButtonStyle}">
-            <Setter Property="Height" Value="28" />
-            <Setter Property="MinWidth" Value="60" />
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="Margin" Value="0" />
-            <Setter Property="FontSize" Value="12" />
-        </Style>
 
         <!--  场景标题栏按钮（添加 / 删除）  -->
         <Style x:Key="SceneHeaderButtonStyle" TargetType="{x:Type VectorButton:VectorFlatTextButton}" BasedOn="{StaticResource VectorFlatTextButtonStyle}">
@@ -88,6 +52,55 @@
         <Geometry x:Key="SceneEyeHiddenGeometry">F0 M 0.7,5.4 C 2.8,8.8 4.9,10.2 7,10.2 C 9.1,10.2 11.2,8.8 13.3,5.4 L 13.3,7 C 11.2,10.4 9.1,11.8 7,11.8 C 4.9,11.8 2.8,10.4 0.7,7 Z M 2.2,1.7 L 3.4,0.9 L 12.1,12.3 L 10.9,13.1 Z</Geometry>
         <Geometry x:Key="SceneMergeGeometry">F0 M 1,1 H 13 V 3.4 H 1 Z M 6,4 H 8 V 6.6 H 10 L 7,9.8 L 4,6.6 H 6 Z M 1,10.6 H 13 V 13 H 1 Z</Geometry>
         <Geometry x:Key="SceneMergeActiveGeometry">F0 M 1,5.4 H 13 V 8.6 H 1 Z M 3,1.4 H 11 V 3.6 H 3 Z M 3,10.4 H 11 V 12.6 H 3 Z</Geometry>
+
+        <!--  场景节点右键菜单 SVG 矢量图标（统一用主题前景色填充）  -->
+        <Geometry x:Key="MenuIconAddGeometry">F0 M 7,2 H 9 V 7 H 14 V 9 H 9 V 14 H 7 V 9 H 2 V 7 H 7 Z</Geometry>
+        <Geometry x:Key="MenuIconLinkGeometry">F0 M 6.2,9.8 A 3.2,3.2 0 0 1 6.2,5.2 L 8.2,3.2 A 3.2,3.2 0 0 1 12.7,7.7 L 11.2,9.2 L 9.8,7.8 L 11.3,6.3 A 1.2,1.2 0 0 0 9.6,4.6 L 7.6,6.6 A 1.2,1.2 0 0 0 7.6,8.4 Z M 9.8,12.8 A 3.2,3.2 0 0 1 5.3,8.3 L 6.8,6.8 L 8.2,8.2 L 6.7,9.7 A 1.2,1.2 0 0 0 8.4,11.4 L 10.4,9.4 A 1.2,1.2 0 0 0 10.4,7.6 L 11.8,6.2 A 3.2,3.2 0 0 1 11.8,10.8 Z</Geometry>
+        <Geometry x:Key="MenuIconExpandGeometry">F0 M 3,5 L 8,10 L 13,5 L 14.5,6.5 L 8,13 L 1.5,6.5 Z</Geometry>
+        <Geometry x:Key="MenuIconCutGeometry">F0 M 3,2 L 8,8 L 13,2 L 14.5,3.5 L 9.5,9.5 L 11,11 A 2.5,2.5 0 1 1 9,14 L 8,12.5 L 7,14 A 2.5,2.5 0 1 1 5,11 L 6.5,9.5 L 1.5,3.5 Z M 4,10.5 A 1,1 0 1 0 4,12.5 A 1,1 0 1 0 4,10.5 Z M 12,10.5 A 1,1 0 1 0 12,12.5 A 1,1 0 1 0 12,10.5 Z</Geometry>
+        <Geometry x:Key="MenuIconCopyGeometry">F0 M 5,2 H 14 V 11 H 5 Z M 3,4 H 4.5 V 12.5 H 12 V 14 H 3 Z</Geometry>
+        <Geometry x:Key="MenuIconDuplicateGeometry">F0 M 4,2 H 12 V 10 H 4 Z M 2,5 H 3.5 V 11.5 H 10 V 13 H 2 Z M 13.5,11 H 15 V 14.5 H 11.5 V 13 H 13.5 Z</Geometry>
+        <Geometry x:Key="MenuIconPasteGeometry">F0 M 5,3 H 11 V 4.5 H 13 V 14 H 3 V 4.5 H 5 Z M 6.5,5 H 9.5 V 6.5 H 6.5 Z M 5,8 H 11 V 9.2 H 5 Z M 5,10.5 H 9 V 11.7 H 5 Z</Geometry>
+        <Geometry x:Key="MenuIconScriptGeometry">F0 M 3,2 H 11 L 13,4 V 14 H 3 Z M 5,5 H 8 V 6.5 H 5 Z M 5,8 H 11 V 9.5 H 5 Z M 10,10 L 13,12 L 10,14 Z</Geometry>
+        <Geometry x:Key="MenuIconRenameGeometry">F0 M 2,12 H 14 V 14 H 2 Z M 8,1 L 12,5 L 10.5,6.5 L 9.5,5.5 L 4,11 L 2.5,9.5 L 8,4 L 7,3 Z</Geometry>
+        <Geometry x:Key="MenuIconChangeKindGeometry">F0 M 2,4 H 11 L 9,2 L 10.5,1 L 14.5,5 L 10.5,9 L 9,8 L 11,6 H 2 Z M 14,10 H 5 L 7,12 L 5.5,13 L 1.5,9 L 5.5,5 L 7,6 L 5,8 H 14 Z</Geometry>
+        <Geometry x:Key="MenuIconUpGeometry">F0 M 8,2 L 14,8 H 10 V 14 H 6 V 8 H 2 Z</Geometry>
+        <Geometry x:Key="MenuIconDownGeometry">F0 M 8,14 L 2,8 H 6 V 2 H 10 V 8 H 14 Z</Geometry>
+        <Geometry x:Key="MenuIconReparentGeometry">F0 M 7,2 H 9 V 6 H 13 V 8 H 9 V 14 H 7 V 8 H 3 V 6 H 7 Z</Geometry>
+        <Geometry x:Key="MenuIconReparentNewGeometry">F0 M 7,2 H 9 V 6 H 12 V 8 H 9 V 14 H 7 V 8 H 3 V 6 H 7 Z M 12,9 H 14 V 12 H 15.5 V 14 H 10.5 V 12 H 12 Z</Geometry>
+        <Geometry x:Key="MenuIconRootGeometry">F0 M 2,2 H 14 V 4 H 9 V 14 H 7 V 4 H 2 Z M 10,7 H 14 V 9 H 10 Z</Geometry>
+        <Geometry x:Key="MenuIconSaveBranchGeometry">F0 M 2,2 H 12 L 14,4 V 14 H 2 Z M 5,2 V 7 H 11 V 2 Z M 5,10 H 11 V 12 H 5 Z</Geometry>
+        <Geometry x:Key="MenuIconNodePathGeometry">F0 M 3,2 H 9 L 12,5 V 14 H 3 Z M 5,6 H 9 V 7.5 H 5 Z M 5,9 H 10 V 10.5 H 5 Z</Geometry>
+        <Geometry x:Key="MenuIconUniqueGeometry">F0 M 2,3 H 14 V 13 H 2 Z M 4,5 V 11 H 12 V 5 Z M 6,9 L 5,7.6 L 4.4,8.4 L 6,10.6 L 10,6.2 L 9.2,5.5 Z</Geometry>
+        <Geometry x:Key="MenuIconDocumentGeometry">F0 M 2,3 H 7 V 13 H 2 Z M 4,5 V 11 H 5 V 5 Z M 8,3 H 14 V 13 H 8 Z M 9.5,5 V 11 H 12.5 V 5 Z</Geometry>
+        <Geometry x:Key="MenuIconDeleteGeometry">F0 M 4,4 H 12 L 11,14 H 5 Z M 3,2 H 13 V 3.5 H 3 Z M 6,1 H 10 V 2.5 H 6 Z</Geometry>
+        <Geometry x:Key="FileNavBackGeometry">F0 M 9.5,3 L 4.5,8 L 9.5,13 L 10.8,11.7 L 7.1,8 L 10.8,4.3 Z</Geometry>
+        <Geometry x:Key="FileNavForwardGeometry">F0 M 6.5,3 L 11.5,8 L 6.5,13 L 5.2,11.7 L 8.9,8 L 5.2,4.3 Z</Geometry>
+        <Geometry x:Key="FileSortGeometry">F0 M 2,3 H 14 V 4.5 H 2 Z M 4,7 H 12 V 8.5 H 4 Z M 6,11 H 10 V 12.5 H 6 Z</Geometry>
+        <Geometry x:Key="MenuIconFolderGeometry">F0 M 1,3 H 6 L 8,5 H 15 V 13.5 H 1 Z</Geometry>
+        <Geometry x:Key="MenuIconRunGeometry">F0 M 4,2 L 14,8 L 4,14 Z</Geometry>
+        <Geometry x:Key="MenuIconInheritGeometry">F0 M 2,3 H 14 V 7 H 9 V 13 H 7 V 7 H 2 Z M 7,9 L 9.5,11 L 7,13 Z</Geometry>
+        <Geometry x:Key="MenuIconInstantiateGeometry">F0 M 3,3 H 9 V 9 H 3 Z M 7,7 H 13 V 13 H 7 Z</Geometry>
+        <Geometry x:Key="MenuIconOwnersGeometry">F0 M 8,2 A 3,3 0 1 0 8,8 A 3,3 0 1 0 8,2 Z M 2,13 C 2,10 5,9 8,9 C 11,9 14,10 14,13 V 14 H 2 Z</Geometry>
+        <Geometry x:Key="MenuIconUidGeometry">F0 M 6,2 H 8 V 6 L 10,8 L 8,10 V 14 H 6 V 10 L 4,8 L 6,6 Z M 11,4 H 13 V 6 H 11 Z M 3,10 H 5 V 12 H 3 Z</Geometry>
+        <Geometry x:Key="MenuIconExternalGeometry">F0 M 3,3 H 8 V 5 H 5 V 11 H 11 V 8 H 13 V 13 H 3 Z M 9,2 H 14 V 7 H 12 V 4.8 L 8.5,8.3 L 7.1,6.9 L 10.6,3.4 H 9 Z</Geometry>
+        <Geometry x:Key="MenuIconExplorerGeometry">F0 M 1,4 H 6 L 8,6 H 15 V 12 H 1 Z M 7,8 H 13 V 9.5 H 7 Z</Geometry>
+        <Style x:Key="SceneMenuItemIconStyle" TargetType="{x:Type Path}">
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Fill" Value="{DynamicResource CommonForeground}" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+        </Style>
+        <Style x:Key="SceneContextMenuItemStyle" TargetType="{x:Type Container:VectorTextMenuItem}" BasedOn="{StaticResource VectorTextMenuItemStyle}">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontFamily" Value="{DynamicResource GlobalFont}" />
+        </Style>
+        <Style x:Key="SceneContextSeparatorStyle" TargetType="{x:Type Separator}">
+            <Setter Property="Margin" Value="8,4" />
+            <Setter Property="Background" Value="{DynamicResource CommonForeground}" />
+            <Setter Property="Opacity" Value="0.25" />
+        </Style>
         <Style x:Key="SceneNodeActionButtonStyle" TargetType="{x:Type VectorButton:VectorFlatIconButton}" BasedOn="{StaticResource VectorFlatIconButtonStyle}">
             <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="26" />
@@ -184,26 +197,123 @@
             <Setter Property="ContentTemplate" Value="{StaticResource SceneNodeActionsTemplate}" />
         </Style>
 
-        <!--  场景树右键菜单（在代码中按命中节点打开）  -->
+        <!--  场景树节点右键菜单（按截图语义分组）：Command 作用于 Scene.ContextNode  -->
         <Container:VectorContextMenu x:Key="SceneTreeContextMenu" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Style="{DynamicResource VectorContextMenuStyle}">
-            <Container:VectorTextMenuItem Header="添加子节点：Marker" Command="{Binding Scene.AddChildNodeCommand}" CommandParameter="{x:Static model:DisplayEntitiesAnimationNodeKind.Marker}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="添加子节点：ItemDisplayer" Command="{Binding Scene.AddChildNodeCommand}" CommandParameter="{x:Static model:DisplayEntitiesAnimationNodeKind.ItemDisplayer}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="添加子节点：BlockDisplayer" Command="{Binding Scene.AddChildNodeCommand}" CommandParameter="{x:Static model:DisplayEntitiesAnimationNodeKind.BlockDisplayer}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="添加子节点：TextDisplayer" Command="{Binding Scene.AddChildNodeCommand}" CommandParameter="{x:Static model:DisplayEntitiesAnimationNodeKind.TextDisplayer}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="删除节点" Command="{Binding Scene.DeleteNodeCommand}" CommandParameter="{Binding Scene.ContextNode}" Style="{DynamicResource VectorTextMenuItemStyle}" />
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.AddChild}" Command="{Binding Scene.AddChildNodeDialogCommand}" InputGestureText="Ctrl+A" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconAddGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.InstantiateSubScene}" Command="{Binding Scene.InstantiateSubSceneCommand}" InputGestureText="Ctrl+Shift+A" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconLinkGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.ExpandCollapse}" Command="{Binding Scene.ToggleExpandCollapseCommand}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconExpandGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Separator Style="{StaticResource SceneContextSeparatorStyle}" />
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.Cut}" Command="{Binding Scene.CutNodeCommand}" InputGestureText="Ctrl+X" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconCutGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.Copy}" Command="{Binding Scene.CopyNodeCommand}" InputGestureText="Ctrl+C" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconCopyGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.Duplicate}" Command="{Binding Scene.DuplicateNodeCommand}" InputGestureText="Ctrl+D" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconDuplicateGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.Paste}" Command="{Binding Scene.PasteNodeCommand}" InputGestureText="Ctrl+V" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconPasteGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Separator Style="{StaticResource SceneContextSeparatorStyle}" />
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.AttachScript}" Command="{Binding Scene.AttachScriptCommand}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconScriptGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Separator Style="{StaticResource SceneContextSeparatorStyle}" />
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.Rename}" Command="{Binding Scene.RenameNodeCommand}" InputGestureText="F2" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconRenameGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.ChangeKind}" Command="{Binding Scene.ChangeKindCommand}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconChangeKindGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Separator Style="{StaticResource SceneContextSeparatorStyle}" />
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.MoveUp}" Command="{Binding Scene.MoveNodeUpCommand}" InputGestureText="Ctrl+Up" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconUpGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.MoveDown}" Command="{Binding Scene.MoveNodeDownCommand}" InputGestureText="Ctrl+Down" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconDownGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.Reparent}" Command="{Binding Scene.ReparentNodeCommand}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconReparentGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.ReparentToNewNode}" Command="{Binding Scene.ReparentToNewNodeCommand}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconReparentNewGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.SetAsSceneRoot}" Command="{Binding Scene.SetAsSceneRootCommand}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconRootGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Separator Style="{StaticResource SceneContextSeparatorStyle}" />
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.SaveBranchAsScene}" Command="{Binding Scene.SaveBranchAsSceneCommand}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconSaveBranchGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.CopyNodePath}" Command="{Binding Scene.CopyNodePathCommand}" InputGestureText="Ctrl+Shift+C" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconNodePathGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.UniqueNameAccess}" Command="{Binding Scene.ToggleUniqueNameAccessCommand}" IsChecked="{Binding Scene.ContextNode.IsUniqueAccess, Mode=OneWay, FallbackValue=False}" Style="{StaticResource SceneContextMenuItemStyle}" />
+            <Separator Style="{StaticResource SceneContextSeparatorStyle}" />
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.OpenDocument}" Command="{Binding Scene.OpenNodeDocumentCommand}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconDocumentGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Separator Style="{StaticResource SceneContextSeparatorStyle}" />
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.Delete}" Command="{Binding Scene.DeleteNodeCommand}" CommandParameter="{Binding Scene.ContextNode}" InputGestureText="Delete" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconDeleteGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
         </Container:VectorContextMenu>
 
-        <!--  检查器属性行  -->
-        <Style x:Key="InspectorLabelStyle" TargetType="{x:Type TextBlock}">
-            <Setter Property="Foreground" Value="{Binding ThemeMutedForegroundBrush}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style x:Key="InspectorValueStyle" TargetType="{x:Type TextBlock}">
-            <Setter Property="Foreground" Value="{Binding ThemeMutedForegroundBrush}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
+        <!--  场景面板空白处右键菜单  -->
+        <Container:VectorContextMenu x:Key="ScenePanelContextMenu" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Style="{DynamicResource VectorContextMenuStyle}">
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.AddChild}" Command="{Binding Scene.AddChildNodeDialogCommand}" InputGestureText="Ctrl+A" IsEnabled="{Binding Scene.HasActiveScene}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconAddGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.InstantiateSubScene}" Command="{Binding Scene.InstantiateSubSceneCommand}" InputGestureText="Ctrl+Shift+A" IsEnabled="{Binding Scene.HasActiveScene}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconLinkGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Scene.Paste}" Command="{Binding Scene.PasteNodeCommand}" InputGestureText="Ctrl+V" IsEnabled="{Binding Scene.CanPaste}" Style="{StaticResource SceneContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconPasteGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+        </Container:VectorContextMenu>
+
+        <!--  检查器：字段行模板（标签 + 滑块 + 数字框，字段来源 display.mcdoc 的 DisplayBase / BlockDisplay）与分节标题  -->
+        <DataTemplate x:Key="InspectorSliderRowTemplate">
+            <Grid Margin="0,1,0,1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="64" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="84" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    FontSize="11"
+                    Text="{Binding Label}"
+                    TextTrimming="CharacterEllipsis" />
+                <Input:VectorSlider
+                    Grid.Column="1"
+                    Height="30"
+                    Margin="0,0,6,0"
+                    VerticalAlignment="Center"
+                    BorderThickness="0"
+                    IsMoveToPointEnabled="True"
+                    Maximum="{Binding Maximum}"
+                    Minimum="{Binding Minimum}"
+                    Style="{DynamicResource VectorSliderStyle}"
+                    Value="{Binding SliderValue, Mode=TwoWay}" />
+                <Input:VectorNumbericUpDown
+                    Grid.Column="2"
+                    Height="28"
+                    MinHeight="28"
+                    VerticalAlignment="Center"
+                    FontSize="11"
+                    Style="{DynamicResource VectorNumbericUpDownStyle}"
+                    Text="{Binding NumberText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </Grid>
+        </DataTemplate>
         <Style x:Key="InspectorSectionStyle" TargetType="{x:Type TextBlock}">
             <Setter Property="Foreground" Value="{Binding ThemeMutedForegroundBrush}" />
             <Setter Property="FontSize" Value="11" />
@@ -265,7 +375,7 @@
                     VerticalAlignment="Center"
                     FontSize="12"
                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type TabItem}}}"
-                    Text="{Binding Name}"
+                    Text="{Binding DisplayName}"
                     TextTrimming="CharacterEllipsis" />
                 <Button
                     Grid.Column="2"
@@ -290,7 +400,7 @@
         <!--  页签只作为场景页签条，不承载内容区  -->
         <DataTemplate x:Key="EmptyTabContentTemplate" />
 
-        <!--  文件树节点模板  -->
+        <!--  文件树节点模板：文件种类图标 + 名称 + 收藏/主场景标记  -->
         <HierarchicalDataTemplate x:Key="FileNodeTemplate" DataType="{x:Type vm:DisplayEntitiesFileNode}" ItemsSource="{Binding Children}">
             <StackPanel Margin="1,1" Orientation="Horizontal">
                 <Path
@@ -306,6 +416,24 @@
                     FontSize="12"
                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Container:DisplayEntityTreeViewItem}}}"
                     Text="{Binding Name}" />
+                <Path
+                    Width="11"
+                    Height="11"
+                    Margin="5,0,0,0"
+                    VerticalAlignment="Center"
+                    Data="{StaticResource DisplayEntityFavoriteIcon}"
+                    Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Container:DisplayEntityTreeViewItem}}}"
+                    Stretch="Uniform"
+                    Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <Path
+                    Width="11"
+                    Height="11"
+                    Margin="4,0,0,0"
+                    VerticalAlignment="Center"
+                    Data="{StaticResource DisplayEntityMainSceneIcon}"
+                    Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Container:DisplayEntityTreeViewItem}}}"
+                    Stretch="Uniform"
+                    Visibility="{Binding IsMainScene, Converter={StaticResource BoolToVisibilityConverter}}" />
             </StackPanel>
         </HierarchicalDataTemplate>
 
@@ -317,28 +445,165 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="FileContextMenuItemStyle" TargetType="{x:Type Container:VectorTextMenuItem}" BasedOn="{StaticResource VectorTextMenuItemStyle}">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontFamily" Value="{DynamicResource GlobalFont}" />
+        </Style>
 
-        <!--  文件树右键菜单  -->
-        <Container:VectorContextMenu x:Key="FileTreeContextMenu" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Style="{DynamicResource VectorContextMenuStyle}">
-            <Container:VectorTextMenuItem Header="新建" Style="{DynamicResource VectorTextMenuItemStyle}">
-                <Container:VectorTextMenuItem Header="新建动画场景" IsEnabled="{Binding Files.HasActiveSolution}" Style="{StaticResource FileTreeSubmenuItemStyle}">
-                    <Container:VectorTextMenuItem Header="文本展示实体" Command="{Binding Files.CreateSceneCommand}" CommandParameter="{x:Static model:DisplayEntitiesSceneKind.Text}" IsEnabled="{Binding Files.HasActiveSolution}" Style="{StaticResource FileTreeSubmenuItemStyle}" />
-                    <Container:VectorTextMenuItem Header="方块展示实体" Command="{Binding Files.CreateSceneCommand}" CommandParameter="{x:Static model:DisplayEntitiesSceneKind.Block}" IsEnabled="{Binding Files.HasActiveSolution}" Style="{StaticResource FileTreeSubmenuItemStyle}" />
-                    <Container:VectorTextMenuItem Header="物品展示实体" Command="{Binding Files.CreateSceneCommand}" CommandParameter="{x:Static model:DisplayEntitiesSceneKind.Item}" IsEnabled="{Binding Files.HasActiveSolution}" Style="{StaticResource FileTreeSubmenuItemStyle}" />
-                </Container:VectorTextMenuItem>
+        <!--  文件树空白处右键菜单（无选中节点）  -->
+        <Container:VectorContextMenu x:Key="FileTreeEmptyContextMenu" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Style="{DynamicResource VectorContextMenuStyle}">
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.NewFolder}" Command="{Binding Files.CreateFolderCommand}" IsEnabled="{Binding Files.HasActiveSolution}" Style="{StaticResource FileContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconFolderGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
             </Container:VectorTextMenuItem>
-            <Container:VectorTextMenuItem Header="添加现有场景" Command="{Binding Files.AddExistingScenesCommand}" IsEnabled="{Binding Files.HasActiveSolution}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="展开子结构" Command="{Binding Files.Tree.ExpandContextSubtreeCommand}" IsEnabled="{Binding Files.Tree.CanExpandContextNode}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="折叠子结构" Command="{Binding Files.Tree.CollapseContextSubtreeCommand}" IsEnabled="{Binding Files.Tree.CanCollapseContextNode}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="复制绝对路径" Command="{Binding Files.CopyContextAbsolutePathCommand}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="重命名..." Command="{Binding Files.RenameContextNodeCommand}" IsEnabled="{Binding Files.Tree.CanRenameContextNode}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="复制为..." Command="{Binding Files.ShowPlaceholderMenuItemCommand}" CommandParameter="复制为..." Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="移动/复制到..." Command="{Binding Files.ShowPlaceholderMenuItemCommand}" CommandParameter="移动/复制到..." Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="删除" Command="{Binding Files.DeleteContextNodeCommand}" IsEnabled="{Binding Files.Tree.CanDeleteContextNode}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="添加到收藏" Command="{Binding Files.ShowPlaceholderMenuItemCommand}" CommandParameter="添加到收藏" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="在终端中打开" Command="{Binding Files.OpenContextInTerminalCommand}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-            <Container:VectorTextMenuItem Header="Open in File Explorer" Command="{Binding Files.OpenContextInFileExplorerCommand}" Style="{DynamicResource VectorTextMenuItemStyle}" />
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.NewScene}" Command="{Binding Files.CreateSceneDialogCommand}" IsEnabled="{Binding Files.HasActiveSolution}" Style="{StaticResource FileContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconAddGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.NewScript}" Command="{Binding Files.CreateScriptCommand}" IsEnabled="{Binding Files.HasActiveSolution}" Style="{StaticResource FileContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconScriptGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.NewResource}" Command="{Binding Files.CreateResourceCommand}" IsEnabled="{Binding Files.HasActiveSolution}" Style="{StaticResource FileContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource DisplayEntityJsonResourceIcon}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.NewTextFile}" Command="{Binding Files.CreateTextFileCommand}" IsEnabled="{Binding Files.HasActiveSolution}" Style="{StaticResource FileContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource DisplayEntityTextFileIcon}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Separator Style="{StaticResource SceneContextSeparatorStyle}" />
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.OpenTerminal}" Command="{Binding Files.OpenContextInTerminalCommand}" Style="{StaticResource FileContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconExternalGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
+            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.OpenInExplorer}" Command="{Binding Files.OpenContextInFileExplorerCommand}" Style="{StaticResource FileContextMenuItemStyle}">
+                <Container:VectorTextMenuItem.Icon><Path Data="{StaticResource MenuIconExplorerGeometry}" Style="{StaticResource SceneMenuItemIconStyle}" /></Container:VectorTextMenuItem.Icon>
+            </Container:VectorTextMenuItem>
         </Container:VectorContextMenu>
+
+        <!--  文件树节点右键菜单：占位资源，打开时由代码后置按处理器能力动态填充  -->
+        <Container:VectorContextMenu x:Key="FileTreeContextMenu" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Style="{DynamicResource VectorContextMenuStyle}" />
+        <!--  视口工具按钮图标：纯矢量（24×24 白色填充），沿用盔甲架视口右侧 VectorFlatImageButton 的风格  -->
+        <!--  选择：指针箭头  -->
+        <DrawingImage x:Key="ModeSelectIcon">
+            <DrawingImage.Drawing>
+                <GeometryDrawing Brush="#FFFFFF">
+                    <GeometryDrawing.Geometry>
+                        <PathGeometry Figures="M 5,2.5 L 5,19.2 L 9.4,14.9 L 12.5,21.6 L 15.2,20.4 L 12.2,13.8 L 18.4,13.6 Z" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+        <!--  平移：四向箭头  -->
+        <DrawingImage x:Key="ModeMoveIcon">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#FFFFFF">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="10.5,6,3,12" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#FFFFFF">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="6,10.5,12,3" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#FFFFFF">
+                        <GeometryDrawing.Geometry>
+                            <PathGeometry Figures="M 12,1.4 L 17,6.8 L 7,6.8 Z M 12,22.6 L 17,17.2 L 7,17.2 Z M 1.4,12 L 6.8,7 L 6.8,17 Z M 22.6,12 L 17.2,7 L 17.2,17 Z" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+        <!--  轴心：十字准星  -->
+        <DrawingImage x:Key="ModePivotIcon">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing>
+                        <GeometryDrawing.Pen>
+                            <Pen Brush="#FFFFFF" Thickness="2" />
+                        </GeometryDrawing.Pen>
+                        <GeometryDrawing.Geometry>
+                            <EllipseGeometry Center="12,12" RadiusX="6.4" RadiusY="6.4" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#FFFFFF">
+                        <GeometryDrawing.Geometry>
+                            <EllipseGeometry Center="12,12" RadiusX="2.3" RadiusY="2.3" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#FFFFFF">
+                        <GeometryDrawing.Geometry>
+                            <GeometryGroup FillRule="Nonzero">
+                                <RectangleGeometry Rect="11,1.4,2,4" />
+                                <RectangleGeometry Rect="11,18.6,2,4" />
+                                <RectangleGeometry Rect="1.4,11,4,2" />
+                                <RectangleGeometry Rect="18.6,11,4,2" />
+                            </GeometryGroup>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+        <!--  旋转：环形箭头（左侧开口，箭头在左上向左下指）  -->
+        <DrawingImage x:Key="ModeRotateIcon">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing>
+                        <GeometryDrawing.Pen>
+                            <Pen
+                                Brush="#FFFFFF"
+                                LineJoin="Round"
+                                Thickness="2.2" />
+                        </GeometryDrawing.Pen>
+                        <GeometryDrawing.Geometry>
+                            <PathGeometry Figures="M 8.2,18.58 A 7.6,7.6 0 1 0 8.2,5.42" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#FFFFFF">
+                        <GeometryDrawing.Geometry>
+                            <PathGeometry Figures="M 3.4,8.2 L 10,8.5 L 6.4,2.3 Z" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+        <!--  缩放：对角双向箭头  -->
+        <DrawingImage x:Key="ModeScaleIcon">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing>
+                        <GeometryDrawing.Pen>
+                            <Pen Brush="#FFFFFF" Thickness="2.2" />
+                        </GeometryDrawing.Pen>
+                        <GeometryDrawing.Geometry>
+                            <PathGeometry Figures="M 6.5,17.5 L 17.5,6.5" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#FFFFFF">
+                        <GeometryDrawing.Geometry>
+                            <PathGeometry Figures="M 22,2 L 14,2 L 22,10 Z M 2,22 L 10,22 L 2,14 Z" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+        <!--  切变：平行四边形  -->
+        <DrawingImage x:Key="ModeShearIcon">
+            <DrawingImage.Drawing>
+                <GeometryDrawing Brush="#FFFFFF">
+                    <GeometryDrawing.Geometry>
+                        <PathGeometry Figures="M 9.5,4 L 22,4 L 14.5,20 L 2,20 Z" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+        <!--  吸附：磁铁  -->
+        <DrawingImage x:Key="ModeSnapIcon">
+            <DrawingImage.Drawing>
+                <GeometryDrawing Brush="#FFFFFF">
+                    <GeometryDrawing.Geometry>
+                        <PathGeometry Figures="M 4,20 L 4,12 A 8,8 0 0 1 20,12 L 20,20 L 16,20 L 16,12 A 4,4 0 0 0 8,12 L 8,20 Z" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingImage.Drawing>
+        </DrawingImage>
     </UserControl.Resources>
 
     <Grid
@@ -383,21 +648,9 @@
                                 FontFamily="{DynamicResource GlobalFont}"
                                 FontSize="12"
                                 Style="{DynamicResource VectorContextMenuStyle}">
-                                <Container:VectorTextMenuItem
-                                    Header="新建动画"
-                                    ToolTip="占位：尚未接入业务逻辑"
-                                    Style="{DynamicResource VectorTextMenuItemStyle}"
- />
-                                <Container:VectorTextMenuItem
-                                    Header="打开动画…"
-                                    ToolTip="占位：尚未接入业务逻辑"
-                                    Style="{DynamicResource VectorTextMenuItemStyle}"
- />
-                                <Container:VectorTextMenuItem
-                                    Header="保存"
-                                    ToolTip="占位：尚未接入业务逻辑"
-                                    Style="{DynamicResource VectorTextMenuItemStyle}"
- />
+                                <Container:VectorTextMenuItem Header="新建动画" IsEnabled="False" ToolTip="请在左下方文件系统中右键新建动画场景" Style="{DynamicResource VectorTextMenuItemStyle}" />
+                                <Container:VectorTextMenuItem Header="打开动画…" IsEnabled="False" ToolTip="请在左下方文件系统中双击 .mcscene 场景文件打开" Style="{DynamicResource VectorTextMenuItemStyle}" />
+                                <Container:VectorTextMenuItem Header="保存" Command="{Binding SaveActiveSceneCommand}" ToolTip="保存当前场景（Ctrl+S）" Style="{DynamicResource VectorTextMenuItemStyle}" />
                                 <Container:VectorTextMenuItem
                                     Header="退出"
                                     b:WindowCloseBehavior.CloseOnClick="True"
@@ -505,42 +758,29 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Orientation="Horizontal">
-                    <Grid Margin="0,0,4,0">
-                        <VectorButton:VectorFlatTextButton
-                            Command="{Binding Viewport.Select2DWorkspaceCommand}"
-                            Style="{StaticResource EditorTabButtonStyle}"
-                            Tag="{Binding Viewport.Is2DWorkspaceSelected}"
-                            Text="2D"
-                            ToolTip="2D 工作区" />
-                        <Border Style="{StaticResource EditorTabFrameStyle}" Visibility="{Binding Viewport.Is2DWorkspaceSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    </Grid>
-                    <Grid Margin="0,0,4,0">
-                        <VectorButton:VectorFlatTextButton
-                            Command="{Binding Viewport.Select3DWorkspaceCommand}"
-                            Style="{StaticResource EditorTabButtonStyle}"
-                            Tag="{Binding Viewport.Is3DWorkspaceSelected}"
-                            Text="3D"
-                            ToolTip="3D 工作区" />
-                        <Border Style="{StaticResource EditorTabFrameStyle}" Visibility="{Binding Viewport.Is3DWorkspaceSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    </Grid>
-                    <Grid Margin="0,0,4,0">
-                        <VectorButton:VectorFlatTextButton
-                            Command="{Binding Viewport.SelectAnimationWorkspaceCommand}"
-                            Style="{StaticResource EditorTabButtonStyle}"
-                            Tag="{Binding Viewport.IsAnimationWorkspaceSelected}"
-                            Text="动画"
-                            ToolTip="动画工作区" />
-                        <Border Style="{StaticResource EditorTabFrameStyle}" Visibility="{Binding Viewport.IsAnimationWorkspaceSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    </Grid>
-                    <Grid Margin="0,0,4,0">
-                        <VectorButton:VectorFlatTextButton
-                            Command="{Binding Viewport.SelectScriptWorkspaceCommand}"
-                            Style="{StaticResource EditorTabButtonStyle}"
-                            Tag="{Binding Viewport.IsScriptWorkspaceSelected}"
-                            Text="脚本"
-                            ToolTip="脚本工作区" />
-                        <Border Style="{StaticResource EditorTabFrameStyle}" Visibility="{Binding Viewport.IsScriptWorkspaceSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    </Grid>
+                    <VectorButton:VectorToggleTextButton
+                        Height="32"
+                        MinWidth="64"
+                        Margin="0,0,6,0"
+                        Padding="14,0"
+                        FontSize="13"
+                        OriginBottomHeight="3"
+                        Command="{Binding Viewport.SelectAnimationWorkspaceCommand}"
+                        IsChecked="{Binding Viewport.IsAnimationWorkspaceSelected, Mode=OneWay}"
+                        Style="{DynamicResource VectorToggleTextButtonStyle}"
+                        Text="动画"
+                        ToolTip="动画工作区" />
+                    <VectorButton:VectorToggleTextButton
+                        Height="32"
+                        MinWidth="64"
+                        Padding="14,0"
+                        FontSize="13"
+                        OriginBottomHeight="3"
+                        Command="{Binding Viewport.SelectScriptWorkspaceCommand}"
+                        IsChecked="{Binding Viewport.IsScriptWorkspaceSelected, Mode=OneWay}"
+                        Style="{DynamicResource VectorToggleTextButtonStyle}"
+                        Text="脚本"
+                        ToolTip="脚本工作区" />
                 </StackPanel>
 
                 <TextBlock
@@ -632,47 +872,23 @@
                             ItemContainerStyle="{StaticResource SceneItemContainerStyle}"
                             ItemTemplate="{StaticResource SceneNodeTemplate}"
                             b:DisplayEntitiesItemCommandBehavior.ItemContextCommand="{Binding Scene.SelectContextNodeCommand}"
+                            b:DisplayEntitiesItemCommandBehavior.EmptyContextMenu="{StaticResource ScenePanelContextMenu}"
+                            b:DisplayEntitiesItemCommandBehavior.OpenContextOnEmpty="True"
                             b:DisplayEntitiesSceneTreeBehavior.Scene="{Binding Scene}"
                             ContextMenu="{StaticResource SceneTreeContextMenu}"
                             Style="{DynamicResource DisplayEntityTreeViewStyle}"
                             ItemsSource="{Binding Scene.SceneNodes}" />
-                        <!--  空状态：没有打开的 .mcscene 场景时显示新建入口  -->
+                        <!--  空状态：没有打开的 .mcscene 场景时显示提示，右键场景面板可新建或实例化 -->
                         <StackPanel
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
+                            IsHitTestVisible="False"
                             Visibility="{Binding Scene.IsSceneEmptyStateVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                             <TextBlock
-                                Margin="0,0,0,12"
                                 HorizontalAlignment="Center"
                                 FontSize="12"
                                 Foreground="{Binding ThemeMutedForegroundBrush}"
-                                Text="当前没有打开的 .mcscene 场景" />
-                            <VectorButton:VectorFlatTextButton
-                                HorizontalAlignment="Center"
-                                Command="{Binding Files.Create2DSceneCommand}"
-                                Style="{StaticResource SceneHeaderButtonStyle}"
-                                Text="新建2D场景"
-                                ToolTip="在解决方案目录新建文本展示实体场景并打开" />
-                            <VectorButton:VectorFlatTextButton
-                                x:Name="New3DSceneButton"
-                                Margin="0,8,0,0"
-                                HorizontalAlignment="Center"
-                                b:ButtonContextMenuBehavior.OpenOnLeftClick="True"
-                                IsEnabled="{Binding Files.HasActiveSolution}"
-                                Style="{StaticResource SceneHeaderButtonStyle}"
-                                Text="新建3D场景"
-                                ToolTip="在解决方案目录新建方块或物品展示实体场景并打开">
-                                <VectorButton:VectorFlatTextButton.ContextMenu>
-                                    <Container:VectorContextMenu
-                                        DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
-                                        FontFamily="{DynamicResource GlobalFont}"
-                                        FontSize="12"
-                                        Style="{DynamicResource VectorContextMenuStyle}">
-                                        <Container:VectorTextMenuItem Header="方块展示实体" Command="{Binding Files.CreateRootSceneCommand}" CommandParameter="{x:Static model:DisplayEntitiesSceneKind.Block}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-                                        <Container:VectorTextMenuItem Header="物品展示实体" Command="{Binding Files.CreateRootSceneCommand}" CommandParameter="{x:Static model:DisplayEntitiesSceneKind.Item}" Style="{DynamicResource VectorTextMenuItemStyle}" />
-                                    </Container:VectorContextMenu>
-                                </VectorButton:VectorFlatTextButton.ContextMenu>
-                            </VectorButton:VectorFlatTextButton>
+                                Text="{DynamicResource Ui.DisplayEntities.Scene.EmptyHint}" />
                         </StackPanel>
                     </Grid>
                     </Grid>
@@ -690,32 +906,127 @@
                         ResizeDirection="Rows"
                         ShowsPreview="False" />
 
-                    <!--  文件系统树（解决方案目录：程序目录\Templates\DisplayEntities\Solutions，只列出方案引用的 .mcscene）  -->
+                    <!--  文件系统树（解决方案目录：固定 root 根目录；可创建/打开场景、脚本、资源与文本文件）  -->
                     <Grid Grid.Row="2">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="30" />
+                            <RowDefinition Height="32" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <Border
+                                Grid.Row="0"
+                                Padding="6,0"
+                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.60}"
+                                BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Darken:0.45}"
+                                BorderThickness="0,1,0,1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <VectorButton:VectorFlatIconButton
+                                        Grid.Column="0"
+                                        Width="24"
+                                        Height="24"
+                                        Margin="0,0,2,0"
+                                        VerticalAlignment="Center"
+                                        Command="{Binding Files.Tree.GoBackCommand}"
+                                        Icon="{StaticResource FileNavBackGeometry}"
+                                        IconBrush="{Binding ThemeForegroundBrush}"
+                                        IconHeight="13"
+                                        IconWidth="13"
+                                        Style="{StaticResource SceneNodeActionButtonStyle}"
+                                        ToolTip="{DynamicResource Ui.DisplayEntities.Files.Back.Tooltip}" />
+                                    <VectorButton:VectorFlatIconButton
+                                        Grid.Column="1"
+                                        Width="24"
+                                        Height="24"
+                                        Margin="0,0,4,0"
+                                        VerticalAlignment="Center"
+                                        Command="{Binding Files.Tree.GoForwardCommand}"
+                                        Icon="{StaticResource FileNavForwardGeometry}"
+                                        IconBrush="{Binding ThemeForegroundBrush}"
+                                        IconHeight="13"
+                                        IconWidth="13"
+                                        Style="{StaticResource SceneNodeActionButtonStyle}"
+                                        ToolTip="{DynamicResource Ui.DisplayEntities.Files.Forward.Tooltip}" />
+                                    <TextBlock
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Foreground="{Binding ThemeForegroundBrush}"
+                                        Text="{DynamicResource Ui.DisplayEntities.Files.Title}" />
+                                </Grid>
+                            </Border>
+                        </Grid>
                         <Border
-                            Grid.Row="0"
-                            Padding="10,0"
-                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.60}"
+                            Grid.Row="1"
+                            Padding="6,3"
+                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.50}"
                             BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Darken:0.45}"
-                            BorderThickness="0,1,0,1">
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                FontSize="12"
-                                FontWeight="SemiBold"
-                                Foreground="{Binding ThemeForegroundBrush}"
-                                Text="文件系统" />
+                            BorderThickness="0,0,0,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Input:SearchBox
+                                    Grid.Column="0"
+                                    Height="26"
+                                    VerticalAlignment="Center"
+                                    CaretBrush="{Binding ThemeForegroundBrush}"
+                                    ClearSearchButtonIcon="{DynamicResource CloseMark}"
+                                    ClearSearchClick="{Binding Files.Tree.ClearSearchCommand}"
+                                    FontSize="11"
+                                    Foreground="{Binding ThemeForegroundBrush}"
+                                    SearchClick="{Binding Files.Tree.ApplySearchCommand}"
+                                    SearchIcon="{DynamicResource Magnifier}"
+                                    SearchIconBrush="{Binding ThemeForegroundBrush}"
+                                    SearchIconMargin="2"
+                                    SearhIconHeight="13"
+                                    SearhIconWidth="13"
+                                    Style="{DynamicResource SearchBoxStyle}"
+                                    Text="{Binding Files.Tree.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    WaterMarkerBrush="{Binding ThemeMutedForegroundBrush}"
+                                    WaterMarkerText="{DynamicResource Ui.DisplayEntities.Files.SearchWatermark}" />
+                                <VectorButton:VectorFlatIconButton
+                                    Grid.Column="1"
+                                    Width="26"
+                                    Height="26"
+                                    Margin="4,0,0,0"
+                                    VerticalAlignment="Center"
+                                    b:ButtonContextMenuBehavior.OpenOnLeftClick="True"
+                                    Icon="{StaticResource FileSortGeometry}"
+                                    IconBrush="{Binding ThemeForegroundBrush}"
+                                    IconHeight="14"
+                                    IconWidth="14"
+                                    Style="{StaticResource SceneNodeActionButtonStyle}"
+                                    ToolTip="{DynamicResource Ui.DisplayEntities.Files.Sort.Tooltip}">
+                                    <VectorButton:VectorFlatIconButton.ContextMenu>
+                                        <Container:VectorContextMenu
+                                            DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
+                                            Style="{DynamicResource VectorContextMenuStyle}">
+                                            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.Sort.NameAscending}" Command="{Binding Files.Tree.SetSortCommand}" CommandParameter="{x:Static model:DisplayEntitiesFileSort.NameAscending}" Style="{StaticResource FileContextMenuItemStyle}" />
+                                            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.Sort.NameDescending}" Command="{Binding Files.Tree.SetSortCommand}" CommandParameter="{x:Static model:DisplayEntitiesFileSort.NameDescending}" Style="{StaticResource FileContextMenuItemStyle}" />
+                                            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.Sort.Type}" Command="{Binding Files.Tree.SetSortCommand}" CommandParameter="{x:Static model:DisplayEntitiesFileSort.Type}" Style="{StaticResource FileContextMenuItemStyle}" />
+                                            <Container:VectorTextMenuItem Header="{DynamicResource Ui.DisplayEntities.Files.Sort.ModifiedDescending}" Command="{Binding Files.Tree.SetSortCommand}" CommandParameter="{x:Static model:DisplayEntitiesFileSort.ModifiedDescending}" Style="{StaticResource FileContextMenuItemStyle}" />
+                                        </Container:VectorContextMenu>
+                                    </VectorButton:VectorFlatIconButton.ContextMenu>
+                                </VectorButton:VectorFlatIconButton>
+                            </Grid>
                         </Border>
                         <Container:DisplayEntityTreeView
                             x:Name="FileTree"
-                            Grid.Row="1"
+                            Grid.Row="2"
                             Margin="4,4,2,4"
                             Background="Transparent"
                             Foreground="{Binding ThemeForegroundBrush}"
                             ItemTemplate="{StaticResource FileNodeTemplate}"
+                            b:DisplayEntitiesFileTreeBehavior.SelectionCommand="{Binding Files.SetContextFileNodeCommand}"
+                            b:DisplayEntitiesItemCommandBehavior.EmptyContextMenu="{StaticResource FileTreeEmptyContextMenu}"
                             b:DisplayEntitiesItemCommandBehavior.ItemContextCommand="{Binding Files.SetContextFileNodeCommand}"
                             b:DisplayEntitiesItemCommandBehavior.ItemDoubleClickCommand="{Binding Files.ActivateFileNodeCommand}"
                             b:DisplayEntitiesItemCommandBehavior.OpenContextOnEmpty="True"
@@ -759,46 +1070,117 @@
                     SelectedItem="{Binding Tabs.SelectedSceneTab, Mode=TwoWay}"
                     Style="{DynamicResource VectorTabControlStyle}" />
 
-                <!--  3D 视口占位  -->
+                <!--  真实三维预览视口；无活动场景时显示占位  -->
                 <Border Grid.Row="1" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.68}">
                     <Grid>
-                        <!--  视口画布：内层内容面，比外层面板更浅  -->
-                        <Border Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.68}">
-                            <Grid>
-                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding Viewport.IsViewportPlaceholderVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <TextBlock
-                                        HorizontalAlignment="Center"
-                                        FontSize="38"
-                                        Foreground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Darken:0.22}"
-                                        Text="◇" />
-                                    <TextBlock
-                                        Margin="0,10,0,0"
-                                        HorizontalAlignment="Center"
-                                        FontSize="18"
-                                        Foreground="{Binding ThemeForegroundBrush}"
-                                        Text="{Binding Viewport.ViewportTitle}" />
-                                    <TextBlock
-                                        Margin="0,6,0,0"
-                                        HorizontalAlignment="Center"
-                                        FontSize="12"
-                                        Foreground="{Binding ThemeMutedForegroundBrush}"
-                                        Text="{Binding Viewport.ViewportSubtitle}" />
-                                </StackPanel>
-                                <TextBlock
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    FontSize="20"
-                                    Foreground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Darken:0.35}"
-                                    Opacity="0.85"
-                                    Text="{Binding Viewport.ViewportNotice}"
-                                    TextAlignment="Center"
-                                    TextWrapping="Wrap"
-                                    Visibility="{Binding Viewport.IsViewportNoticeVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            </Grid>
-                        </Border>
+                        <ThreeD:DisplayEntitiesPreviewViewport
+                            x:Name="DisplayPreviewViewport"
+                            Mode="{Binding Preview.Mode, Mode=OneWay}"
+                            NaturalLightEnabled="True"
+                            Scene="{Binding Preview.Scene}"
+                            SnapEnabled="{Binding Preview.SnapEnabled, Mode=OneWay}"
+                            Visibility="{Binding Viewport.IsSceneViewportVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <!--  视口工具按钮行：顶部左侧横向并排的紧凑 Toggle 图标按钮，选中时在底边绘制随主题色的小长方形  -->
+                        <StackPanel
+                            Margin="12,12,0,0"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Orientation="Horizontal"
+                            Panel.ZIndex="1"
+                            Visibility="{Binding Viewport.IsSceneViewportVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <VectorButton:VectorToggleImageButton
+                                Width="28"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Command="{Binding Preview.SetModeCommand}"
+                                CommandParameter="Select"
+                                Image="{StaticResource ModeSelectIcon}"
+                                IsChecked="{Binding Preview.IsSelectMode, Mode=OneWay}"
+                                Style="{DynamicResource VectorToggleImageButtonStyle}"
+                                ToolTip="{DynamicResource Ui.DisplayEntities.Viewport.Select.Tooltip}" />
+                            <VectorButton:VectorToggleImageButton
+                                Width="28"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Command="{Binding Preview.SetModeCommand}"
+                                CommandParameter="Move"
+                                Image="{StaticResource ModeMoveIcon}"
+                                IsChecked="{Binding Preview.IsMoveMode, Mode=OneWay}"
+                                Style="{DynamicResource VectorToggleImageButtonStyle}"
+                                ToolTip="{DynamicResource Ui.DisplayEntities.Viewport.Move.Tooltip}" />
+                            <VectorButton:VectorToggleImageButton
+                                Width="28"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Command="{Binding Preview.SetModeCommand}"
+                                CommandParameter="Pivot"
+                                Image="{StaticResource ModePivotIcon}"
+                                IsChecked="{Binding Preview.IsPivotMode, Mode=OneWay}"
+                                Style="{DynamicResource VectorToggleImageButtonStyle}"
+                                ToolTip="{DynamicResource Ui.DisplayEntities.Viewport.Pivot.Tooltip}" />
+                            <VectorButton:VectorToggleImageButton
+                                Width="28"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Command="{Binding Preview.SetModeCommand}"
+                                CommandParameter="Rotate"
+                                Image="{StaticResource ModeRotateIcon}"
+                                IsChecked="{Binding Preview.IsRotateMode, Mode=OneWay}"
+                                Style="{DynamicResource VectorToggleImageButtonStyle}"
+                                ToolTip="{DynamicResource Ui.DisplayEntities.Viewport.Rotate.Tooltip}" />
+                            <VectorButton:VectorToggleImageButton
+                                Width="28"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Command="{Binding Preview.SetModeCommand}"
+                                CommandParameter="Scale"
+                                Image="{StaticResource ModeScaleIcon}"
+                                IsChecked="{Binding Preview.IsScaleMode, Mode=OneWay}"
+                                Style="{DynamicResource VectorToggleImageButtonStyle}"
+                                ToolTip="{DynamicResource Ui.DisplayEntities.Viewport.Scale.Tooltip}" />
+                            <VectorButton:VectorToggleImageButton
+                                Width="28"
+                                Height="28"
+                                Margin="0,0,4,0"
+                                Command="{Binding Preview.SetModeCommand}"
+                                CommandParameter="Shear"
+                                Image="{StaticResource ModeShearIcon}"
+                                IsChecked="{Binding Preview.IsShearMode, Mode=OneWay}"
+                                Style="{DynamicResource VectorToggleImageButtonStyle}"
+                                ToolTip="{DynamicResource Ui.DisplayEntities.Viewport.Shear.Tooltip}" />
+                            <VectorButton:VectorToggleImageButton
+                                Width="28"
+                                Height="28"
+                                Command="{Binding Preview.ToggleSnapCommand}"
+                                Image="{StaticResource ModeSnapIcon}"
+                                IsChecked="{Binding Preview.SnapEnabled, Mode=OneWay}"
+                                Style="{DynamicResource VectorToggleImageButtonStyle}"
+                                ToolTip="{DynamicResource Ui.DisplayEntities.Viewport.Snap.Tooltip}" />
+                        </StackPanel>
+                        <StackPanel
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding Viewport.IsViewportPlaceholderVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                FontSize="38"
+                                Foreground="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Darken:0.22}"
+                                Text="◇" />
+                            <TextBlock
+                                Margin="0,10,0,0"
+                                HorizontalAlignment="Center"
+                                FontSize="18"
+                                Foreground="{Binding ThemeForegroundBrush}"
+                                Text="{Binding Viewport.ViewportTitle}" />
+                            <TextBlock
+                                Margin="0,6,0,0"
+                                HorizontalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{Binding ThemeMutedForegroundBrush}"
+                                Text="{Binding Viewport.ViewportSubtitle}" />
+                        </StackPanel>
                     </Grid>
                 </Border>
-
                 <GridSplitter
                     Grid.Row="2"
                     Height="5"
@@ -811,47 +1193,33 @@
                     ResizeDirection="Rows"
                     ShowsPreview="False" />
 
-                <!--  底部停靠栏：动画 / 输出  -->
+                <!--  底部停靠栏：动画 / 输出 两个页签，沿用本地 VectorIconTextTabControl 与 VectorIconTextTabItemStyle  -->
                 <Border Grid.Row="3" Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.42}">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="30" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <Border
-                            Grid.Row="0"
-                            Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.60}"
-                            BorderBrush="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Darken:0.45}"
-                            BorderThickness="0,0,0,1">
-                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-                                <Grid Margin="4,3,4,2">
-                                    <VectorButton:VectorFlatTextButton
-                                        Command="{Binding ShowAnimationDockCommand}"
-                                        Style="{StaticResource EditorDockTabStyle}"
-                                        Tag="{Binding IsAnimationDockSelected}"
-                                        Text="动画"
-                                        ToolTip="动画时间轴" />
-                                    <Border Style="{StaticResource EditorTabFrameStyle}" Visibility="{Binding IsAnimationDockSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                </Grid>
-                                <Grid Margin="4,3,4,2">
-                                    <VectorButton:VectorFlatTextButton
-                                        Command="{Binding ShowOutputDockCommand}"
-                                        Style="{StaticResource EditorDockTabStyle}"
-                                        Tag="{Binding IsOutputDockSelected}"
-                                        Text="输出"
-                                        ToolTip="命令与数据包输出" />
-                                    <Border Style="{StaticResource EditorTabFrameStyle}" Visibility="{Binding IsOutputDockSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-                        <Grid Grid.Row="1">
-                            <!--  动画页：直接复用本地时间轴编辑器控件  -->
-                            <Grid Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.42}" Visibility="{Binding IsAnimationDockSelected, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Container:VectorIconTextTabControl
+                        x:Name="BottomDockTabControl"
+                        Padding="0"
+                        Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.42}"
+                        BorderThickness="0"
+                        Style="{DynamicResource VectorTabControlStyle}">
+                        <!--  动画页：直接复用本地时间轴编辑器控件  -->
+                        <Container:VectorIconTextTabItem
+                            Width="88"
+                            Height="36"
+                            HeaderText="动画"
+                            Style="{StaticResource VectorIconTextTabItemStyle}"
+                            ToolTip="动画时间轴">
+                            <Grid Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.42}">
                                 <Container:TimelineToolContainer x:Name="AnimationTimeline" Style="{DynamicResource TimelineToolContainerStyle}" />
                             </Grid>
-
-                            <!--  输出页：命令 / 数据包切换（占位）  -->
-                            <Grid Visibility="{Binding IsOutputDockSelected, Converter={StaticResource BoolToVisibilityConverter}}">
+                        </Container:VectorIconTextTabItem>
+                        <!--  输出页：命令 / 数据包切换（占位）  -->
+                        <Container:VectorIconTextTabItem
+                            Width="88"
+                            Height="36"
+                            HeaderText="输出"
+                            Style="{StaticResource VectorIconTextTabItemStyle}"
+                            ToolTip="命令与数据包输出">
+                            <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="30" />
                                     <RowDefinition Height="*" />
@@ -865,24 +1233,27 @@
                                         Margin="6,0,0,0"
                                         VerticalAlignment="Center"
                                         Orientation="Horizontal">
-                                        <Grid Margin="0,0,4,0">
-                                            <VectorButton:VectorFlatTextButton
-                                                Command="{Binding SelectCommandOutputCommand}"
-                                                Style="{StaticResource EditorSmallTabButtonStyle}"
-                                                Tag="{Binding IsCommandOutputSelected}"
-                                                Text="命令"
-                                                ToolTip="输出命令序列（占位）" />
-                                            <Border Style="{StaticResource EditorTabFrameStyle}" Visibility="{Binding IsCommandOutputSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                        </Grid>
-                                        <Grid Margin="0,0,4,0">
-                                            <VectorButton:VectorFlatTextButton
-                                                Command="{Binding SelectPacketOutputCommand}"
-                                                Style="{StaticResource EditorSmallTabButtonStyle}"
-                                                Tag="{Binding IsPacketOutputSelected}"
-                                                Text="数据包"
-                                                ToolTip="输出数据包（占位）" />
-                                            <Border Style="{StaticResource EditorTabFrameStyle}" Visibility="{Binding IsPacketOutputSelected, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                        </Grid>
+                                        <VectorButton:VectorToggleTextButton
+                                            Height="24"
+                                            MinWidth="56"
+                                            Margin="0,0,4,0"
+                                            Padding="10,0"
+                                            FontSize="12"
+                                            Command="{Binding SelectCommandOutputCommand}"
+                                            IsChecked="{Binding IsCommandOutputSelected, Mode=OneWay}"
+                                            Style="{DynamicResource VectorToggleTextButtonStyle}"
+                                            Text="命令"
+                                            ToolTip="输出命令序列（占位）" />
+                                        <VectorButton:VectorToggleTextButton
+                                            Height="24"
+                                            MinWidth="56"
+                                            Padding="10,0"
+                                            FontSize="12"
+                                            Command="{Binding SelectPacketOutputCommand}"
+                                            IsChecked="{Binding IsPacketOutputSelected, Mode=OneWay}"
+                                            Style="{DynamicResource VectorToggleTextButtonStyle}"
+                                            Text="数据包"
+                                            ToolTip="输出数据包（占位）" />
                                     </StackPanel>
                                 </Border>
                                 <Border
@@ -907,8 +1278,8 @@
                                     </Grid>
                                 </Border>
                             </Grid>
-                        </Grid>
-                    </Grid>
+                        </Container:VectorIconTextTabItem>
+                    </Container:VectorIconTextTabControl>
                 </Border>
             </Grid>
 
@@ -950,123 +1321,126 @@
                         Style="{DynamicResource VectorScrollViewerStyle}"
                         VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="12">
+                            <!--  选中节点标题（名称 · 类型）  -->
+                            <TextBlock
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Foreground="{Binding ThemeForegroundBrush}"
+                                Text="{Binding Inspector.SelectedNodeHeader}"
+                                TextWrapping="Wrap"
+                                Visibility="{Binding Inspector.ShowNodeHeader, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <!--  未选中或选中不可编辑节点时的提示  -->
                             <TextBlock
                                 FontSize="11"
                                 Foreground="{Binding ThemeMutedForegroundBrush}"
-                                Text="选中节点" />
-                            <Border
-                                Margin="0,6,0,0"
-                                Padding="10"
-                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.60}"
-                                BorderBrush="{DynamicResource CommonBackground}"
-                                BorderThickness="1">
-                                <StackPanel>
-                                    <TextBlock
-                                        FontSize="13"
-                                        FontWeight="SemiBold"
-                                        Foreground="{Binding ThemeForegroundBrush}"
-                                        Text="{Binding Scene.SelectedNode.Name, TargetNullValue=未选择节点, FallbackValue=未选择节点}"
-                                        TextWrapping="Wrap" />
-                                    <TextBlock
-                                        Margin="0,4,0,0"
-                                        FontSize="11"
-                                        Foreground="{Binding ThemeMutedForegroundBrush}"
-                                        Text="{Binding Scene.SelectedNode.KindLabel, TargetNullValue=在左侧场景树中选择一个节点, FallbackValue=在左侧场景树中选择一个节点}"
-                                        TextWrapping="Wrap" />
-                                    <TextBlock
-                                        Margin="0,2,0,0"
-                                        FontSize="11"
-                                        Foreground="{Binding ThemeMutedForegroundBrush}"
-                                        Text="{Binding Scene.SelectedNode.VisibilityLabel, TargetNullValue=可见性：—, FallbackValue=可见性：—}" />
-                                </StackPanel>
-                            </Border>
+                                Text="{Binding Inspector.EmptyMessage}"
+                                TextWrapping="Wrap"
+                                Visibility="{Binding Inspector.ShowEmptyMessage, Converter={StaticResource BoolToVisibilityConverter}}" />
 
-                            <TextBlock Style="{StaticResource InspectorSectionStyle}" Text="变换（占位）" />
-                            <Border
-                                Padding="10,8"
-                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.60}"
-                                BorderBrush="{DynamicResource CommonBackground}"
-                                BorderThickness="1">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="76" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
-                                        <RowDefinition Height="24" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock
-                                        Grid.Row="0"
-                                        Grid.Column="0"
-                                        Style="{StaticResource InspectorLabelStyle}"
-                                        Text="位置" />
-                                    <TextBlock
-                                        Grid.Row="0"
-                                        Grid.Column="1"
-                                        Style="{StaticResource InspectorValueStyle}"
-                                        Text="—" />
-                                    <TextBlock
-                                        Grid.Row="1"
-                                        Grid.Column="0"
-                                        Style="{StaticResource InspectorLabelStyle}"
-                                        Text="旋转" />
-                                    <TextBlock
-                                        Grid.Row="1"
-                                        Grid.Column="1"
-                                        Style="{StaticResource InspectorValueStyle}"
-                                        Text="—" />
-                                    <TextBlock
-                                        Grid.Row="2"
-                                        Grid.Column="0"
-                                        Style="{StaticResource InspectorLabelStyle}"
-                                        Text="缩放" />
-                                    <TextBlock
-                                        Grid.Row="2"
-                                        Grid.Column="1"
-                                        Style="{StaticResource InspectorValueStyle}"
-                                        Text="—" />
-                                    <TextBlock
-                                        Grid.Row="3"
-                                        Grid.Column="0"
-                                        Style="{StaticResource InspectorLabelStyle}"
-                                        Text="插值类型" />
-                                    <TextBlock
-                                        Grid.Row="3"
-                                        Grid.Column="1"
-                                        Style="{StaticResource InspectorValueStyle}"
-                                        Text="—" />
-                                </Grid>
-                            </Border>
-
-                            <TextBlock Style="{StaticResource InspectorSectionStyle}" Text="关键帧（占位）" />
-                            <Border
-                                Padding="10"
-                                Background="{Binding ThemeBaseBrush, Converter={StaticResource ThemeTintBrushConverter}, ConverterParameter=Lighten:0.60}"
-                                BorderBrush="{DynamicResource CommonBackground}"
-                                BorderThickness="1">
-                                <StackPanel>
-                                    <TextBlock
-                                        FontSize="12"
-                                        Foreground="{Binding ThemeForegroundBrush}"
-                                        Text="未选择关键帧" />
-                                    <TextBlock
-                                        Margin="0,3,0,0"
-                                        FontSize="11"
-                                        Foreground="{Binding ThemeMutedForegroundBrush}"
-                                        Text="时间轴与关键帧属性编辑尚未接入。"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Border>
-
+                            <!--  变换：display.transformation 的平移 / 左旋转 / 缩放 / 右旋转  -->
                             <TextBlock
-                                Margin="0,14,0,0"
-                                FontSize="11"
-                                Foreground="{Binding ThemeMutedForegroundBrush}"
-                                Text="当前为界面骨架：属性编辑、三维预览与命令生成尚未接入。"
-                                TextWrapping="Wrap" />
+                                Style="{StaticResource InspectorSectionStyle}"
+                                Text="变换"
+                                Visibility="{Binding Inspector.ShowTransformSection, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <ItemsControl
+                                ItemTemplate="{StaticResource InspectorSliderRowTemplate}"
+                                ItemsSource="{Binding Inspector.TransformFields}"
+                                Visibility="{Binding Inspector.ShowTransformSection, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+                            <!--  展示属性：DisplayBase 的数值字段与 billboard  -->
+                            <TextBlock
+                                Style="{StaticResource InspectorSectionStyle}"
+                                Text="展示属性"
+                                Visibility="{Binding Inspector.ShowDisplaySection, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <ItemsControl
+                                ItemTemplate="{StaticResource InspectorSliderRowTemplate}"
+                                ItemsSource="{Binding Inspector.DisplayFields}"
+                                Visibility="{Binding Inspector.ShowDisplaySection, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <StackPanel Visibility="{Binding Inspector.ShowDisplaySection, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <TextBlock
+                                    Margin="0,6,0,3"
+                                    FontSize="11"
+                                    Foreground="{Binding ThemeMutedForegroundBrush}"
+                                    Text="billboard" />
+                                <WrapPanel>
+                                    <VectorButton:VectorToggleTextButton
+                                        Height="24"
+                                        MinWidth="56"
+                                        Margin="0,0,4,4"
+                                        Padding="8,0"
+                                        FontSize="11"
+                                        OriginBottomHeight="3"
+                                        Style="{DynamicResource VectorToggleTextButtonStyle}"
+                                        Text="fixed"
+                                        ToolTip="billboard：不随相机旋转"
+                                        Command="{Binding Inspector.SetBillboardCommand}"
+                                        CommandParameter="fixed"
+                                        IsChecked="{Binding Inspector.IsBillboardFixed, Mode=OneWay}" />
+                                    <VectorButton:VectorToggleTextButton
+                                        Height="24"
+                                        MinWidth="56"
+                                        Margin="0,0,4,4"
+                                        Padding="8,0"
+                                        FontSize="11"
+                                        OriginBottomHeight="3"
+                                        Style="{DynamicResource VectorToggleTextButtonStyle}"
+                                        Text="vertical"
+                                        ToolTip="billboard：绕竖直轴朝向相机"
+                                        Command="{Binding Inspector.SetBillboardCommand}"
+                                        CommandParameter="vertical"
+                                        IsChecked="{Binding Inspector.IsBillboardVertical, Mode=OneWay}" />
+                                    <VectorButton:VectorToggleTextButton
+                                        Height="24"
+                                        MinWidth="56"
+                                        Margin="0,0,4,4"
+                                        Padding="8,0"
+                                        FontSize="11"
+                                        OriginBottomHeight="3"
+                                        Style="{DynamicResource VectorToggleTextButtonStyle}"
+                                        Text="horizontal"
+                                        ToolTip="billboard：绕水平轴朝向相机"
+                                        Command="{Binding Inspector.SetBillboardCommand}"
+                                        CommandParameter="horizontal"
+                                        IsChecked="{Binding Inspector.IsBillboardHorizontal, Mode=OneWay}" />
+                                    <VectorButton:VectorToggleTextButton
+                                        Height="24"
+                                        MinWidth="56"
+                                        Margin="0,0,4,4"
+                                        Padding="8,0"
+                                        FontSize="11"
+                                        OriginBottomHeight="3"
+                                        Style="{DynamicResource VectorToggleTextButtonStyle}"
+                                        Text="center"
+                                        ToolTip="billboard：沿中心点朝向相机"
+                                        Command="{Binding Inspector.SetBillboardCommand}"
+                                        CommandParameter="center"
+                                        IsChecked="{Binding Inspector.IsBillboardCenter, Mode=OneWay}" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <!--  方块状态：block_state（仅方块展示实体）  -->
+                            <TextBlock
+                                Style="{StaticResource InspectorSectionStyle}"
+                                Text="方块状态"
+                                Visibility="{Binding Inspector.ShowBlockSection, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <StackPanel Visibility="{Binding Inspector.ShowBlockSection, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <TextBlock
+                                    FontSize="11"
+                                    Foreground="{Binding ThemeMutedForegroundBrush}"
+                                    Text="block_state" />
+                                <Input:VectorTextBox
+                                    Height="26"
+                                    Margin="0,4,0,0"
+                                    Style="{DynamicResource VectorTextBoxStyle}"
+                                    Text="{Binding Inspector.BlockStateName, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                    ToolTip="方块状态名称，例如 minecraft:acacia_log" />
+                                <TextBlock
+                                    Margin="0,6,0,0"
+                                    FontSize="11"
+                                    Foreground="{Binding ThemeMutedForegroundBrush}"
+                                    Text="{Binding Inspector.BlockStateSummary}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
                         </StackPanel>
                     </Container:VectorScrollViewer>
                 </Grid>
@@ -1087,13 +1461,6 @@
                     FontSize="11"
                     Foreground="{Binding ThemeMutedForegroundBrush}"
                     Text="{Binding StatusMessage}" />
-                <TextBlock
-                    Margin="0,0,10,0"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    FontSize="11"
-                    Foreground="{Binding ThemeMutedForegroundBrush}"
-                    Text="界面骨架 — 预览与生成尚未接入" />
             </Grid>
         </Border>
     </Grid>

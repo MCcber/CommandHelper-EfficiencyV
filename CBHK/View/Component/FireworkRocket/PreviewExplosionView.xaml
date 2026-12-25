@@ -124,6 +124,15 @@
             <ModelVisual3D Content="{Binding ParticleContent}" />
             <ModelVisual3D Content="{Binding FlashContent}" />
         </Viewport3D>
+        <!--  透明输入层：Viewport3D 空白区域不参与命中测试，覆盖一层透明背景让整个视口都能接收拖拽/滚轮  -->
+        <Border
+            x:Name="ViewportInput"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            Grid.Column="1"
+            Background="Transparent"
+            ClipToBounds="True"
+            Panel.ZIndex="0" />
         <!--  拖拽提示：视口左右两侧的半透明手掌与右键鼠标图标，实际旋转视角时隐藏  -->
         <StackPanel
             x:Name="LeftOrbitHint"

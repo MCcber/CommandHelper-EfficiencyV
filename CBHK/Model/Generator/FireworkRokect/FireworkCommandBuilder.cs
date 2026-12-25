@@ -36,23 +36,20 @@ namespace CBHK.Model.Generator.FireworkRokect
         private static string BuildComponentCommand(FireworkGenerationRequest request)
         {
             string explosion = BuildExplosionComponent(request);
+            string fireworks = "{flight_duration:" + request.NormalizedDuration + "b,explosions:[" + explosion + "]}";
             if (request.Give)
             {
-                if (!request.GenerateFireworkStar)
-                {
-                    string fireworks = "{flight_duration:" + request.NormalizedDuration + "b,explosions:[" + explosion + "]}";
-                    return "give @p minecraft:firework_rocket[fireworks=" + fireworks + "] 1";
-                }
-                return "give @p minecraft:firework_star[firework_explosion=" + explosion + "] 1";
+                return request.GenerateFireworkStar
+                    ? "give @p minecraft:firework_star[firework_explosion=" + explosion + "] 1"
+                    : "give @p minecraft:firework_rocket[fireworks=" + fireworks + "] 1";
             }
-            if (!request.GenerateFireworkStar)
+            if (request.GenerateFireworkStar)
             {
-                string fireworks = "{flight_duration:" + request.NormalizedDuration + "b,explosions:[" + explosion + "]}";
-                string entityTag = (BuildLifeTime(request) + BuildLife(request) + BuildFlyAngle(request)
-                    + "FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":" + fireworks + "}}").Trim(',');
-                return "summon minecraft:firework_rocket ~ ~ ~ {" + entityTag + "}";
+                return "summon item ~ ~ ~ {Item:{id:\"minecraft:firework_star\",count:1,components:{\"minecraft:firework_explosion\":" + explosion + "}}}";
             }
-            return "summon item ~ ~ ~ {Item:{id:\"minecraft:firework_star\",count:1,components:{\"minecraft:firework_explosion\":" + explosion + "}}}";
+            string entityTag = (BuildLifeTime(request) + BuildLife(request) + BuildFlyAngle(request)
+                + "FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":" + fireworks + "}}").Trim(',');
+            return "summon minecraft:firework_rocket ~ ~ ~ {" + entityTag + "}";
         }
 
         private static string BuildExplosionComponent(FireworkGenerationRequest request)
@@ -94,12 +91,13 @@ namespace CBHK.Model.Generator.FireworkRokect
                 }
             }
 
+            string explosionTag = explosionsData.Trim(',');
+            string fireworksTag = (explosionTag.Length > 0 ? explosionTag + "," : "") + BuildDuration(request);
+
             if (request.Give)
             {
-                string explosionTag = explosionsData.Trim(',');
                 if (!request.GenerateFireworkStar)
                 {
-                    string fireworksTag = (explosionTag.Length > 0 ? explosionTag + "," : "") + BuildDuration(request);
                     return legacy
                         ? "give @p minecraft:fireworks 1 0 {Fireworks:{" + fireworksTag + "}}"
                         : "give @p minecraft:firework_rocket{Fireworks:{" + fireworksTag + "}} 1";
@@ -109,10 +107,8 @@ namespace CBHK.Model.Generator.FireworkRokect
                     : "give @p minecraft:firework_star{" + explosionTag + "} 1";
             }
 
-            string explosionTagSummon = explosionsData.Trim(',');
             if (!request.GenerateFireworkStar)
             {
-                string fireworksTag = (explosionTagSummon.Length > 0 ? explosionTagSummon + "," : "") + BuildDuration(request);
                 string itemId = legacy ? "minecraft:fireworks" : "minecraft:firework_rocket";
                 string entityTag = (BuildLifeTime(request) + BuildLife(request) + BuildFlyAngle(request)
                     + "FireworksItem:{id:\"" + itemId + "\",Count:1b,tag:{Fireworks:{" + fireworksTag + "}}}").Trim(',');
@@ -120,7 +116,7 @@ namespace CBHK.Model.Generator.FireworkRokect
                 return "summon " + entityId + " ~ ~ ~ {" + entityTag + "}";
             }
             string starId = legacy ? "minecraft:firework_charge" : "minecraft:firework_star";
-            return "summon item ~ ~ ~ {Item:{id:\"" + starId + "\",Count:1b,tag:{" + explosionTagSummon + "}}}";
+            return "summon item ~ ~ ~ {Item:{id:\"" + starId + "\",Count:1b,tag:{" + explosionTag + "}}}";
         }
 
         private static string BuildLegacyShape(FireworkGenerationRequest request) => "Type:" + request.NormalizedShapeIndex + "b,";

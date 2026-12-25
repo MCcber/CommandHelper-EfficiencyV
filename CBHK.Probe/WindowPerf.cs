@@ -31,6 +31,7 @@ namespace CBHK.Probe
             "ControlDictionary/Button.xaml",
             "ControlDictionary/CheckBox.xaml",
             "ControlDictionary/Icon.xaml",
+            "ControlDictionary/DisplayEntityTemplateIcons.xaml",
             "ControlDictionary/ComboBox.xaml",
             "ControlDictionary/Input.xaml",
             "ControlDictionary/Container.xaml",

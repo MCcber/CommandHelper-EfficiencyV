@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
@@ -44,7 +44,7 @@ namespace CBHK.CustomControl.ThreeD
 
         private CameraDrag cameraDrag;
         private DxGroupModel attachedRoot;
-        private PreviewAssembly attachedScene;
+        private IPreviewScene attachedScene;
         private bool outlineDirty;
         private readonly DxGroupModel lightRoot = new();
         private readonly DispatcherTimer lightTimer;
@@ -108,7 +108,7 @@ namespace CBHK.CustomControl.ThreeD
 
         /// <summary>要显示的通用装配。换场景会摘掉旧的根节点、按当前状态应用附加变换并复位机位。</summary>
         public static readonly DependencyProperty SceneProperty = DependencyProperty.Register(
-            nameof(Scene), typeof(PreviewAssembly), typeof(PreviewViewport),
+            nameof(Scene), typeof(IPreviewScene), typeof(PreviewViewport),
             new PropertyMetadata(null, OnSceneChanged));
 
         public static readonly DependencyProperty ViewModeProperty = DependencyProperty.Register(
@@ -136,28 +136,24 @@ namespace CBHK.CustomControl.ThreeD
             new PropertyMetadata(false, OnKeepSceneOnTopChanged));
 
         /// <summary>火把光照等级（0..14），变化后按增益曲线重新合成小景的运行时图集光照。</summary>
-        public static readonly DependencyProperty TorchLightLevelProperty = DependencyProperty.Register(
-            nameof(TorchLightLevel), typeof(int), typeof(PreviewViewport),
-            new PropertyMetadata(PreviewStage.TorchMaxLightLevel, OnLightLevelChanged, CoerceTorchLightLevel));
+        public static readonly DependencyProperty TorchLightLevelProperty = RegisterLightLevel(
+            nameof(TorchLightLevel), PreviewStage.TorchMaxLightLevel);
 
         /// <summary>灯笼光照等级（0..15）。</summary>
-        public static readonly DependencyProperty LanternLightLevelProperty = DependencyProperty.Register(
-            nameof(LanternLightLevel), typeof(int), typeof(PreviewViewport),
-            new PropertyMetadata(PreviewStage.LanternMaxLightLevel, OnLightLevelChanged, CoerceLanternLightLevel));
+        public static readonly DependencyProperty LanternLightLevelProperty = RegisterLightLevel(
+            nameof(LanternLightLevel), PreviewStage.LanternMaxLightLevel);
 
         /// <summary>单根蜡烛光照等级（0..3）。</summary>
-        public static readonly DependencyProperty CandleLightLevelProperty = DependencyProperty.Register(
-            nameof(CandleLightLevel), typeof(int), typeof(PreviewViewport),
-            new PropertyMetadata(PreviewStage.CandleMaxLightLevel, OnLightLevelChanged, CoerceCandleLightLevel));
+        public static readonly DependencyProperty CandleLightLevelProperty = RegisterLightLevel(
+            nameof(CandleLightLevel), PreviewStage.CandleMaxLightLevel);
 
         /// <summary>壁炉篝火光照等级（0..15）。</summary>
-        public static readonly DependencyProperty FireplaceLightLevelProperty = DependencyProperty.Register(
-            nameof(FireplaceLightLevel), typeof(int), typeof(PreviewViewport),
-            new PropertyMetadata(PreviewStage.FireplaceMaxLightLevel, OnLightLevelChanged, CoerceFireplaceLightLevel));
+        public static readonly DependencyProperty FireplaceLightLevelProperty = RegisterLightLevel(
+            nameof(FireplaceLightLevel), PreviewStage.FireplaceMaxLightLevel);
 
-        public PreviewAssembly Scene
+        public IPreviewScene Scene
         {
-            get => (PreviewAssembly)GetValue(SceneProperty);
+            get => (IPreviewScene)GetValue(SceneProperty);
             set => SetValue(SceneProperty, value);
         }
 
@@ -228,8 +224,10 @@ namespace CBHK.CustomControl.ThreeD
         public ICommand ToggleKeepSceneOnTopCommand { get; }
 
         /// <summary>当前挂载的通用装配。派生视口按具体场景类型读取。</summary>
-        protected PreviewAssembly AttachedScene => attachedScene;
+        protected IPreviewScene AttachedScene => attachedScene;
 
+        /// <summary>派生视口在三维画面上方绘制屏幕空间手柄的叠加画布（不参与视口命中）。</summary>
+        protected System.Windows.Controls.Canvas GizmoOverlay => GizmoCanvas;
         protected DxPerspectiveCamera ViewportCamera => camera;
 
         protected Viewport3DX ViewHost => Viewport;
@@ -278,7 +276,7 @@ namespace CBHK.CustomControl.ThreeD
 
         private static void OnSceneChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            ((PreviewViewport)d).AttachScene(e.NewValue as PreviewAssembly);
+            ((PreviewViewport)d).AttachScene(e.NewValue as IPreviewScene);
         }
 
         private static void OnStageChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -291,17 +289,17 @@ namespace CBHK.CustomControl.ThreeD
             ((PreviewViewport)d).ApplyLighting();
         }
 
-        private static object CoerceTorchLightLevel(DependencyObject d, object baseValue)
-            => Math.Clamp((int)baseValue, 0, PreviewStage.TorchMaxLightLevel);
-
-        private static object CoerceLanternLightLevel(DependencyObject d, object baseValue)
-            => Math.Clamp((int)baseValue, 0, PreviewStage.LanternMaxLightLevel);
-
-        private static object CoerceCandleLightLevel(DependencyObject d, object baseValue)
-            => Math.Clamp((int)baseValue, 0, PreviewStage.CandleMaxLightLevel);
-
-        private static object CoerceFireplaceLightLevel(DependencyObject d, object baseValue)
-            => Math.Clamp((int)baseValue, 0, PreviewStage.FireplaceMaxLightLevel);
+        private static DependencyProperty RegisterLightLevel(string name, int maxLevel)
+        {
+            return DependencyProperty.Register(
+                name,
+                typeof(int),
+                typeof(PreviewViewport),
+                new PropertyMetadata(
+                    maxLevel,
+                    OnLightLevelChanged,
+                    (d, baseValue) => Math.Clamp((int)baseValue, 0, maxLevel)));
+        }
 
         private static void OnLightLevelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
@@ -443,7 +441,7 @@ namespace CBHK.CustomControl.ThreeD
             attachedScene.OutlineChanged += OnSceneOutlineChanged;
         }
 
-        private void AttachScene(PreviewAssembly value)
+        private void AttachScene(IPreviewScene value)
         {
             // 换一份模型。旧的根节点会被摘掉，新的按当前状态应用附加变换。
             // 先完整收尾进行中的相机插值：旧场景的捕获不能活过场景替换。

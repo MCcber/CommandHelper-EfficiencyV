@@ -968,6 +968,25 @@ namespace CBHK.Utility.Data.Mcdoc
             return map;
         }
 
+        /// <summary>根层/成员/列表节点构建的公共上下文（字段组与旧三处内联构造完全一致）。</summary>
+        private McdocBuildContext CreateBuildContext(McdocTreeNode owner, string jsonPath)
+        {
+            return new McdocBuildContext
+            {
+                Runtime = CreateRuntime(),
+                Factory = new McdocNodeFactory { PreservedGroup = PreservedGroup, OnChildrenBuilt = IndexChildrenBuilt },
+                Self = owner.ValueNode,
+                KeyNode = owner.ValueNode?.RuntimeKey,
+                Depth = owner.Depth,
+                Narrow = true,
+                JsonPath = jsonPath,
+                Visiting = [],
+                Budget = new McdocNodeBudget(McdocNodeFactory.MaxNodes),
+                OnValueChanged = NodeValueChanged,
+                OnStructureChanged = NodeStructureChanged,
+            };
+        }
+
         /// <summary>
         /// 建一个根层成员节点（文本里出现了文档原本没有的顶层键）。静态字段 / 动态条目 / 未声明字段
         /// 三条分支全走表现器那一份规则，与整树重建同源。
@@ -989,20 +1008,7 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             try
             {
-                var context = new McdocBuildContext
-                {
-                    Runtime = CreateRuntime(),
-                    Factory = new McdocNodeFactory { PreservedGroup = PreservedGroup, OnChildrenBuilt = IndexChildrenBuilt },
-                    Self = rootNode.ValueNode,
-                    KeyNode = rootNode.ValueNode?.RuntimeKey,
-                    Depth = rootNode.Depth,
-                    Narrow = true,
-                    JsonPath = "$",
-                    Visiting = [],
-                    Budget = new McdocNodeBudget(McdocNodeFactory.MaxNodes),
-                    OnValueChanged = NodeValueChanged,
-                    OnStructureChanged = NodeStructureChanged,
-                };
+                McdocBuildContext context = CreateBuildContext(rootNode, "$");
                 var node = presenter.CreateMemberNode(rootNode, structType, containerJson ?? RootJson, key, context);
                 if (node is null)
                 {
@@ -1074,20 +1080,7 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             try
             {
-                var context = new McdocBuildContext
-                {
-                    Runtime = CreateRuntime(),
-                    Factory = new McdocNodeFactory { PreservedGroup = PreservedGroup, OnChildrenBuilt = IndexChildrenBuilt },
-                    Self = container.ValueNode,
-                    KeyNode = container.ValueNode?.RuntimeKey,
-                    Depth = container.Depth,
-                    Narrow = true,
-                    JsonPath = container.JsonPath ?? "$",
-                    Visiting = [],
-                    Budget = new McdocNodeBudget(McdocNodeFactory.MaxNodes),
-                    OnValueChanged = NodeValueChanged,
-                    OnStructureChanged = NodeStructureChanged,
-                };
+                McdocBuildContext context = CreateBuildContext(container, container.JsonPath ?? "$");
                 var node = presenter.CreateMemberNode(container, structType, containerJson ?? container.Json, key, context);
                 if (node is null)
                 {
@@ -1183,20 +1176,7 @@ namespace CBHK.Utility.Data.Mcdoc
             }
             try
             {
-                var context = new McdocBuildContext
-                {
-                    Runtime = CreateRuntime(),
-                    Factory = new McdocNodeFactory { PreservedGroup = PreservedGroup, OnChildrenBuilt = IndexChildrenBuilt },
-                    Self = listNode.ValueNode,
-                    KeyNode = listNode.ValueNode?.RuntimeKey,
-                    Depth = listNode.Depth,
-                    Narrow = true,
-                    JsonPath = listNode.JsonPath ?? "$",
-                    Visiting = [],
-                    Budget = new McdocNodeBudget(McdocNodeFactory.MaxNodes),
-                    OnValueChanged = NodeValueChanged,
-                    OnStructureChanged = NodeStructureChanged,
-                };
+                McdocBuildContext context = CreateBuildContext(listNode, listNode.JsonPath ?? "$");
                 var node = presenter.CreateItemNode(listNode, listType, itemJson, index, context);
                 if (node is null)
                 {

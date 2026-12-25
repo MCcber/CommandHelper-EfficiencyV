@@ -53,7 +53,8 @@ namespace CBHK.CustomControl.Input
                         });
                         await Task.Delay(0, cts);
                     });
-                    result = result.Remove(result.Length - 1, 1).Append("],");
+                    result = result.Length > 0 ? result.Remove(result.Length - 1, 1) : result;
+                    result.Append("],");
                 });
             }
             Result = result.ToString();

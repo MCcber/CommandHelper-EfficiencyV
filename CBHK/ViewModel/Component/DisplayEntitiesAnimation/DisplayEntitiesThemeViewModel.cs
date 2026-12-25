@@ -65,6 +65,12 @@ public partial class DisplayEntitiesThemeViewModel : ObservableObject, IDisplayE
         DetachThemeTracking();
     }
 
+    /// <summary>窗口关闭前确认；默认允许关闭，派生页面可重写以拦截未保存修改。</summary>
+    public virtual bool OnViewClosing()
+    {
+        return true;
+    }
+
     private void HandleThemeChanged()
     {
         RefreshThemeBrushes();

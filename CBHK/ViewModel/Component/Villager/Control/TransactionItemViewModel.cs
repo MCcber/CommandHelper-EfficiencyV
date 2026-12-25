@@ -5,12 +5,12 @@ using CommunityToolkit.Mvvm.Input;
 using Newtonsoft.Json.Linq;
 using Prism.Events;
 using System;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Windows.UI.WebUI;
 
 namespace CBHK.ViewModel.Component.Villager.Control
 {
@@ -159,108 +159,63 @@ namespace CBHK.ViewModel.Component.Villager.Control
         /// <summary>
         /// 恢复价格数据
         /// </summary>
-        public void HideDiscountData(bool Hide = true)
+        public void ResetDiscount()
         {
-            if (!Hide)
-            {
-                IsDiscounted = false;
-                BuyDisCountDisplayVisible = Visibility.Hidden;
-            }
+            IsDiscounted = false;
+            BuyDisCountDisplayVisible = Visibility.Hidden;
         }
 
         public string GetTransactionItemData()
         {
-            string buyItemCount = BuyCountDisplayText.Replace("x", "");
-            string buyBItemCount = BuyBCountDisplayText.Replace("x", "");
-            string sellItemCount = SellCountDisplayText.Replace("x", "");
-            if (buyItemCount.Contains('.'))
-            {
-                buyItemCount = buyItemCount[..buyItemCount.IndexOf('.')];
-            }
-            if (buyBItemCount.Contains('.'))
-            {
-                buyBItemCount = buyBItemCount[..buyBItemCount.IndexOf('.')];
-            }
-            if (sellItemCount.Contains('.'))
-            {
-                sellItemCount = sellItemCount[..sellItemCount.IndexOf('.')];
-            }
+            string buyItemCount = TrimCountText(BuyCountDisplayText);
+            string buyBItemCount = TrimCountText(BuyBCountDisplayText);
+            string sellItemCount = TrimCountText(SellCountDisplayText);
 
-            string result = "";
             string rewardExp = "rewardExp:" + (RewardExp ? 1 : 0) + "b,";
             string maxUses = "maxUses:" + MaxUses + ",";
             string uses = "uses:" + Uses + ",";
 
-            #region 购入物品AB与卖出物品数据
-            //补齐双引号对
-            string buyData = "{oldID:\"minecraft:stick\"}";
-            string buyBData = "{}";
-            string sellData = "{oldID:\"minecraft:stick\"}";
+            string buyData = BuyTag is ItemStructure buyItemData ? FormatTradeItem(buyItemData) : "{oldID:\"minecraft:stick\"}";
+            string buyBData = BuyBTag is ItemStructure buyBItemData ? FormatTradeItem(buyBItemData) : "{}";
+            string sellData = SellTag is ItemStructure sellItemData ? FormatTradeItem(sellItemData) : "{oldID:\"minecraft:stick\"}";
 
-            if (BuyTag is ItemStructure buyItemData)
-            {
-                if (buyItemData.NBT is not null)
-                {
-                    buyData = Regex.Replace(buyItemData.NBT, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
-                }
-                else
-                {
-                    buyData = "{oldID:\"minecraft:" + buyItemData.IDAndName.Split(':')[0] + "\"}";
-                }
-            }
-
-            if (BuyBTag is ItemStructure buybItemData)
-            {
-                if (buybItemData.NBT is not null)
-                {
-                    buyBData = Regex.Replace(buybItemData.NBT, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
-                }
-                else
-                {
-                    buyBData = "{oldID:\"minecraft:" + buybItemData.IDAndName.Split(':')[0] + "\"}";
-                }
-            }
-
-            if (SellTag is ItemStructure sellItemData)
-            {
-                if (sellItemData.NBT is not null)
-                {
-                    sellData = Regex.Replace(sellItemData.NBT, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
-                }
-                else
-                {
-                    sellData = "{oldID:\"minecraft:" + sellItemData.IDAndName.Split(':')[0] + "\"}";
-                }
-            }
-
-            //清除数值型数据的单位
-            buyData = Regex.Replace(buyData, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
-            buyBData = Regex.Replace(buyBData, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
-            sellData = Regex.Replace(sellData, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
-
-            JObject buyObj = JObject.Parse(buyData);
-            JObject buybObj = JObject.Parse(buyBData);
-            JObject sellObj = JObject.Parse(sellData);
-
-            buyObj["count"] = int.Parse(buyItemCount);
-            buybObj["count"] = int.Parse(buyBItemCount);
-            sellObj["count"] = int.Parse(sellItemCount);
-            //去除双引号对
-            string buy = buyData != "{}" ? "buy:" + buyObj.ToString().Replace("\r", "").Replace("\n", "") + "," : "";
-            buy = Regex.Replace(buy, @"\s+", "");
-            string buyB = buyBData != "{}" ? "buyB:" + buybObj.ToString().Replace("\r", "").Replace("\n", "") + "," : "";
-            buyB = Regex.Replace(buyB, @"\s+", "");
-            string sell = "sell:" + sellObj.ToString().Replace("\r", "").Replace("\n", "") + ",";
-            sell = Regex.Replace(sell, @"\s+", "");
-            #endregion
+            string buy = buyData == "{}" ? "" : BuildTradeItemField("buy", buyData, buyItemCount);
+            string buyB = buyBData == "{}" ? "" : BuildTradeItemField("buyB", buyBData, buyBItemCount);
+            string sell = BuildTradeItemField("sell", sellData, sellItemCount);
 
             string xp = "xp:" + Xp + ",";
             string demand = "demand:" + Demand + ",";
             string specialPrice = "specialPrice:" + SpecialPrice + ",";
-            string priceMultiplier = "priceMultiplier:" + PriceMultiplier + ",";
-            result = rewardExp + maxUses + uses + buy + buyB + sell + xp + demand + specialPrice + priceMultiplier;
-            result = "{" + result.TrimEnd(',') + "}";
-            return result;
+            string priceMultiplier = "priceMultiplier:" + PriceMultiplier.ToString(CultureInfo.InvariantCulture) + ",";
+            string result = rewardExp + maxUses + uses + buy + buyB + sell + xp + demand + specialPrice + priceMultiplier;
+            return "{" + result.TrimEnd(',') + "}";
+        }
+
+        private static string TrimCountText(string text)
+        {
+            string count = (text ?? "").Replace("x", "");
+            if (count.Contains('.'))
+            {
+                count = count[..count.IndexOf('.')];
+            }
+            return count;
+        }
+
+        private static string FormatTradeItem(ItemStructure item)
+        {
+            string data = item.NBT is not null
+                ? Regex.Replace(item.NBT, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":")
+                : "{oldID:\"minecraft:" + item.IDAndName.Split(':')[0] + "\"}";
+            return Regex.Replace(data, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
+        }
+
+        private static string BuildTradeItemField(string fieldName, string itemData, string countText)
+        {
+            JObject itemObj = JObject.Parse(itemData);
+            itemObj["count"] = int.Parse(countText, CultureInfo.InvariantCulture);
+            string serialized = itemObj.ToString().Replace("\r", "").Replace("\n", "");
+            serialized = Regex.Replace(serialized, @"\s+", "");
+            return fieldName + ":" + serialized + ",";
         }
 
         #endregion

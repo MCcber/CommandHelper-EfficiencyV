@@ -112,8 +112,7 @@ namespace CBHK.CustomControl.Input
 
         private string GetResultNumberText(decimal currentValue)
         {
-            string number = FormatNumber(currentValue);
-            return string.IsNullOrWhiteSpace(WaterMarkerText) ? number : WaterMarkerText + ':' + number;
+            return FormatDisplay(FormatNumber(currentValue));
         }
 
         private static string FormatNumber(decimal value)

@@ -1,4 +1,6 @@
-﻿namespace CBHK.Model.Constant
+﻿using CBHK.Model.Data;
+
+namespace CBHK.Model.Constant
 {
     public class Theme
     {
@@ -10,5 +12,16 @@
         public const string CommonBackground = "CommonBackground";
         public const string VisualFileName = "pack://application:,,,/CBHK;component/ControlDictionary/Visual.xaml";
         public const string CustomWindowBackgroundBrushKey = "CustomWindowBackgroundBrush";
+
+        public static string GetThemeUri(WindowThemeType themeType)
+        {
+            return themeType switch
+            {
+                WindowThemeType.CommandBlockOrange => CommandBlockOrangeTheme,
+                WindowThemeType.CommandBlockBlueGreen => CommandBlockBlueGreenTheme,
+                WindowThemeType.CommandBlockPurple => CommandBlockPurpleTheme,
+                _ => CustomTheme,
+            };
+        }
     }
 }

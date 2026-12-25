@@ -1,11 +1,12 @@
 ﻿using CBHK.ViewModel.Component.DisplayEntitiesAnimation;
 using System;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 
 namespace CBHK.View.Component.DisplayEntitiesAnimation.Behaviors;
 
-/// <summary>把视图的 Loaded / Unloaded 与所属窗口 Closed 转发给实现了 IDisplayEntitiesViewLifecycle 的数据上下文。</summary>
+/// <summary>把视图的 Loaded / Unloaded 与所属窗口 Closing / Closed 转发给实现了 IDisplayEntitiesViewLifecycle 的数据上下文。</summary>
 public static class DisplayEntitiesViewLifecycleBehavior
 {
     private sealed class State
@@ -14,6 +15,7 @@ public static class DisplayEntitiesViewLifecycleBehavior
         public Window Window;
         public IDisplayEntitiesViewLifecycle Lifecycle;
         public EventHandler WindowClosedHandler;
+        public CancelEventHandler WindowClosingHandler;
         public bool Attached;
     }
 
@@ -84,14 +86,29 @@ public static class DisplayEntitiesViewLifecycleBehavior
             DetachWindow(state);
             state.Lifecycle?.OnViewUnloaded();
         };
+        state.WindowClosingHandler ??= (_, e) =>
+        {
+            if (state.Lifecycle is not null && !state.Lifecycle.OnViewClosing())
+            {
+                e.Cancel = true;
+            }
+        };
+        window.Closing += state.WindowClosingHandler;
         window.Closed += state.WindowClosedHandler;
     }
 
     private static void DetachWindow(State state)
     {
-        if (state.Window is not null && state.WindowClosedHandler is not null)
+        if (state.Window is not null)
         {
-            state.Window.Closed -= state.WindowClosedHandler;
+            if (state.WindowClosingHandler is not null)
+            {
+                state.Window.Closing -= state.WindowClosingHandler;
+            }
+            if (state.WindowClosedHandler is not null)
+            {
+                state.Window.Closed -= state.WindowClosedHandler;
+            }
         }
         state.Window = null;
     }

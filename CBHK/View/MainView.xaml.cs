@@ -5,6 +5,8 @@
     /// </summary>
     public partial class MainView
     {
+        protected override bool IsMainWindowHost => true;
+
         public MainView()
         {
             InitializeComponent();

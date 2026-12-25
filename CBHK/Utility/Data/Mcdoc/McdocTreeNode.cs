@@ -9,7 +9,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
 using MinecraftLanguageModelLibrary.Data;
 
 namespace CBHK.Utility.Data.Mcdoc
@@ -18,6 +17,17 @@ namespace CBHK.Utility.Data.Mcdoc
     {
         public event PropertyChangedEventHandler PropertyChanged;
 
+        #region Field
+        private McdocTreeNodeCommandSet commands;
+        private McdocUnionBranchController unionBranch;
+        #endregion
+
+        private McdocTreeNodeCommandSet Commands
+            => commands ??= new McdocTreeNodeCommandSet(this);
+
+        private McdocUnionBranchController Union
+            => unionBranch ??= new McdocUnionBranchController(this);
+
         #region Property
         public string FieldName { get; set; } = "";
 
@@ -25,13 +35,35 @@ namespace CBHK.Utility.Data.Mcdoc
         public bool IsDynamicKey { get; set; }
 
         /// <summary>联合类型当前选中的成员（按 JSON 节点挑默认分支；切换分支时由 UI 改成别的成员）。</summary>
-        public McdocType SelectedUnionMember { get; set; }
+        public McdocType SelectedUnionMember
+        {
+            get => unionBranch?.SelectedUnionMember;
+            set
+            {
+                if (unionBranch is null && value is null)
+                {
+                    return;
+                }
+                Union.SelectedUnionMember = value;
+            }
+        }
 
         /// <summary>
         /// 由 <see cref="McdocTreeBuilder"/> 注入：用"给定成员类型 + 当前 JSON 值"重建一个分支子节点。
         /// 切换分支时靠它重算子树（成员是自包含类型，所以平铺后的列表也能正确切换）。
         /// </summary>
-        public Func<McdocType, McdocJsonValue, McdocType, McdocTreeNode> UnionBranchBuilder { get; set; }
+        public Func<McdocType, McdocJsonValue, McdocType, McdocTreeNode> UnionBranchBuilder
+        {
+            get => unionBranch?.UnionBranchBuilder;
+            set
+            {
+                if (unionBranch is null && value is null)
+                {
+                    return;
+                }
+                Union.UnionBranchBuilder = value;
+            }
+        }
 
         /// <summary>值/分支被用户改动时回调宿主（宿主据此回写文本并重算）。</summary>
         public Action<McdocTreeNode> ValueChanged { get; set; }
@@ -62,79 +94,97 @@ namespace CBHK.Utility.Data.Mcdoc
         public bool MirrorIconSelect { get; set; }
         #endregion
 
-        // 命令**一律懒建**：建树期每节点造 8~9 个 McdocCommand（各带两个闭包 + 一个事件）在 1MB 档
-        // 就是 80 多万个对象，GC 每次都得把它们全扫一遍。节点只留"怎么执行"的知识，谁绑到按钮上才造谁。
+        // 命令**一律懒建**：字段与构造逻辑都在 <see cref="McdocTreeNodeCommandSet"/>，节点只在第一次访问命令时
+        // 创建 helper；没有命令引用的节点不多留对象。属性名是对 XAML / 行的薄转发。
         /// <summary>右键"复制"：深拷贝本节点的 JSON 值并插到同层（仅列表项有意义）。</summary>
-        private System.Windows.Input.ICommand duplicateCommand;
         public System.Windows.Input.ICommand DuplicateCommand
         {
-            get => duplicateCommand ??= new McdocCommand(() => McdocCollectionEditor.Default.DuplicateItem(this), CanDuplicate);
-            set => duplicateCommand = value;
+            get => Commands.DuplicateCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.DuplicateCommand = value;
+            }
         }
 
         /// <summary>缺省结构的 ⊕ 设默认值（misode StructHead）。</summary>
-        private System.Windows.Input.ICommand setDefaultCommand;
         public System.Windows.Input.ICommand SetDefaultCommand
         {
-            get => setDefaultCommand ??= new McdocCommand(
-                () => McdocCollectionEditor.Default.SetDefault(this, Runtime),
-                () => Json is null && Parent is not null);
-            set => setDefaultCommand = value;
+            get => Commands.SetDefaultCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.SetDefaultCommand = value;
+            }
         }
 
         /// <summary>数值行的 -/+（模板的数据上下文是节点，不是行）。</summary>
         // 命令按节点缓存：每次读取都新造一个对象的话，WPF 的可用性重问会一直换实例（按钮状态跟着抖）
-        private System.Windows.Input.ICommand decreaseCommand;
         public System.Windows.Input.ICommand DecreaseCommand
-            => decreaseCommand ??= new McdocCommand(() => McdocCollectionEditor.Default.StepNumber(this, -1m));
+            => Commands.DecreaseCommand;
 
-        private System.Windows.Input.ICommand increaseCommand;
         public System.Windows.Input.ICommand IncreaseCommand
-            => increaseCommand ??= new McdocCommand(() => McdocCollectionEditor.Default.StepNumber(this, 1m));
+            => Commands.IncreaseCommand;
 
         /// <summary>列表头部的 ⊕（插到 0）。</summary>
-        private System.Windows.Input.ICommand addItemTopCommand;
         public System.Windows.Input.ICommand AddItemTopCommand
         {
-            get => addItemTopCommand ??= new McdocCommand(
-                () => McdocCollectionEditor.Default.AddItem(this, Runtime, atTop: true), CanAppendItems);
-            set => addItemTopCommand = value;
+            get => Commands.AddItemTopCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.AddItemTopCommand = value;
+            }
         }
 
-        #region 方法
-        /// <summary>追加可用性：map/struct 的 ⊕ 必须走"起键"（CommitEntry），按追加放行会变成按了没反应。</summary>
-        private bool CanAppendItems()
-            => Type?.IsListLike == true
-                || (UnionListLike && SelectedUnionMember?.IsListLike == true)
-                // any 的 list 分支：类型是 any、形状是数组，⊕ 同样要能加项
-                || (Type?.Kind is McdocTypeKind.Any or McdocTypeKind.Unsafe && Json?.Kind == McdocJsonKind.Array);
-
-        private bool CanDuplicate()
-            => Json is not null
-                && Parent?.Json is { Kind: McdocJsonKind.Array } list
-                && list.Items is not null
-                // 判据看"有效容器类型"：union 列表支的父级是 union 节点（Type=Union、不带 LengthRange），
-                // 以前直接看 Parent.Type 会把定长/元组全部放过去 —— 定长列表上照样出现"复制这一项"
-                && !McdocCollectionEditor.Default.IsFixedContainer(Parent)
-                && !(McdocCollectionEditor.ItemOwnerType(Parent)?.LengthRange is { Max: { } max }
-                    && list.Items.Count >= max);
-
-        private bool CanRemoveItem()
-            => Json is { Kind: McdocJsonKind.Array } list && list.Items is { Count: > 0 };
-
-        private bool CanRemoveField()
-            => !IsRequired
-                && Parent?.Json is { Kind: McdocJsonKind.Object } parent
-                && parent.Properties is not null
-                && parent.Properties.Any(pair => pair.Key == FieldName);
-        #endregion
-
-        #region Property
         /// <summary>列表条目的自身操作（misode ListItem 的 remove / move up / move down）。</summary>
-        public System.Windows.Input.ICommand RemoveSelfCommand { get; set; }
-        public System.Windows.Input.ICommand MoveUpCommand { get; set; }
-        public System.Windows.Input.ICommand MoveDownCommand { get; set; }
-        #endregion
+        public System.Windows.Input.ICommand RemoveSelfCommand
+        {
+            get => commands?.RemoveSelfCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.RemoveSelfCommand = value;
+            }
+        }
+
+        public System.Windows.Input.ICommand MoveUpCommand
+        {
+            get => commands?.MoveUpCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.MoveUpCommand = value;
+            }
+        }
+
+        public System.Windows.Input.ICommand MoveDownCommand
+        {
+            get => commands?.MoveDownCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.MoveDownCommand = value;
+            }
+        }
 
         /// <summary>
         /// 列表项的可用性变了（Items 增删/移动/重建之后）：WPF 只在 CanExecuteChanged 时重问 CanExecute，
@@ -142,17 +192,21 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         public void RaiseListItemCommandStateChanged()
         {
-            (RemoveSelfCommand as McdocCommand)?.RaiseCanExecuteChanged();
-            (MoveUpCommand as McdocCommand)?.RaiseCanExecuteChanged();
-            (MoveDownCommand as McdocCommand)?.RaiseCanExecuteChanged();
+            commands?.RaiseListItemCommandStateChanged();
         }
 
         /// <summary>可选字段的"移除"（misode 的 unset）：把自己从父对象里删掉。</summary>
-        private System.Windows.Input.ICommand removeFieldCommand;
         public System.Windows.Input.ICommand RemoveFieldCommand
         {
-            get => removeFieldCommand ??= new McdocCommand(() => McdocCollectionEditor.Default.RemoveField(this), CanRemoveField);
-            set => removeFieldCommand = value;
+            get => Commands.RemoveFieldCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.RemoveFieldCommand = value;
+            }
         }
 
         private string editingKey = "";
@@ -231,10 +285,32 @@ namespace CBHK.Utility.Data.Mcdoc
         }
 
         /// <summary>动态键行的"确认"：占位行是新增键，已有行是改名。</summary>
-        public System.Windows.Input.ICommand AddEntryCommand { get; set; }
+        public System.Windows.Input.ICommand AddEntryCommand
+        {
+            get => commands?.AddEntryCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.AddEntryCommand = value;
+            }
+        }
 
         /// <summary>动态键行的"删除该键"。</summary>
-        public System.Windows.Input.ICommand RemoveEntryCommand { get; set; }
+        public System.Windows.Input.ICommand RemoveEntryCommand
+        {
+            get => commands?.RemoveEntryCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.RemoveEntryCommand = value;
+            }
+        }
 
         /// <summary>
         /// 求值时读过运行期数据（动态索引 spread、%parent/%key 等）：同级字段的值一变，
@@ -306,7 +382,18 @@ namespace CBHK.Utility.Data.Mcdoc
         public bool HasRandom { get; set; }
         public System.Windows.Visibility RandomButtonVisibility
             => HasRandom ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-        public System.Windows.Input.ICommand RegenerateSeedCommand { get; set; }
+        public System.Windows.Input.ICommand RegenerateSeedCommand
+        {
+            get => commands?.RegenerateSeedCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.RegenerateSeedCommand = value;
+            }
+        }
 
         /// <summary>根节点的值被编辑时替换整份文档 JSON（根标量没有父容器可写）。</summary>
         public Action<McdocJsonValue> ReplaceRoot { get; set; }
@@ -319,24 +406,33 @@ namespace CBHK.Utility.Data.Mcdoc
         #endregion
 
         /// <summary>列表的"+"：追加一个默认项。</summary>
-        private System.Windows.Input.ICommand addItemCommand;
         public System.Windows.Input.ICommand AddItemCommand
         {
-            get => addItemCommand ??= new McdocCommand(
-                () => McdocCollectionEditor.Default.AddItem(this, Runtime), CanAppendItems);
-            set => addItemCommand = value;
+            get => Commands.AddItemCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.AddItemCommand = value;
+            }
         }
 
         /// <summary>列表的"−"：删掉最后一项（逐项删除走右键/后续菜单）。</summary>
-        private System.Windows.Input.ICommand removeItemCommand;
-        #region Property
         public System.Windows.Input.ICommand RemoveItemCommand
         {
-            get => removeItemCommand ??= new McdocCommand(
-                () => McdocCollectionEditor.Default.RemoveLastItem(this), CanRemoveItem);
-            set => removeItemCommand = value;
+            get => Commands.RemoveItemCommand;
+            set
+            {
+                if (commands is null && value is null)
+                {
+                    return;
+                }
+                Commands.RemoveItemCommand = value;
+            }
         }
-
+        #region Property
         /// <summary>结构被改动（增删项）时回调宿主：需要整体重排文本并重建树。</summary>
         public Action<McdocTreeNode> StructureChanged { get; set; }
         #endregion
@@ -353,8 +449,6 @@ namespace CBHK.Utility.Data.Mcdoc
         }
 
         #region Field
-        private bool suppressUnionRebuild;
-
         /// <summary>
         /// 置位时所有"值变了"的通知都不发出。union 切分支要把标量分支的状态镜像到行走上，
         /// 那是显示同步、不是用户编辑——不静默就会把 value 的布尔写进文档，把对象覆盖成 true/false。
@@ -625,15 +719,7 @@ namespace CBHK.Utility.Data.Mcdoc
         }
         #endregion
 
-        private System.Windows.Input.ICommand showMoreCommand;
-        public System.Windows.Input.ICommand ShowMoreCommand
-            => showMoreCommand ??= new McdocCommand(() => ItemsShown += Math.Max(1, McdocRowProjector.PageSize));
-
-        private System.Windows.Input.ICommand showAllCommand;
         #region Property
-        public System.Windows.Input.ICommand ShowAllCommand
-            => showAllCommand ??= new McdocCommand(() => ItemsShown = int.MaxValue);
-
         /// <summary>行描述（misode 的 Head）：由 presenter 族产出，视图层不再判断类型。</summary>
         public McdocNodeHead Head => McdocPresenterRegistry.Default.Describe(this);
         /// <summary>求值前的声明类型，供"切换分支时保留旧值"使用。</summary>
@@ -711,7 +797,18 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 分支节点自己不在里面 —— 拿 SelectedUnionChildren[0] 当分支会把 union 的 JSON 写到第一个字段行上
         /// （现场：动态键占位行拿到 {} 后，⊕ 走进重命名分支变空操作，行还被渲染成带 Any 下拉的 Keyed 行）。
         /// </summary>
-        internal McdocTreeNode SelectedUnionBranchNode { get; set; }
+        internal McdocTreeNode SelectedUnionBranchNode
+        {
+            get => unionBranch?.SelectedUnionBranchNode;
+            set
+            {
+                if (unionBranch is null && value is null)
+                {
+                    return;
+                }
+                Union.SelectedUnionBranchNode = value;
+            }
+        }
         public ObservableCollection<EnumMember> EnumOptionList { get; set; }
         public ObservableCollection<EnumMember> UnionTypeNameList { get; set; }
         #endregion
@@ -741,9 +838,9 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 行模板不再用带内置步进的数值控件（它只改自己的 Text，不通知绑定，JSON 永远不动）。
         /// 逐键输入中的原文。绑定是 UpdateSourceTrigger=PropertyChanged，每敲一个字符就回写；
         /// 但"能解析"不等于"敲完了"（"1." / "0." 都是合法 decimal，只是末尾那个小数点还得留着），
-        /// 所以原文先存这里，免得 getter 用规范化文本把刚敲的小数点抹掉。失焦时由 <see cref="CommitNumberText"/> 收掉。
+        /// 所以原文先存这里，免得 getter 用规范化文本把刚敲的小数点抹掉。失焦时由 <see cref="McdocNumberTextCommitter"/> 收掉。
         /// </summary>
-        private string numberDraft;
+        internal string numberDraft;
 
         public string NumberText
         {
@@ -769,7 +866,7 @@ namespace CBHK.Utility.Data.Mcdoc
                     return;
                 }
                 // 值照旧即时生效（校验/越界告警都靠它），文本按原文留着
-                numberDraft = IsIncompleteNumberText(text) ? text : null;
+                numberDraft = McdocNumberTextCommitter.IsIncompleteNumberText(text) ? text : null;
                 Value = parsed == Math.Truncate(parsed) ? (object)(long)parsed : (double)parsed;
                 // 值没变时 Value setter 会提前返回、不发通知，这里补一下，绑定才看得到刚敲进来的小数点
                 if (numberDraft is not null)
@@ -780,49 +877,19 @@ namespace CBHK.Utility.Data.Mcdoc
         }
 
         #region 方法
-        // 末尾是小数点/正负号/指数符号：decimal 已经解析成功，但用户显然还要继续敲
-        private static bool IsIncompleteNumberText(string text)
-            => text.Length > 0 && text[text.Length - 1] is '.' or '+' or '-' or 'e' or 'E';
-
         /// <summary>数字框失焦：收掉"正在敲"的原文，回到规范化文本（"0." → "0"、".5" → "0.5"）。</summary>
         public void CommitNumberText()
         {
-            if (numberDraft is null)
-            {
-                return;
-            }
-            numberDraft = null;
-            OnPropertyChanged(nameof(NumberText));
+            McdocNumberTextCommitter.CommitNumberText(this);
         }
-        #endregion
 
-        private static bool numberCommitHookInstalled;
-
-        #region 方法
         /// <summary>
         /// 数字框失焦的收口。行模板里的 TextBox 在 McdocRows.xaml（DataTemplate，无 code-behind），
         /// 于是按控件类挂一次钩子：只认真身是节点的框，其余 TextBox 一律放过。
         /// </summary>
         internal static void EnsureNumberCommitHook()
         {
-            if (numberCommitHookInstalled)
-            {
-                return;
-            }
-            numberCommitHookInstalled = true;
-            System.Windows.EventManager.RegisterClassHandler(
-                typeof(System.Windows.Controls.TextBox),
-                System.Windows.UIElement.LostKeyboardFocusEvent,
-                new System.Windows.Input.KeyboardFocusChangedEventHandler(OnNumberEditorLostKeyboardFocus),
-                handledEventsToo: true);
-        }
-
-        private static void OnNumberEditorLostKeyboardFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs args)
-        {
-            if ((sender as System.Windows.FrameworkElement)?.DataContext is McdocTreeNode node)
-            {
-                node.CommitNumberText();
-            }
+            McdocNumberTextCommitter.EnsureNumberCommitHook();
         }
         #endregion
 
@@ -920,13 +987,24 @@ namespace CBHK.Utility.Data.Mcdoc
         }
 
         /// <summary>misode AnyHead：先选 JSON 类型（Boolean/Double/String/List/Struct），再给该类型的编辑器。</summary>
-        public ObservableCollection<EnumMember> AnyTypeOptions { get; set; }
+        public ObservableCollection<EnumMember> AnyTypeOptions
+        {
+            get => unionBranch?.AnyTypeOptions;
+            set
+            {
+                if (unionBranch is null && value is null)
+                {
+                    return;
+                }
+                Union.AnyTypeOptions = value;
+            }
+        }
 
         /// <summary>
         /// 当前选中分支的**稳定键**（小写 boolean/double/string/list/struct；哨兵回空）。
         /// 显示名可以大写/本地化，判据（值控件、写回通道、XAML 触发器）一律只看这个键。
         /// </summary>
-        public string AnyTypeKey => AnyTypeKeyOf(selectedAnyType);
+        public string AnyTypeKey => unionBranch?.AnyTypeKey;
         #endregion
 
         internal static string AnyTypeKeyOf(EnumMember option)
@@ -934,199 +1012,29 @@ namespace CBHK.Utility.Data.Mcdoc
                 ? null
                 : McdocHelpers.AnyBranchKey(Convert.ToString(option.Value?.LiteralValue));
 
-        private EnumMember selectedAnyType;
         public EnumMember SelectedAnyType
         {
-            get => selectedAnyType;
+            get => unionBranch?.SelectedAnyType;
             set
             {
-                if (Equals(selectedAnyType, value))
+                if (unionBranch is null && value is null)
                 {
                     return;
                 }
-                var previousKey = AnyTypeKeyOf(selectedAnyType);
-                selectedAnyType = value;
-                OnPropertyChanged();
-                OnPropertyChanged(nameof(AnyTypeKey));
-                // （未设置）哨兵：any 行的"没有值"就是这个键不存在（与枚举 / #[id] 下拉同一语义）。
-                // 顺序钉死（README「条目的（未设置）」）：静默删键 → 清镜像 → **最后**只发一次值通知。
-                // 以前这里直接 return，行上留着一个点了没反应的选项。
-                if (McdocUnionSwitch.IsUnsetOption(value))
-                {
-                    if (IsMapEntry)
-                    {
-                        // UnsetEntryValue 自己会清子级并把 ChildrenBuilt 钉成 true（键不在了，不该再重建）
-                        McdocCollectionEditor.Default.UnsetEntryValue(this);
-                        RaiseValueChanged();
-                    }
-                    else
-                    {
-                        McdocCollectionEditor.Default.ApplyEmptyValue(this);
-                    }
-                    return;
-                }
-                var type = McdocHelpers.AnyTypeOf(AnyTypeKeyOf(value));
-                if (type is null)
-                {
-                    return;
-                }
-                // 换 JSON 类型 = 这一行的"值编辑器 + 子级形状"一起换：旧类型建出来的子级必须当场作废。
-                // 漏掉这一步，切成 string 之后 struct 才有的「新键」子行还挂在下面（用户现场：
-                // "添加出来的子节点求解得不太对，因为交互控件不跟着类型走了"）。
-                ForgetChildren();
-                McdocCollectionEditor.Default.ApplyValue(this, BranchValue(previousKey, AnyTypeKeyOf(value), type));
-                // 值通知只刷摘要、既不重算 Head 也不碰子行：换类型必须抬结构变更，
-                // 让宿主按新形状重算这一行的编辑器与子行
-                StructureChanged?.Invoke(this);
+                Union.SelectedAnyType = value;
             }
         }
-
-        /// <summary>每个分支最后落过的值（切分支保值用；父级重建时要跟着搬到新实例）。</summary>
-        private readonly Dictionary<string, McdocJsonValue> anyBranchDrafts = new(StringComparer.Ordinal);
 
         #region 方法
         /// <summary>重建换了节点实例：把分支草稿搬过去，否则切回原分支只能拿到默认值。</summary>
         internal void AdoptAnyBranchDrafts(McdocTreeNode source)
         {
-            if (source?.anyBranchDrafts is not { Count: > 0 })
+            McdocUnionBranchController sourceBranch = source?.unionBranch;
+            if (sourceBranch is null || !sourceBranch.HasAnyBranchDrafts)
             {
                 return;
             }
-            foreach (var pair in source.anyBranchDrafts) anyBranchDrafts[pair.Key] = pair.Value;
-        }
-
-        /// <summary>
-        /// 切 any 分支时该落什么值（顺序即优先级）：
-        /// ① 现有值在新分支成立 → 原样留（比"是不是对象"更严，list/tuple 连条目一起判）；
-        /// ② 现有值是**用户/文档里的真值**（不等于上一支的默认值）→ 先标量互转、再走 getChange 搬运；
-        /// ③ 现有值只是上一支的默认壳 → 优先还目标分支的草稿（切走时记下的那一支的值）；
-        /// ④ 都没有 → getChange（无搬运规则时它自己就是默认值）/ Resolve 默认值。
-        /// 顺序钉死：草稿若排在当前值前面，"刚在别的分支敲的值"会被旧草稿顶掉（现场：String 打 true，切回 Boolean 是 false）。
-        /// </summary>
-        private McdocJsonValue BranchValue(string previousKey, string nextKey, McdocType nextType)
-        {
-            var current = Json;
-            var previousType = McdocHelpers.AnyTypeOf(previousKey);
-            if (current is not null && !string.IsNullOrEmpty(previousKey))
-            {
-                anyBranchDrafts[previousKey] = current;
-            }
-            var options = McdocDefaults.Options(Runtime);
-            McdocJsonValue draft = null;
-            var hasDraft = !string.IsNullOrEmpty(nextKey) && anyBranchDrafts.TryGetValue(nextKey, out draft);
-            // ① 当前值在新分支成立：原样留（一个字都不改）
-            if (current is not null && ValueFitsBranch(nextType, current))
-            {
-                return current;
-            }
-            // ② 当前值是"用户/文档里的真值"（不是上一支的默认壳）→ 先转它、再搬它，别被草稿顶掉。
-            //    顺序不能反：反了就是"刚在 String 里打 true，切回 Boolean 却是 false"。
-            if (current is not null && !IsBranchDefault(previousKey, current))
-            {
-                if (CoerceScalar(nextType, current) is { } coerced)
-                {
-                    return coerced;
-                }
-                if (previousType is not null)
-                {
-                    return McdocHelpers.GetChange(nextType, previousType, current, options);
-                }
-            }
-            // ③ 当前值只是上一支的默认值（用户没动过）→ 优先用目标分支的草稿，把之前敲的还回去
-            if (hasDraft && ValueFitsBranch(nextType, draft))
-            {
-                return draft;
-            }
-            // ④ 都没有：getChange（无搬运规则时它自己就是新分支默认值）
-            if (current is not null && previousType is not null)
-            {
-                return McdocHelpers.GetChange(nextType, previousType, current, options);
-            }
-            return McdocDefaults.Resolve(nextType, Runtime);
-        }
-
-        /// <summary>
-        /// 这个值是不是"上一个分支的默认值"（= 用户没在那一支动过）。
-        /// 用来决定切走时"优先转当前值"还是"优先还草稿"：默认壳不该压过用户真正敲过的草稿。
-        /// </summary>
-        private bool IsBranchDefault(string branchKey, McdocJsonValue value)
-        {
-            if (value is null || string.IsNullOrEmpty(branchKey))
-            {
-                return false;
-            }
-            var type = McdocHelpers.AnyTypeOf(branchKey);
-            if (type is null)
-            {
-                return false;
-            }
-            var fallback = McdocDefaults.Resolve(type, Runtime);
-            return fallback is not null
-                && string.Equals(McdocJsonFormatter.Format(fallback), McdocJsonFormatter.Format(value), StringComparison.Ordinal);
-        }
-
-        private static bool ValueFitsBranch(McdocType type, McdocJsonValue value)
-            => type is not null && value is not null && McdocUnionSwitch.ValueFitsMember(type, value, null);
-
-        /// <summary>
-        /// 标量互转：只在"能解析"时返回，不猜（注意会规范化文本形态：`"007"`→`7`、`"1.50"`→`1.5`、
-        /// `true`→`1`、`5`→`true`）。
-        /// </summary>
-        private static McdocJsonValue CoerceScalar(McdocType nextType, McdocJsonValue value)
-        {
-            if (nextType is null || value is null)
-            {
-                return null;
-            }
-            switch (nextType.Kind)
-            {
-                case McdocTypeKind.Double:
-                case McdocTypeKind.Float:
-                case McdocTypeKind.Int:
-                case McdocTypeKind.Long:
-                case McdocTypeKind.Short:
-                case McdocTypeKind.Byte:
-                    if (value.Kind == McdocJsonKind.Boolean)
-                    {
-                        return McdocJsonValue.Number(value.BooleanValue ? 1 : 0, true);
-                    }
-                    if (value.Kind != McdocJsonKind.String)
-                    {
-                        return null;
-                    }
-                    return decimal.TryParse(value.StringValue, System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out var number)
-                        ? McdocJsonValue.Number(number, number == decimal.Truncate(number))
-                        : null;
-                case McdocTypeKind.String:
-                    if (value.Kind == McdocJsonKind.Number)
-                    {
-                        return McdocJsonValue.String(Convert.ToString(value.NumberValue,
-                            System.Globalization.CultureInfo.InvariantCulture));
-                    }
-                    return value.Kind == McdocJsonKind.Boolean
-                        ? McdocJsonValue.String(value.BooleanValue ? "true" : "false")
-                        : null;
-                case McdocTypeKind.Boolean:
-                    if (value.Kind == McdocJsonKind.Number)
-                    {
-                        return McdocJsonValue.Boolean(value.NumberValue != 0m);
-                    }
-                    return value.Kind == McdocJsonKind.String && bool.TryParse(value.StringValue, out var flag)
-                        ? McdocJsonValue.Boolean(flag)
-                        : null;
-                default:
-                    return null;
-            }
-        }
-
-        /// <summary>值的形状换了：旧形状的子级一个都不留（残留行既点不动，又违反"键 ↔ 行双射"）。</summary>
-        private void ForgetChildren()
-        {
-            Children.Clear();
-            Items.Clear();
-            SelectedUnionChildren.Clear();
-            ChildrenBuilt = false;
+            Union.AdoptAnyBranchDrafts(sourceBranch);
         }
 
         /// <summary>建树期直接落枚举选中项（不触发 ValueChanged）。</summary>
@@ -1143,28 +1051,13 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         internal void EnsureAnyUnsetOption()
         {
-            if (IsRequired || AnyTypeOptions is not { Count: > 0 } options)
-            {
-                return;
-            }
-            if (McdocUnionSwitch.IsUnsetOption(options[0]))
-            {
-                return;
-            }
-            options.Insert(0, new EnumMember
-            {
-                Name = McdocNodePresenter.UnsetLabel,
-                Value = new MetaValue { LiteralValue = -1 }
-            });
-            // 不在这里预选：json 为 null 的行，FillAnyTypeOptions 建树期就已经把哨兵选好了
-            // （那时 IsRequired 还是默认必选，哨兵本来就在候选表里），预选对已有值的行只会把下拉拨回未设置
+            unionBranch?.EnsureAnyUnsetOption();
         }
 
         /// <summary>建树期直接落选中项（不触发回写）。</summary>
         public void SetAnyTypeSilently(EnumMember option)
         {
-            selectedAnyType = option;
-            OnPropertyChanged(nameof(SelectedAnyType));
+            Union.SetAnyTypeSilently(option);
         }
 
         /// <summary>
@@ -1173,8 +1066,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         internal void SetUnionTypeSilently(EnumMember option)
         {
-            selectedUnionTypeName = option;
-            OnPropertyChanged(nameof(SelectedUnionTypeName));
+            Union.SetUnionTypeSilently(option);
         }
         #endregion
 
@@ -1182,54 +1074,44 @@ namespace CBHK.Utility.Data.Mcdoc
         /// 这次分支选中是**用户在行上选的**（而不是按 JSON 值猜出来的默认支）。
         /// 重建时"按值猜"会在并列时退回第一个成员，把用户的选择顶掉 —— 有了这个标志，显式选择优先。
         /// </summary>
-        public bool UnionSelectionExplicit { get; set; }
-
-        private EnumMember selectedUnionTypeName;
-        public EnumMember SelectedUnionTypeName
+        public bool UnionSelectionExplicit
         {
-            get => selectedUnionTypeName;
+            get => unionBranch?.UnionSelectionExplicit ?? false;
             set
             {
-                if (Equals(selectedUnionTypeName, value))
+                if (unionBranch is null && !value)
                 {
                     return;
                 }
-                var previous = selectedUnionTypeName;
-                // 切走之前的成员类型：分支子树的 getChange 要拿它当"旧类型"，否则 X↔[X] / {k:X}↔X
-                // 的搬运规则永远不成立（旧类型是 union 声明，跟哪个成员都不"同型"）。
-                var previousMember = SelectedUnionMember;
-                selectedUnionTypeName = value;
-                // 切成员只有一条规则：旧成员声明、新成员不声明的键要剪掉。
-                // 以前只有 SwitchTo 里做，走下拉/重建这条 setter 路径时旧键会留在文档里（现场：terms 残影）。
-                var changed = McdocUnionSwitch.ResetSelectedBranch(this, previous, value);
-                // 先重建再通知：行上的 Head 是按当前分支算的，通知里重算时必须已经能看到新分支
-                if (!suppressUnionRebuild)
+                Union.UnionSelectionExplicit = value;
+            }
+        }
+
+        public EnumMember SelectedUnionTypeName
+        {
+            get => unionBranch?.SelectedUnionTypeName;
+            set
+            {
+                if (unionBranch is null && value is null)
                 {
-                    RebuildUnionBranch(previousMember);
+                    return;
                 }
-                OnPropertyChanged();
-                // 分支改写真的动过文档（剪键/补默认结构）→ 必须走值通知：文本同步与"这一支的重建"
-                // 都挂在这条通道上。以前这里一声不响，下拉切到 Modifier 支后右侧 JSON 停在 {}、
-                // 行也停在上一支（截图现场）。SwitchTo 会压住这条、在自己的收尾里只发一次。
-                if (changed)
-                {
-                    RaiseValueChanged();
-                }
+                Union.SelectedUnionTypeName = value;
             }
         }
 
         #region 方法
-        /// <summary>
-        /// 把分支节点摆进 SelectedUnionChildren：结构分支摊平成字段行（与旧管线一致），
-        /// 其它（标量/列表/枚举）作为一行无标签的壳。初始化与"切换分支"共用这一处，避免两套行为。
-        /// </summary>
         /// <summary>切换分支的行状态由 UnionNodePresenter 负责（节点不再按类型分派）。</summary>
         internal void ApplyUnionBranch(McdocTreeNode branchNode)
-            => McdocPresenterRegistry.Default.ApplyBranch(this, branchNode);
+        {
+            Union.ApplyUnionBranch(branchNode);
+        }
 
         /// <summary>撤销分支（成员解不出来时回到 unset）：分支子级与镜像一起清掉。</summary>
         internal void ClearUnionBranch()
-            => McdocPresenterRegistry.Default.ClearBranch(this);
+        {
+            Union.ClearUnionBranch();
+        }
 
         /// <summary>
         /// 用户切了分支：把文档值转成该分支的形状（标量 ↔ 结构）。
@@ -1239,41 +1121,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         internal void ConvertJsonToSelectedBranch(McdocType previousMember = null, bool replaceWhenUnfit = false)
         {
-            var members = Type?.Members;
-            var index = SelectedUnionMemberIndex();
-            if (members is null || index < 0 || index >= members.Count)
-            {
-                return;
-            }
-            // 旧类型 = 切走的那个成员（不是 union 声明）：getChange 的四条搬运规则全靠它判"同型"
-            var converted = McdocHelpers.GetChange(members[index], previousMember ?? DeclaredType ?? Type, Json);
-            if (converted is null)
-            {
-                return;
-            }
-            if (Json is not null)
-            {
-                // 形状相同：默认一个字都不动（不替用户改数据）。但**值落不进这一支**时必须转换 ——
-                // 否则文档与分支各说一套（[int] 切到 [string] 支，行上一条条"值与类型不符"）。
-                if (converted.Kind == Json.Kind && !replaceWhenUnfit)
-                {
-                    return;
-                }
-                if (replaceWhenUnfit && McdocUnionSwitch.ValueFitsMember(members[index], Json, null))
-                {
-                    return;
-                }
-            }
-            // 顺序与值回写一致：EnsurePath → 改 node.Json → WriteIntoParent（颠倒会把父级 null 写回去）
-            McdocCollectionEditor.Default.EnsurePath(this);
-            Json = converted;
-            McdocCollectionEditor.Default.WriteIntoParent(this, converted);
-            // 与 misode 一致：onSelect 里就是 makeEdit(getChange(newBranch, oldBranch, node))——
-            // 切分支当场把文档整成新分支的形状。文本同步由宿主做（不再触发重建）。
-            if (!SuppressValueNotifications)
-            {
-                ValueChanged?.Invoke(this);
-            }
+            Union.ConvertJsonToSelectedBranch(previousMember, replaceWhenUnfit);
         }
 
         /// <summary>
@@ -1283,103 +1131,7 @@ namespace CBHK.Utility.Data.Mcdoc
         /// </summary>
         internal void RefreshUnionBranchMirror()
         {
-            if (Type?.Kind != McdocTypeKind.Union)
-            {
-                return;
-            }
-            var wasSuppressed = SuppressValueNotifications;
-            SuppressValueNotifications = true;   // 这不是用户编辑
-            try
-            {
-                // 结构/列表/any 分支：分支节点有自己的 JSON，派生完再镜像过来。
-                // 标量分支（ScalarEditorKind 非空）没有分支子行，镜像落在这个 return 之后的枚举挑选上。
-                if (ScalarEditorKind is null && SelectedUnionBranchNode is { } branch)
-                {
-                    if (branch.Json is null && Json is not null)
-                    {
-                        branch.Json = Json;
-                    }
-                    branch.SyncScalarFromJson();
-                    SelectedEnumOption = branch.SelectedEnumOption;
-                    return;
-                }
-                // bool 分支：切过去时文档里还没有值（分支是用 null 建的），两个按钮都是"没选中"；
-                // 值一旦落盘必须回填，否则值通道会把"两个都没选中"当成用户取消选中 →
-                // 刚选中的分支立刻被退回（未设置）（现场：attributes 的 bool 条目切不回 Boolean）。
-                if (ScalarEditorKind == "Bool" && Json is { Kind: McdocJsonKind.Boolean } booleanValue)
-                {
-                    SetBoolSilently(booleanValue.BooleanValue);
-                    return;
-                }
-                // 标量分支是镜像到本行的（没有分支子级）：直接按本行的值挑选中项，缺值就回（未设置）
-                if (EnumOptionList is not { Count: > 0 } options)
-                {
-                    return;
-                }
-                var text = Json is { Kind: McdocJsonKind.String } value ? value.StringValue : null;
-                var match = text is null
-                    ? null
-                    : options.FirstOrDefault(option => Convert.ToString(option.Value?.LiteralValue) == text);
-                if (match is not null)
-                {
-                    SelectedEnumOption = match;
-                }
-                else if (Json is null)
-                {
-                    SelectedEnumOption = options[0];
-                }
-            }
-            finally
-            {
-                SuppressValueNotifications = wasSuppressed;
-            }
-        }
-
-        /// <summary>按当前选中的成员名重建分支子树；值不兼容时用 GetChange 尽量保留旧值。</summary>
-        private void RebuildUnionBranch(McdocType previousMember)
-        {
-            var members = Type?.Members;
-            if (members is null || members.Count == 0 || UnionBranchBuilder is null)
-            {
-                return;
-            }
-
-            var index = SelectedUnionMemberIndex();
-            if (index < 0 || index >= members.Count)
-            {
-                return;
-            }
-            var member = members[index];
-
-            suppressUnionRebuild = true;
-            try
-            {
-                SelectedUnionMember = member;
-                ApplyUnionBranch(UnionBranchBuilder(member, Json, previousMember));
-            }
-            finally
-            {
-                suppressUnionRebuild = false;
-            }
-        }
-
-        /// <summary>成员下拉项对应 Type.Members 的下标（Value 里存的就是下标）。</summary>
-        private int SelectedUnionMemberIndex()
-        {
-            var raw = selectedUnionTypeName?.Value?.LiteralValue;
-            if (raw is int index)
-            {
-                return index;
-            }
-            if (raw is decimal number)
-            {
-                return (int)number;
-            }
-            if (raw is string text && int.TryParse(text, out var parsed))
-            {
-                return parsed;
-            }
-            return -1;
+            Union.RefreshUnionBranchMirror();
         }
 
         /// <summary>建树期/物化期直接落 bool 选中态（不触发回写）。</summary>
@@ -1425,7 +1177,7 @@ namespace CBHK.Utility.Data.Mcdoc
         #endregion
 
         #region 方法
-        private void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        internal void OnPropertyChanged([CallerMemberName] string propertyName = null)
         {
             if (notifyDepth >= NotifyDepthLimit)
             {

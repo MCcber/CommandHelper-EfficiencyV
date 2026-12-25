@@ -1,4 +1,5 @@
 ﻿using CBHK.Model.DisplayEntitiesAnimation;
+using CBHK.Utility.Common;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Navigation.Regions;
@@ -20,6 +21,9 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
     private readonly DisplayEntitiesSolutionCatalog catalog;
     private readonly IDisplayEntitiesSolutionWorkspace solutionWorkspace;
     private readonly IDisplayEntitiesDialogService dialogs;
+    private readonly LocalizedLanguageSubscription languageSubscription;
+    private LocalizedMessage statusDescriptor = LocalizedMessage.Template("Message.DisplayEntities.Ready", "就绪");
+    private LocalizedMessage footerInfoDescriptor;
 
     /// <summary>当前筛选与排序后显示在列表里的解决方案卡片。</summary>
     public ObservableCollection<DisplayEntitiesSolutionCard> Solutions { get; } = [];
@@ -36,7 +40,7 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
     private DisplayEntitiesSolutionCard selectedSolution;
 
     [ObservableProperty]
-    private string statusMessage = "就绪";
+    private string statusMessage = LocalizedMessageFacade.Format("Message.DisplayEntities.Ready", "就绪");
 
     [ObservableProperty]
     private string footerInfo = string.Empty;
@@ -55,13 +59,47 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         this.catalog = catalog;
         this.solutionWorkspace = solutionWorkspace;
         this.dialogs = dialogs;
+        languageSubscription = new LocalizedLanguageSubscription(RefreshLocalizedText);
     }
 
-    /// <summary>视图加载时开始跟踪主题并重新扫描解决方案目录。</summary>
+    /// <summary>视图加载时开始跟踪主题与语言切换，并重新扫描解决方案目录。</summary>
     public override void OnViewLoaded()
     {
         base.OnViewLoaded();
+        languageSubscription.Subscribe();
+        RefreshLocalizedText();
         Refresh();
+    }
+
+    /// <summary>视图卸载时解除语言切换订阅。</summary>
+    public override void OnViewUnloaded()
+    {
+        languageSubscription.Unsubscribe();
+        base.OnViewUnloaded();
+    }
+
+    private void RefreshLocalizedText()
+    {
+        if (statusDescriptor is not null)
+        {
+            StatusMessage = statusDescriptor.Resolve();
+        }
+        if (footerInfoDescriptor is not null)
+        {
+            FooterInfo = footerInfoDescriptor.Resolve();
+        }
+    }
+
+    private void SetStatus(LocalizedMessage message)
+    {
+        statusDescriptor = message;
+        StatusMessage = message is null ? string.Empty : message.Resolve();
+    }
+
+    private void SetFooterInfo(LocalizedMessage message)
+    {
+        footerInfoDescriptor = message;
+        FooterInfo = message is null ? string.Empty : message.Resolve();
     }
 
     partial void OnSearchTextChanged(string value)
@@ -84,9 +122,9 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
     {
         int skipped = catalog.Scan();
         ApplyFilterAndSort();
-        StatusMessage = skipped > 0
-            ? $"已扫描：{catalog.Count} 个解决方案，跳过 {skipped} 个无效文件"
-            : $"已扫描：{catalog.Count} 个解决方案";
+        SetStatus(skipped > 0
+            ? LocalizedMessage.Template("Message.DisplayEntities.ScanCompletedWithSkipped", "已扫描：{count} 个解决方案，跳过 {skipped} 个无效文件", ("count", catalog.Count), ("skipped", skipped))
+            : LocalizedMessage.Template("Message.DisplayEntities.ScanCompleted", "已扫描：{count} 个解决方案", ("count", catalog.Count)));
     }
 
     /// <summary>扫描按钮：重新扫描解决方案目录。</summary>
@@ -126,7 +164,9 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         DisplayEntitiesSolution imported = solutionWorkspace.ImportSolution(sourcePath, out string error, out List<string> skippedScenes);
         if (imported is null)
         {
-            StatusMessage = error ?? "导入失败";
+            SetStatus(error is null
+                ? LocalizedMessage.Template("Message.DisplayEntities.ImportFailed", "导入失败")
+                : LocalizedMessage.Raw(error));
             dialogs.ShowMessage("导入解决方案", StatusMessage);
             return;
         }
@@ -135,12 +175,18 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         SelectedSolution = FindCard(imported.FilePath);
         if (skippedScenes.Count == 0)
         {
-            StatusMessage = $"已导入解决方案：{imported.Name}（{imported.Scenes.Count} 个场景）";
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.ImportCompleted", "已导入解决方案：{name}（{sceneCount} 个场景）", ("name", imported.Name), ("sceneCount", imported.Scenes.Count)));
             return;
         }
-        StatusMessage = $"已导入解决方案：{imported.Name}（{imported.Scenes.Count} 个场景，跳过 {skippedScenes.Count} 个缺失或无效场景）";
+        SetStatus(LocalizedMessage.Template("Message.DisplayEntities.ImportCompletedWithSkipped", "已导入解决方案：{name}（{sceneCount} 个场景，跳过 {skippedCount} 个缺失或无效场景）", ("name", imported.Name), ("sceneCount", imported.Scenes.Count), ("skippedCount", skippedScenes.Count)));
         List<string> skippedLines = skippedScenes.Select(item => $"• {item}").ToList();
-        string message = $"已导入解决方案“{imported.Name}”，以下 {skippedScenes.Count} 个场景未复制：{Environment.NewLine}{Environment.NewLine}{string.Join(Environment.NewLine, skippedLines)}{Environment.NewLine}{Environment.NewLine}其余场景已复制，跳过的条目未写入解决方案清单。";
+        string skippedItems = Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, skippedLines) + Environment.NewLine + Environment.NewLine;
+        string message = LocalizedMessageFacade.Format(
+            "Message.DisplayEntities.ImportSkippedDetails",
+            "已导入解决方案“{name}”，以下 {skippedCount} 个场景未复制：{items}其余场景已复制，跳过的条目未写入解决方案清单。",
+            ("name", imported.Name),
+            ("skippedCount", skippedScenes.Count),
+            ("items", skippedItems));
         dialogs.ShowMessage("导入解决方案", message);
     }
 
@@ -153,9 +199,9 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
             Solutions.Add(card);
         }
         SelectedSolution = FindCard(selectedPath);
-        FooterInfo = Solutions.Count == catalog.Count
-            ? $"共 {catalog.Count} 个解决方案"
-            : $"筛选出 {Solutions.Count} 个，共 {catalog.Count} 个解决方案";
+        SetFooterInfo(Solutions.Count == catalog.Count
+            ? LocalizedMessage.Template("Message.DisplayEntities.FooterTotal", "共 {count} 个解决方案", ("count", catalog.Count))
+            : LocalizedMessage.Template("Message.DisplayEntities.FooterFiltered", "筛选出 {shown} 个，共 {total} 个解决方案", ("shown", Solutions.Count), ("total", catalog.Count)));
     }
 
     private DisplayEntitiesSolutionCard FindCard(string path) => path is null ? null
@@ -178,16 +224,16 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
             DisplayEntitiesSolutionCard card = FindCard(solution.FilePath);
             if (card is null)
             {
-                StatusMessage = "创建解决方案失败：无法找到新建文件";
+                SetStatus(LocalizedMessage.Template("Message.DisplayEntities.CreateSolutionFileMissing", "创建解决方案失败：无法找到新建文件"));
                 return;
             }
             SelectedSolution = card;
-            StatusMessage = $"已创建解决方案：{solution.Name}";
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.CreateSolutionCompleted", "已创建解决方案：{name}", ("name", solution.Name)));
             OpenSolution(card);
         }
         catch (Exception ex)
         {
-            StatusMessage = $"创建解决方案失败：{ex.Message}";
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.CreateSolutionFailed", "创建解决方案失败：{error}", ("error", ex.Message)));
         }
     }
 
@@ -210,10 +256,10 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         if (!File.Exists(card.FilePath))
         {
             Refresh();
-            StatusMessage = "无法打开解决方案：文件不存在";
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.SolutionFileNotFound", "无法打开解决方案：文件不存在"));
             return;
         }
-        navigation.OpenEditor(card.FilePath, error => StatusMessage = $"无法打开编辑器：{error}");
+        navigation.OpenEditor(card.FilePath, error => SetStatus(LocalizedMessage.Template("Message.DisplayEntities.OpenEditorFailed", "无法打开编辑器：{error}", ("error", error))));
     }
 
     /// <summary>切换收藏并写入 %LOCALAPPDATA%\CBHK\DisplayEntitiesAnimation\home.json。</summary>
@@ -227,11 +273,13 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         string error = catalog.ToggleFavorite(card);
         if (error is not null)
         {
-            StatusMessage = $"收藏保存失败：{error}";
-            dialogs.ShowMessage("收藏", $"无法保存收藏设置：{error}");
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.FavoriteSaveFailed", "收藏保存失败：{error}", ("error", error)));
+            dialogs.ShowMessage("收藏", LocalizedMessageFacade.Format("Message.DisplayEntities.FavoriteSettingsSaveFailed", "无法保存收藏设置：{error}", ("error", error)));
             return;
         }
-        StatusMessage = card.IsFavorite ? $"已添加到收藏：{card.Name}" : $"已取消收藏：{card.Name}";
+        SetStatus(card.IsFavorite
+            ? LocalizedMessage.Template("Message.DisplayEntities.FavoriteAdded", "已添加到收藏：{name}", ("name", card.Name))
+            : LocalizedMessage.Template("Message.DisplayEntities.FavoriteRemoved", "已取消收藏：{name}", ("name", card.Name)));
     }
 
     /// <summary>校验重命名后的解决方案文件名；合法返回 null，否则返回中文错误说明。</summary>
@@ -240,7 +288,7 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         DisplayEntitiesSolutionCard card = SelectedSolution;
         if (card is null)
         {
-            return "未选择解决方案";
+            return LocalizedMessageFacade.Format("Message.DisplayEntities.NoSolutionSelected", "未选择解决方案");
         }
         return catalog.ValidateRename(card, input);
     }
@@ -272,14 +320,14 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         string error = catalog.TryRename(card, input, out string favoriteWarning);
         if (error is not null)
         {
-            StatusMessage = $"重命名失败：{error}";
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.RenameFailed", "重命名失败：{error}", ("error", error)));
             return;
         }
         Refresh();
         SelectedSolution = FindCard(card.Solution.FilePath);
-        StatusMessage = string.IsNullOrEmpty(favoriteWarning)
-            ? $"已重命名解决方案：{card.Solution.Name}"
-            : $"已重命名解决方案：{card.Solution.Name}（{favoriteWarning}）";
+        SetStatus(string.IsNullOrEmpty(favoriteWarning)
+            ? LocalizedMessage.Template("Message.DisplayEntities.RenameCompleted", "已重命名解决方案：{name}", ("name", card.Solution.Name))
+            : LocalizedMessage.Template("Message.DisplayEntities.RenameCompletedWithWarning", "已重命名解决方案：{name}（{warning}）", ("name", card.Solution.Name), ("warning", favoriteWarning)));
     }
 
     /// <summary>创建副本：新文件夹内深拷贝 .mcsln 与引用场景并重写相对路径。</summary>
@@ -294,13 +342,15 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         DisplayEntitiesSolution copy = solutionWorkspace.DuplicateSolution(card.Solution, out string error);
         if (copy is null)
         {
-            StatusMessage = error ?? "创建副本失败";
+            SetStatus(error is null
+                ? LocalizedMessage.Template("Message.DisplayEntities.DuplicateFailed", "创建副本失败")
+                : LocalizedMessage.Raw(error));
             return;
         }
         string name = copy.Name;
         Refresh();
         SelectedSolution = FindCard(copy.FilePath);
-        StatusMessage = $"已创建副本：{name}";
+        SetStatus(LocalizedMessage.Template("Message.DisplayEntities.DuplicateCompleted", "已创建副本：{name}", ("name", name)));
     }
 
     /// <summary>移除按钮：弹出确认框，确认后移除选中的解决方案。</summary>
@@ -312,7 +362,7 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         {
             return;
         }
-        if (dialogs.Confirm("移除", $"确定要移除解决方案“{card.Name}”吗？仅删除 .mcsln 文件，引用的场景文件会保留。", "移除"))
+        if (dialogs.Confirm("移除", LocalizedMessageFacade.Format("Message.DisplayEntities.RemoveConfirm", "确定要移除解决方案“{name}”吗？仅删除 .mcsln 文件，引用的场景文件会保留。", ("name", card.Name)), "移除"))
         {
             RemoveSelectedSolution();
         }
@@ -330,13 +380,13 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         string error = catalog.Remove(card, out string favoriteWarning);
         if (error is not null)
         {
-            StatusMessage = $"移除解决方案失败：{error}";
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.RemoveFailed", "移除解决方案失败：{error}", ("error", error)));
             return;
         }
         Refresh();
-        StatusMessage = string.IsNullOrEmpty(favoriteWarning)
-            ? $"已移除解决方案：{name}（场景文件已保留）"
-            : $"已移除解决方案：{name}（场景文件已保留，{favoriteWarning}）";
+        SetStatus(string.IsNullOrEmpty(favoriteWarning)
+            ? LocalizedMessage.Template("Message.DisplayEntities.RemoveCompleted", "已移除解决方案：{name}（场景文件已保留）", ("name", name))
+            : LocalizedMessage.Template("Message.DisplayEntities.RemoveCompletedWithWarning", "已移除解决方案：{name}（场景文件已保留，{warning}）", ("name", name), ("warning", favoriteWarning)));
     }
 
     /// <summary>运行按钮：从磁盘读取选中的 .mcsln，检查场景引用与节点结构并汇总报告。</summary>
@@ -351,27 +401,34 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         if (!File.Exists(card.FilePath))
         {
             Refresh();
-            StatusMessage = "运行检查失败：解决方案文件不存在";
-            dialogs.ShowMessage("运行检查", "解决方案文件不存在。");
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.CheckSolutionFileMissing", "运行检查失败：解决方案文件不存在"));
+            dialogs.ShowMessage("运行检查", LocalizedMessageFacade.Format("Message.DisplayEntities.SolutionFileMissingBody", "解决方案文件不存在。"));
             return;
         }
         if (!solutionWorkspace.TryLoadSolution(card.FilePath, out DisplayEntitiesSolution solution, out string error))
         {
-            StatusMessage = $"运行检查失败：{error}";
-            dialogs.ShowMessage("运行检查", $"无法读取解决方案：{error}");
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.CheckFailed", "运行检查失败：{error}", ("error", error)));
+            dialogs.ShowMessage("运行检查", LocalizedMessageFacade.Format("Message.DisplayEntities.ReadSolutionFailed", "无法读取解决方案：{error}", ("error", error)));
             return;
         }
         DisplayEntitiesSolutionValidationReport report = DisplayEntitiesSolutionValidator.Validate(solution);
         if (!report.HasIssues)
         {
-            dialogs.ShowMessage("运行检查", $"解决方案“{solution.Name}”检查通过：{report.SceneCount} 个场景，{report.NodeCount} 个节点。");
-            StatusMessage = $"运行检查通过：{report.SceneCount} 个场景，{report.NodeCount} 个节点";
+            dialogs.ShowMessage("运行检查", LocalizedMessageFacade.Format("Message.DisplayEntities.CheckPassedDialog", "解决方案“{name}”检查通过：{sceneCount} 个场景，{nodeCount} 个节点。", ("name", solution.Name), ("sceneCount", report.SceneCount), ("nodeCount", report.NodeCount)));
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.CheckPassed", "运行检查通过：{sceneCount} 个场景，{nodeCount} 个节点", ("sceneCount", report.SceneCount), ("nodeCount", report.NodeCount)));
             return;
         }
         int issueCount = report.Issues.Count;
-        string message = $"发现 {issueCount} 个问题（可读取 {report.SceneCount} 个场景，{report.NodeCount} 个节点）：{Environment.NewLine}{Environment.NewLine}{FormatIssueList(report.Issues)}";
+        string issueItems = Environment.NewLine + Environment.NewLine + FormatIssueList(report.Issues);
+        string message = LocalizedMessageFacade.Format(
+            "Message.DisplayEntities.CheckFoundIssuesDetails",
+            "发现 {issueCount} 个问题（可读取 {sceneCount} 个场景，{nodeCount} 个节点）：{items}",
+            ("issueCount", issueCount),
+            ("sceneCount", report.SceneCount),
+            ("nodeCount", report.NodeCount),
+            ("items", issueItems));
         dialogs.ShowMessage("运行检查", message);
-        StatusMessage = $"运行检查完成：发现 {issueCount} 个问题";
+        SetStatus(LocalizedMessage.Template("Message.DisplayEntities.CheckCompletedWithIssues", "运行检查完成：发现 {issueCount} 个问题", ("issueCount", issueCount)));
     }
 
     /// <summary>移除缺失项按钮：确认后从选中方案的 .mcsln 中移除缺失或无法解析的场景引用，不删除磁盘文件；当前无法读取的场景保留并在弹窗说明。</summary>
@@ -386,36 +443,47 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         if (!File.Exists(card.FilePath))
         {
             Refresh();
-            StatusMessage = "移除缺失项失败：解决方案文件不存在";
-            dialogs.ShowMessage("移除缺失项", "解决方案文件不存在。");
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.RemoveMissingFileMissing", "移除缺失项失败：解决方案文件不存在"));
+            dialogs.ShowMessage("移除缺失项", LocalizedMessageFacade.Format("Message.DisplayEntities.SolutionFileMissingBody", "解决方案文件不存在。"));
             return;
         }
         if (!solutionWorkspace.TryLoadSolution(card.FilePath, out DisplayEntitiesSolution solution, out string error))
         {
-            StatusMessage = $"移除缺失项失败：{error}";
-            dialogs.ShowMessage("移除缺失项", $"无法读取解决方案：{error}");
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.RemoveMissingFailed", "移除缺失项失败：{error}", ("error", error)));
+            dialogs.ShowMessage("移除缺失项", LocalizedMessageFacade.Format("Message.DisplayEntities.ReadSolutionFailed", "无法读取解决方案：{error}", ("error", error)));
             return;
         }
         DisplayEntitiesSolutionValidationReport report = DisplayEntitiesSolutionValidator.Validate(solution);
         if (!report.HasIssues)
         {
-            dialogs.ShowMessage("移除缺失项", "所选解决方案没有缺失或无效的场景引用。");
-            StatusMessage = $"没有需要移除的缺失项：{card.Name}";
+            dialogs.ShowMessage("移除缺失项", LocalizedMessageFacade.Format("Message.DisplayEntities.NoMissingReferences", "所选解决方案没有缺失或无效的场景引用。"));
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.NoMissingItems", "没有需要移除的缺失项：{name}", ("name", card.Name)));
             return;
         }
         List<DisplayEntitiesSceneIssue> removable = report.Issues.Where(issue => issue.CanRemove).ToList();
         List<DisplayEntitiesSceneIssue> unreadable = report.Issues.Where(issue => !issue.CanRemove).ToList();
         if (removable.Count == 0)
         {
-            string blockedMessage = $"以下 {unreadable.Count} 个场景当前无法读取，未移除任何条目（可稍后重试）：{Environment.NewLine}{Environment.NewLine}{FormatIssueList(unreadable)}";
+            string blockedItems = Environment.NewLine + Environment.NewLine + FormatIssueList(unreadable);
+            string blockedMessage = LocalizedMessageFacade.Format(
+                "Message.DisplayEntities.UnreadableScenesBlocked",
+                "以下 {unreadableCount} 个场景当前无法读取，未移除任何条目（可稍后重试）：{items}",
+                ("unreadableCount", unreadable.Count),
+                ("items", blockedItems));
             dialogs.ShowMessage("移除缺失项", blockedMessage);
-            StatusMessage = $"没有可移除的缺失项：{card.Name}（{unreadable.Count} 个场景暂时无法读取）";
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.NoRemovableItems", "没有可移除的缺失项：{name}（{unreadableCount} 个场景暂时无法读取）", ("name", card.Name), ("unreadableCount", unreadable.Count)));
             return;
         }
-        string message = $"以下场景引用缺失或无效，确定从解决方案“{solution.Name}”中移除吗？仅删除清单条目，不删除磁盘文件。{Environment.NewLine}{Environment.NewLine}{FormatIssueList(removable)}";
+        string removableItems = Environment.NewLine + Environment.NewLine + FormatIssueList(removable);
+        string message = LocalizedMessageFacade.Format(
+            "Message.DisplayEntities.RemoveMissingConfirm",
+            "以下场景引用缺失或无效，确定从解决方案“{name}”中移除吗？仅删除清单条目，不删除磁盘文件。{items}",
+            ("name", solution.Name),
+            ("items", removableItems));
         if (unreadable.Count > 0)
         {
-            message += $"{Environment.NewLine}{Environment.NewLine}另有 {unreadable.Count} 个场景当前无法读取，将保留在清单中。";
+            message += Environment.NewLine + Environment.NewLine
+                + LocalizedMessageFacade.Format("Message.DisplayEntities.RemoveMissingConfirmUnreadable", "另有 {unreadableCount} 个场景当前无法读取，将保留在清单中。", ("unreadableCount", unreadable.Count));
         }
         if (!dialogs.Confirm("移除缺失项", message, "移除"))
         {
@@ -439,16 +507,16 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         }
         catch (Exception ex)
         {
-            StatusMessage = $"移除缺失项失败：{ex.Message}";
-            dialogs.ShowMessage("移除缺失项", $"保存失败：{ex.Message}");
+            SetStatus(LocalizedMessage.Template("Message.DisplayEntities.RemoveMissingFailed", "移除缺失项失败：{error}", ("error", ex.Message)));
+            dialogs.ShowMessage("移除缺失项", LocalizedMessageFacade.Format("Message.DisplayEntities.SaveFailed", "保存失败：{error}", ("error", ex.Message)));
             return;
         }
         string name = solution.Name;
         Refresh();
         SelectedSolution = FindCard(card.FilePath);
-        StatusMessage = unreadable.Count == 0
-            ? $"已移除 {removedCount} 个缺失项：{name}"
-            : $"已移除 {removedCount} 个缺失项：{name}（保留 {unreadable.Count} 个暂时无法读取的场景）";
+        SetStatus(unreadable.Count == 0
+            ? LocalizedMessage.Template("Message.DisplayEntities.RemoveMissingCompleted", "已移除 {removedCount} 个缺失项：{name}", ("removedCount", removedCount), ("name", name))
+            : LocalizedMessage.Template("Message.DisplayEntities.RemoveMissingCompletedWithKept", "已移除 {removedCount} 个缺失项：{name}（保留 {unreadableCount} 个暂时无法读取的场景）", ("removedCount", removedCount), ("name", name), ("unreadableCount", unreadable.Count)));
     }
 
     /// <summary>把检查问题格式化为展示行。</summary>
@@ -457,8 +525,14 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
         List<string> lines = [];
         foreach (DisplayEntitiesSceneIssue issue in issues)
         {
-            string relative = string.IsNullOrWhiteSpace(issue.RelativePath) ? "（空路径）" : issue.RelativePath;
-            lines.Add($"• {relative}：{issue.Message}");
+            string relative = string.IsNullOrWhiteSpace(issue.RelativePath)
+                ? LocalizedMessageFacade.Format("Message.DisplayEntities.EmptyPath", "（空路径）")
+                : issue.RelativePath;
+            lines.Add(LocalizedMessageFacade.Format(
+                "Message.DisplayEntities.IssueLine",
+                "• {path}：{message}",
+                ("path", relative),
+                ("message", issue.ResolveMessage())));
         }
         return lines;
     }
@@ -493,7 +567,7 @@ public sealed partial class DisplayEntitiesHomeViewModel : DisplayEntitiesThemeV
     public void OnTagsSaved(DisplayEntitiesSolutionCard card)
     {
         ApplyFilterAndSort();
-        StatusMessage = $"已保存标签：{card.Name}";
+        SetStatus(LocalizedMessage.Template("Message.DisplayEntities.TagsSaved", "已保存标签：{name}", ("name", card.Name)));
     }
 
 }

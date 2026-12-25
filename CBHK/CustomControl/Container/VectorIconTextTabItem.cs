@@ -174,11 +174,6 @@ namespace CBHK.CustomControl.Container
                 parent.SelectionChanged += Parent_SelectionChanged;
             }
 
-            if (string.IsNullOrEmpty(HeaderText))
-            {
-                HeaderText = "Button";
-            }
-
             Parent_SelectionChanged(sender, null);
 
             UpdateBorderColorByBackgroundColor();

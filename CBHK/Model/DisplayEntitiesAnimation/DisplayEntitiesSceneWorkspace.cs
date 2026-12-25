@@ -10,6 +10,9 @@ public sealed class DisplayEntitiesSceneWorkspace : IDisplayEntitiesSceneWorkspa
 {
     public const string SceneExtension = ".mcscene";
 
+    /// <summary>新建场景文件的默认基础名：name.mcscene（重名时 name 2.mcscene、name 3.mcscene…）。</summary>
+    public const string DefaultSceneBaseName = "name";
+
     public string RootDirectory => Path.Combine(AppContext.BaseDirectory, "Templates", "DisplayEntities");
 
     /// <summary>读取 .mcscene 的 type 字段；解析失败或类型未知返回 Unknown。</summary>
@@ -32,7 +35,10 @@ public sealed class DisplayEntitiesSceneWorkspace : IDisplayEntitiesSceneWorkspa
         return DisplayEntitiesSceneKind.Unknown;
     }
 
-    /// <summary>在目标文件夹按「类型显示名 序号.mcscene」取下一个空闲名字并写入含空 nodes 数组的最小场景文件，返回新文件完整路径。</summary>
+    /// <summary>
+    /// 在目标文件夹写入含空 nodes 数组的最小场景文件：统一使用 .mcscene 后缀，
+    /// 默认命名为 name.mcscene，标题冲突时依次取 name 2.mcscene、name 3.mcscene…，返回新文件完整路径。
+    /// </summary>
     public string CreateSceneFile(string directory, DisplayEntitiesSceneKind kind)
     {
         if (kind == DisplayEntitiesSceneKind.Unknown)
@@ -40,11 +46,11 @@ public sealed class DisplayEntitiesSceneWorkspace : IDisplayEntitiesSceneWorkspa
             throw new ArgumentException("场景类型未知", nameof(kind));
         }
         Directory.CreateDirectory(directory);
-        string baseName = kind.GetDisplayName();
-        string filePath = DisplayEntitiesFileNaming.ResolveUniqueNumberedPath(directory, baseName, SceneExtension);
+        string filePath = DisplayEntitiesFileNaming.ResolveUniquePath(directory, DefaultSceneBaseName + SceneExtension);
         JsonObject root = new()
         {
             ["type"] = kind.GetTypeId(),
+            ["uid"] = DisplayEntitiesIdentity.NewUid(),
             ["nodes"] = new JsonArray()
         };
         DisplayEntitiesJsonFile.WriteObjectAtomic(filePath, root);

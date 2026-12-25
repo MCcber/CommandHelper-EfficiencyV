@@ -1,6 +1,4 @@
-﻿using CBHK.CustomControl.VectorComboBox;
-using System;
-using System.Linq;
+﻿using System;
 using System.Windows.Markup;
 using System.Windows.Media;
 
@@ -16,18 +14,13 @@ namespace CBHK.Utility.Common
         #region Method
         public override object ProvideValue(IServiceProvider serviceProvider)
         {
-            if (!enumType.IsEnum || enumType is null)
+            if (enumType is null || !enumType.IsEnum)
             {
                 throw new ArgumentException("Type must be an Enum");
             }
 
-            // 直接在扩展内完成从 Enum 到 VectorComboBoxItem 的映射
-            return Enum.GetValues(enumType)
-                .Cast<Enum>()
-                .Select(e => new VectorTextComboBoxItem()
-                {
-                    Text = e.ToString()
-                }).ToList();
+            // 稳定 ItemID = 枚举名；显示文本走 Enum.<类型>.<成员>，并订阅语言变更刷新
+            return LocalizedOptionFactory.CreateEnumOptions(enumType);
         }
         #endregion
     }

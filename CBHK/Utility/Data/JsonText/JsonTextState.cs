@@ -192,11 +192,8 @@ namespace CBHK.Utility.Data.JsonText
             // 公共前后缀 → 旧脏区间 [prefix, oldDirtyEnd)：一次算好，往下找容器时复用
             var oldLength = oldText.Length;
             var newLength = text.Length;
-            var shared = Math.Min(oldLength, newLength);
-            var prefix = 0;
-            while (prefix < shared && oldText[prefix] == text[prefix]) prefix++;
-            var suffix = 0;
-            while (suffix < shared - prefix && oldText[oldLength - 1 - suffix] == text[newLength - 1 - suffix]) suffix++;
+            int prefix = CommonPrefixLength(oldText, text);
+            int suffix = CommonSuffixLength(oldText, text, prefix);
             var oldDirtyEnd = oldLength - suffix;
             var delta = newLength - oldLength;
 
@@ -598,37 +595,8 @@ namespace CBHK.Utility.Data.JsonText
             {
                 return null;
             }
-            var current = Root;
-            var index = 1;
-            while (index < path.Length && current is not null)
-            {
-                if (path[index] == '.')
-                {
-                    index++;
-                    var start = index;
-                    while (index < path.Length && path[index] != '.' && path[index] != '[') index++;
-                    current = current.Get(path.Substring(start, index - start));
-                }
-                else if (path[index] == '[')
-                {
-                    var close = path.IndexOf(']', index);
-                    if (close < 0)
-                    {
-                        return null;
-                    }
-                    if (!int.TryParse(path.Substring(index + 1, close - index - 1), out var item))
-                    {
-                        return null;
-                    }
-                    current = current.Items is not null && item >= 0 && item < current.Items.Count ? current.Items[item] : null;
-                    index = close + 1;
-                }
-                else
-                {
-                    index++;
-                }
-            }
-            return current;
+            // 统一走 McdocTreeDocument.ResolvePath（空/非 $ 的入口守卫保留在上方，越界同样返回 null）
+            return McdocTreeDocument.ResolvePath(Root, path);
         }
 
         public bool TryGetCurrentSpan(McdocJsonValue node, out int start, out int length)
@@ -681,7 +649,7 @@ namespace CBHK.Utility.Data.JsonText
                 return;
             }
 
-            document.Replace(start, length, text);
+            ReplaceDocumentRange(start, length, text);
             // 只给"被替换的节点"重建锚点（TextAnchor.Offset 只读）；其余锚点由 AvalonEdit 自己平移
             anchors[newValue] = CreateNodeAnchors(start, start + text.Length, start, start + text.Length);
         }
@@ -911,16 +879,7 @@ namespace CBHK.Utility.Data.JsonText
             var caret = CaretOffsetProvider?.Invoke() ?? -1;
             if (removed > 0 || inserted > 0)
             {
-                var wasWriting = writing;
-                writing = true;
-                try
-                {
-                    document.Replace(valueStart + prefix, removed, target.Substring(prefix, inserted));
-                }
-                finally
-                {
-                    writing = wasWriting;
-                }
+                ReplaceDocumentRange(valueStart + prefix, removed, target.Substring(prefix, inserted));
             }
             SpliceCount++;
             LastSpliceLength = removed + inserted;
@@ -1026,6 +985,21 @@ namespace CBHK.Utility.Data.JsonText
             return string.Equals(document.Text, target, StringComparison.Ordinal);
         }
 
+        /// <summary>写回守卫：document.Replace 期间置 writing，异常也恢复原值。</summary>
+        private void ReplaceDocumentRange(int offset, int length, string text)
+        {
+            bool wasWriting = writing;
+            writing = true;
+            try
+            {
+                document.Replace(offset, length, text);
+            }
+            finally
+            {
+                writing = wasWriting;
+            }
+        }
+
         /// <summary>
         /// 物理写回的唯一原语（定向写回 / 整篇接管共用）：只替换公共前后缀之间那一段，
         /// 返回"这次动过的区间"。文本树保持存活，区间外的锚点由 AvalonEdit 自己平移。
@@ -1039,16 +1013,7 @@ namespace CBHK.Utility.Data.JsonText
             var inserted = target.Length - start - suffix;
             if (removed > 0 || inserted > 0)
             {
-                var wasWriting = writing;
-                writing = true;
-                try
-                {
-                    document.Replace(start, removed, target.Substring(start, inserted));
-                }
-                finally
-                {
-                    writing = wasWriting;
-                }
+                ReplaceDocumentRange(start, removed, target.Substring(start, inserted));
             }
             return (start, removed, inserted);
         }
@@ -1302,7 +1267,7 @@ namespace CBHK.Utility.Data.JsonText
 
             var start = Math.Max(0, Math.Min(slot.Start, document.TextLength));
             var length = Math.Max(0, Math.Min(slot.Length, document.TextLength - start));
-            document.Replace(start, length, text);
+            ReplaceDocumentRange(start, length, text);
             anchors[newValue] = CreateNodeAnchors(start, start + text.Length, start, start + text.Length);
             // 文本与 AST 仍一一对应：同代断言要跟着更新（不重解析，Root 不变）
             Generation++;

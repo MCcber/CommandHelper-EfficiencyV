@@ -344,7 +344,7 @@ namespace CBHK.ViewModel.Common
                     }
                 case "SelectedThemeType":
                     {
-                        if (SelectedThemeType.Text == "Custom")
+                        if (string.Equals(SelectedThemeType?.ItemID, nameof(WindowThemeType.Custom), StringComparison.Ordinal))
                         {
                             CustomColorPickerVisibility = Visibility.Visible;
                         }
@@ -402,32 +402,36 @@ namespace CBHK.ViewModel.Common
                         }
                     case "SelectedVisualType":
                         {
-                            WindowVisualType windowVisualType = (WindowVisualType)Enum.Parse(typeof(WindowVisualType), SelectedVisualType.Text);
-                            var targetView = Application.Current.Windows.OfType<VectorWindow>().FirstOrDefault(item=>item.GetType().ToString().EndsWith("MainView"));
+                            string visualTypeId = SelectedVisualType?.ItemID;
+                            if (string.IsNullOrEmpty(visualTypeId)
+                                || !Enum.TryParse(visualTypeId, out WindowVisualType windowVisualType))
+                            {
+                                break;
+                            }
+                            VectorWindow targetView = VectorWindow.FindMainWindowHost();
                             if (targetView is not null)
                             {
                                 isPropertyChanging = true;
                                 targetView.VisualType = windowVisualType;
-                                config.VisualType = SelectedVisualType.Text;
+                                config.VisualType = windowVisualType.ToString();
                             }
                             break;
                         }
                     case "SelectedThemeType":
                         {
-                            WindowThemeType windowThemeType = (WindowThemeType)Enum.Parse(typeof(WindowThemeType), SelectedThemeType.Text);
-                            var targetView = Application.Current.Windows.OfType<VectorWindow>().FirstOrDefault(item => item.GetType().ToString().EndsWith("MainView"));
+                            string themeTypeId = SelectedThemeType?.ItemID;
+                            if (string.IsNullOrEmpty(themeTypeId)
+                                || !Enum.TryParse(themeTypeId, out WindowThemeType windowThemeType))
+                            {
+                                break;
+                            }
+                            VectorWindow targetView = VectorWindow.FindMainWindowHost();
                             if (targetView is not null)
                             {
                                 isPropertyChanging = true;
                                 targetView.ThemeType = windowThemeType;
                                 config.ThemeType = windowThemeType.ToString();
-                                string themePath = windowThemeType switch
-                                {
-                                    WindowThemeType.CommandBlockOrange => Theme.CommandBlockOrangeTheme,
-                                    WindowThemeType.CommandBlockBlueGreen => Theme.CommandBlockBlueGreenTheme,
-                                    WindowThemeType.CommandBlockPurple => Theme.CommandBlockPurpleTheme,
-                                    _ => Theme.CustomTheme
-                                };
+                                string themePath = Theme.GetThemeUri(windowThemeType);
                                 await SwitchThemeWithAdornerAsync(targetView, themePath);
                                 CustomColorPickerVisibility = Visibility.Collapsed;
                                 if (windowThemeType is WindowThemeType.Custom)
@@ -452,16 +456,23 @@ namespace CBHK.ViewModel.Common
                         }
                     case "SelectedState":
                         {
-                            // 原来写的是 SelectedState.ToString() —— 那是个 VectorTextComboBoxItem，
-                            // ToString() 得到的是类型全名，落盘后 Visibility 就变成
-                            // "CBHK.CustomControl.VectorComboBox.VectorTextComboBoxItem"，窗口状态永远读不回来。
-                            config.Visibility = SelectedState?.Text;
+                            // ItemID 是枚举名（Visible/Hidden），稳定不随界面语言变化；
+                            // 不能再用 Text（本地化显示文本），否则切语言会把写回值也改掉。
+                            if (SelectedState?.ItemID is string visibility)
+                            {
+                                config.Visibility = visibility;
+                            }
                             break;
                         }
                     case "SelectedWindowCornerPreferenceType":
                         {
-                            WindowCornerPreference preference = (WindowCornerPreference)Enum.Parse(typeof(WindowCornerPreference), SelectedWindowCornerPreferenceType.Text);
-                            var targetView = Application.Current.Windows.OfType<VectorWindow>().FirstOrDefault(item => item.GetType().ToString().EndsWith("MainView"));
+                            string cornerPreferenceId = SelectedWindowCornerPreferenceType?.ItemID;
+                            if (string.IsNullOrEmpty(cornerPreferenceId)
+                                || !Enum.TryParse(cornerPreferenceId, out WindowCornerPreference preference))
+                            {
+                                break;
+                            }
+                            VectorWindow targetView = VectorWindow.FindMainWindowHost();
                             if (targetView is not null)
                             {
                                 isPropertyChanging = true;

@@ -8,6 +8,7 @@
         <ResourceDictionary Source="/CBHK;component/ControlDictionary/VectorButton/VectorToggleImageTextButton.xaml" />
         <ResourceDictionary Source="/CBHK;component/ControlDictionary/VectorButton/VectorTreeViewToggleButton.xaml" />
         <ResourceDictionary Source="/CBHK;component/ControlDictionary/VectorButton/VectorFlatImageButton.xaml" />
+        <ResourceDictionary Source="/CBHK;component/ControlDictionary/VectorButton/VectorToggleImageButton.xaml" />
         <ResourceDictionary Source="/CBHK;component/ControlDictionary/VectorButton/VectorIconRepeatButton.xaml" />
         <ResourceDictionary Source="/CBHK;component/ControlDictionary/VectorButton/VectorTextRepeatButton.xaml" />
         <ResourceDictionary Source="/CBHK;component/ControlDictionary/VectorButton/VectorFlatIconButton.xaml" />

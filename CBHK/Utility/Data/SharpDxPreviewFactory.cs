@@ -97,10 +97,34 @@ namespace CBHK.Utility.Data
         /// <summary>无光照漫反射材质（图集、精灵、场地等已含光照的纹理）：纯白底色 + 最近邻采样。</summary>
         public static HelixToolkit.Wpf.SharpDX.DiffuseMaterial CreateUnlitMaterial(TextureModel texture)
         {
+            return CreateUnlitMaterial(texture, new Color4(1, 1, 1, 1));
+        }
+
+        public static HelixToolkit.Wpf.SharpDX.DiffuseMaterial CreateUnlitMaterial(TextureModel texture, Color4 diffuse)
+        {
             HelixToolkit.Wpf.SharpDX.DiffuseMaterial material = new();
-            material.DiffuseColor = new Color4(1, 1, 1, 1);
+            material.DiffuseColor = diffuse;
             material.DiffuseMap = texture;
             material.DiffuseMapSampler = DefaultSamplers.PointSamplerWrap;
+            material.EnableUnLit = true;
+            material.Freeze();
+            return material;
+        }
+
+        public static HelixToolkit.Wpf.SharpDX.DiffuseMaterial CreateUnlitMaterial(TextureModel texture, Color color)
+        {
+            return CreateUnlitMaterial(texture, ToColor4(color));
+        }
+
+        public static HelixToolkit.Wpf.SharpDX.DiffuseMaterial CreateUnlitSolidMaterial(Color color)
+        {
+            return CreateUnlitSolidMaterial(ToColor4(color));
+        }
+
+        public static HelixToolkit.Wpf.SharpDX.DiffuseMaterial CreateUnlitSolidMaterial(Color4 diffuse)
+        {
+            HelixToolkit.Wpf.SharpDX.DiffuseMaterial material = new();
+            material.DiffuseColor = diffuse;
             material.EnableUnLit = true;
             material.Freeze();
             return material;

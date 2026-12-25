@@ -69,6 +69,12 @@ public static class DisplayEntitiesTypeTable
     public const string FileIconKey = "DisplayEntityFileIcon";
     public const string FolderIconKey = "DisplayEntityFolderIcon";
     public const string SolutionIconKey = "DisplayEntitySolutionIcon";
+    public const string ScriptIconKey = "DisplayEntityScriptIcon";
+    public const string JsonResourceIconKey = "DisplayEntityJsonResourceIcon";
+    public const string ImageResourceIconKey = "DisplayEntityImageResourceIcon";
+    public const string TextFileIconKey = "DisplayEntityTextFileIcon";
+    public const string FavoriteIconKey = "DisplayEntityFavoriteIcon";
+    public const string MainSceneIconKey = "DisplayEntityMainSceneIcon";
 
     private static readonly DisplayEntitiesSceneTypeMetadata[] SceneTypeEntries =
     [

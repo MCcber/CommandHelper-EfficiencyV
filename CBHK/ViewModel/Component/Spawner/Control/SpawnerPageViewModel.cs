@@ -2,6 +2,7 @@ using CBHK.CustomControl.VectorComboBox;
 using CBHK.Interface.Visual;
 using CBHK.Model.Data;
 using CBHK.Utility.Common;
+using CBHK.Utility.Data;
 using CBHK.Utility.Visual.MessageTip;
 using CBHK.View;
 using CBHK.View.Component.Spawner.Control;
@@ -15,6 +16,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
@@ -25,7 +27,6 @@ namespace CBHK.ViewModel.Component.Spawner.Control
     public partial class SpawnerPageViewModel(IContainerProvider container, Resource Resource) : ObservableObject, IPageViewModel
     {
         #region Field
-        private IContainerProvider container = container;
         private int CurrentMinVersion = 1205;
         /// <summary>
         /// 存储结果
@@ -165,47 +166,39 @@ namespace CBHK.ViewModel.Component.Spawner.Control
             CurrentMinVersion = int.Parse(SelectedVersion.Text.Replace(".", "").Replace("+", "").Split('-')[0]);
         }
 
-        public void SliderValue_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        partial void OnDelayChanged(short value)
         {
-            UIElement element = sender as UIElement;
-            switch (element.Uid)
-            {
-                case "Delay":
-                    {
-                        IsDefaultDelay = Delay == 0;
-                        break;
-                    }
-                case "MaxNearbyEntities":
-                    {
-                        IsDefaultMaxNearbyEntities = MaxNearbyEntities == 0;
-                        break;
-                    }
-                case "MaxSpawnDelay":
-                    {
-                        IsDefaultMaxSpawnDelay = MaxSpawnDelay == 0;
-                        break;
-                    }
-                case "MinSpawnDelay":
-                    {
-                        IsDefaultMinSpawnDelay = MinSpawnDelay == 0;
-                        break;
-                    }
-                case "RequiredPlayerRange":
-                    {
-                        IsDefaultRequiredPlayerRange = RequiredPlayerRange == 0;
-                        break;
-                    }
-                case "SpawnCount":
-                    {
-                        IsDefaultSpawnCount = SpawnCount == 0;
-                        break;
-                    }
-                case "SpawnRange":
-                    {
-                        IsDefaultSpawnRange = SpawnRange == 0;
-                        break;
-                    }
-            }
+            IsDefaultDelay = value == 0;
+        }
+
+        partial void OnMaxNearbyEntitiesChanged(short value)
+        {
+            IsDefaultMaxNearbyEntities = value == 0;
+        }
+
+        partial void OnMaxSpawnDelayChanged(short value)
+        {
+            IsDefaultMaxSpawnDelay = value == 0;
+        }
+
+        partial void OnMinSpawnDelayChanged(short value)
+        {
+            IsDefaultMinSpawnDelay = value == 0;
+        }
+
+        partial void OnRequiredPlayerRangeChanged(short value)
+        {
+            IsDefaultRequiredPlayerRange = value == 0;
+        }
+
+        partial void OnSpawnCountChanged(short value)
+        {
+            IsDefaultSpawnCount = value == 0;
+        }
+
+        partial void OnSpawnRangeChanged(short value)
+        {
+            IsDefaultSpawnRange = value == 0;
         }
 
         [RelayCommand]
@@ -227,13 +220,13 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         /// </summary>
         public void Run()
         {
-            Result = $"Delay:{Delay},MaxNearbyEntities:{MaxNearbyEntities},MaxSpawnDelay:{MaxSpawnDelay},RequiredPlayerRange:{RequiredPlayerRange},SpawnCount:{SpawnCount},SpawnRange:{SpawnRange}";
+            Result = $"Delay:{Delay},MaxNearbyEntities:{MaxNearbyEntities},MaxSpawnDelay:{MaxSpawnDelay},MinSpawnDelay:{MinSpawnDelay},RequiredPlayerRange:{RequiredPlayerRange},SpawnCount:{SpawnCount},SpawnRange:{SpawnRange}";
             Result += "SpawnData:{entity:" + (EntitySlot.Tag ?? "") + "},";
 
             string SpawnPotentialsData = "";
             if (SpawnPotentialList.Count > 0)
             {
-                SpawnPotentialsData = "SpawnPotentialList:[" + string.Join(",", SpawnPotentialList.Select(item => item.BuildResult())) + "],";
+                SpawnPotentialsData = "SpawnPotentials:[" + string.Join(",", SpawnPotentialList.Select(item => item.BuildResult())) + "],";
             }
             Result += SpawnPotentialsData;
 
@@ -273,7 +266,7 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         /// <summary>
         /// 执行保存
         /// </summary>
-        private void Save()
+        private async Task Save()
         {
             ShowResult = false;
             Run();
@@ -286,12 +279,19 @@ namespace CBHK.ViewModel.Component.Spawner.Control
             if (openFolderDialog.ShowDialog().Value)
             {
                 string entityID = "";
-                ExternalCommandParser.TryGetSpawnerNbt(Result, out string data, out _);
-                if (JObject.Parse(data).SelectToken("SpawnData.entity.oldID") is JToken id)
+                if (ExternalCommandParser.TryGetSpawnerNbt(Result, out string data, out _)
+                    && JObject.Parse(data).SelectToken("SpawnData.entity.oldID") is JToken id)
                 {
-                    entityID = id.ToString().Replace("minecraft:", "");
+                    entityID = MinecraftId.StripNamespace(id.ToString());
                 }
-                File.WriteAllTextAsync(openFolderDialog.FolderName + entityID + "SpawnerPageView" + ".command", Result);
+                string savePath = Path.Combine(openFolderDialog.FolderName, entityID + "SpawnerPageView.command");
+                try
+                {
+                    await File.WriteAllTextAsync(savePath, Result);
+                }
+                catch (IOException)
+                {
+                }
             }
         }
         #endregion

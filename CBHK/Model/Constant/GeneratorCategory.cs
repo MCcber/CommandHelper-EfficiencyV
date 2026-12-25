@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 
 namespace CBHK.Model.Constant
 {
@@ -10,13 +11,21 @@ namespace CBHK.Model.Constant
     public enum GeneratorCategory
     {
         None = 0,
+        [Description("实体")]
         Entity = 1 << 0,
+        [Description("物品")]
         Item = 1 << 1,
+        [Description("资源")]
         Resource = 1 << 2,
+        [Description("世界")]
         World = 1 << 3,
+        [Description("数据包")]
         Datapack = 1 << 4,
+        [Description("命令")]
         Command = 1 << 5,
+        [Description("Json文件")]
         JsonFile = 1 << 6,
+        [Description("NBT文件")]
         NbtFile = 1 << 7,
     }
 }

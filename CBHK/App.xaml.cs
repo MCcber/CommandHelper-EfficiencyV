@@ -9,6 +9,7 @@ using CBHK.View.Component.WrittenBook;
 using CBHK.View.Generator;
 using CBHK.ViewModel.Component.DisplayEntitiesAnimation;
 using CBHK.ViewModel.Component.FireworkRocket;
+using CBHK.ViewModel.Component.Recipe;
 using CBHK.ViewModel.Component.Recipe.Strategy;
 using CBHK.ViewModel.Component.Villager.Control;
 using CBHK.ViewModel.Generator;
@@ -50,6 +51,9 @@ namespace CBHK
         {
             // 注册表 JSON 解析很重：在外壳 XAML 构造之前就放到后台跑，窗口出现时数据已经快好了
             Container.Resolve<Resource>().StartRegistryPreload();
+            // 语言字典必须早于外壳 XAML 构造合并，否则 DynamicResource 首次解析时取不到值
+            EnvironmentSettings environmentSettings = Container.Resolve<EnvironmentSettingsService>().Current;
+            Container.Resolve<LocalizationService>().ApplyLanguage(environmentSettings.Language);
             return Container.Resolve<MainView>();
         }
 
@@ -64,10 +68,8 @@ namespace CBHK
             if (!isCreateNew)
             {
                 MessageBox.Show("CommandHelper-EfficiencyV is already Running!", "CommandHelper-EfficiencyV", MessageBoxButton.OK, MessageBoxImage.Error);
-
-                var currentProcess = Process.GetCurrentProcess();
-                _ = Process.GetProcessesByName(currentProcess.ProcessName);
                 Current.Shutdown();
+                return;
             }
 
             //订阅异常处理
@@ -78,11 +80,10 @@ namespace CBHK
             // 预览请求的订阅者要在启动时建起来，否则第一次点预览没人接
             _ = Container.Resolve<FireworkPreviewPresenter>();
 
-            // 全局字体与界面语言：都走 DynamicResource，改资源会传播到已经建好的窗体，
-            // 所以放在 base 之后（外壳已创建）也能生效
+            // 全局字体走 DynamicResource，改资源会传播到已经建好的窗体，
+            // 所以放在 base 之后（外壳已创建）也能生效；界面语言在 CreateShell 中先于外壳合并
             EnvironmentSettings environmentSettings = Container.Resolve<EnvironmentSettingsService>().Current;
             ApplyGlobalFont(environmentSettings.FontFamily);
-            Container.Resolve<LocalizationService>().ApplyLanguage(environmentSettings.Language);
         }
 
         /// <summary>
@@ -122,7 +123,7 @@ namespace CBHK
             containerRegistry.RegisterSingleton<LocalizationService>();
             containerRegistry.RegisterSingleton<DisplayerView>();
             containerRegistry.RegisterSingleton<RecipeStrategyRegistry>(RecipeStrategyRegistry.Create);
-            containerRegistry.RegisterSingleton<SlotDropStrategyRegistry>(SlotDropStrategyRegistry.Create); 
+            containerRegistry.RegisterSingleton<RecipeSlotDropService>();
             containerRegistry.RegisterSingleton<IWrittenBookDialogService, WrittenBookDialogService>();
             containerRegistry.RegisterSingleton<IWrittenBookTreeLoader, WrittenBookMcdocTreeLoader>();
             #endregion

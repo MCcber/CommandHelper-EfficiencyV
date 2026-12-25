@@ -1,5 +1,6 @@
 ﻿using CBHK.Interface.Data;
 using CBHK.Model.TreeView;
+using CBHK.Utility;
 using CBHK.Utility.Visual;
 using System;
 using System.Windows;
@@ -29,17 +30,7 @@ namespace CBHK.CustomControl.Container
 
         private static T FindAncestor<T>(DependencyObject current) where T : DependencyObject
         {
-            do
-            {
-                if (current is T ancestor)
-                {
-                    return ancestor;
-                }
-                current = VisualTreeHelper.GetParent(current);
-            } 
-            while (current is not null);
-
-            return null;
+            return VisualTreeSearch.FindAncestor<T>(current);
         }
 
         /// <summary>

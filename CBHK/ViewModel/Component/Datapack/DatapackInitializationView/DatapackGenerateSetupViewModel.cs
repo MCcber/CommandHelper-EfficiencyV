@@ -3,6 +3,7 @@ using CBHK.CustomControl.VectorComboBox;
 using CBHK.Interface.Visual;
 using CBHK.Model.Data;
 using CBHK.Model.Datapack;
+using CBHK.Utility.Common;
 using CBHK.Utility.Data.Datapack;
 using CBHK.Utility.Visual.MessageTip;
 using CBHK.View.Component.Datapack.EditPage;
@@ -47,6 +48,8 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
         private CancellationTokenSource templateDownloadCts;
         private Task templateDownloadTask;
         private DatapackTemplateDescriptor downloadingDescriptor;
+        private readonly Action languageRefreshHandler;
+        private LocalizedMessage templateStatusDescriptor;
         #endregion
 
         #region Property
@@ -106,6 +109,8 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
         public DatapackGenerateSetupPageViewModel(Resource resource)
         {
             Resource = resource;
+            languageRefreshHandler = RefreshLocalizedStatus;
+            LocalizationLanguageMonitor.Register(languageRefreshHandler);
             #region 初始化数据
             List<string> generatorList = [];
             if (File.Exists(DatapackGeneratorFilePath))
@@ -124,7 +129,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
         {
             await CancelTemplateDownloadAsync();
             SolutionTemplatePath = localPath;
-            TemplateDownloadStatus = string.IsNullOrWhiteSpace(templateName) ? "本地模板已就绪" : "本地模板已就绪：" + templateName;
+            SetTemplateDownloadStatus(string.IsNullOrWhiteSpace(templateName)
+                ? LocalizedMessage.Template("Message.Datapack.LocalTemplateReady", "本地模板已就绪")
+                : LocalizedMessage.Template("Message.Datapack.LocalTemplateReadyNamed", "本地模板已就绪：{name}", ("name", templateName)));
         }
 
         /// <summary>进入配置页后立即在后台下载远程模板，配置页标题右侧展示下载状态。</summary>
@@ -141,7 +148,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
             downloadingDescriptor = descriptor;
             SolutionTemplatePath = null;
             IsTemplateDownloading = true;
-            TemplateDownloadStatus = string.IsNullOrWhiteSpace(descriptor.Name) ? "正在下载模板…" : "正在下载模板：" + descriptor.Name + "…";
+            SetTemplateDownloadStatus(string.IsNullOrWhiteSpace(descriptor.Name)
+                ? LocalizedMessage.Template("Message.Datapack.Downloading", "正在下载模板…")
+                : LocalizedMessage.Template("Message.Datapack.DownloadingNamed", "正在下载模板：{name}…", ("name", descriptor.Name)));
             templateDownloadTask = RunTemplateDownloadAsync(descriptor, minecraftVersion ?? "", current);
         }
 
@@ -157,7 +166,9 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                     return;
                 }
                 SolutionTemplatePath = localPath;
-                TemplateDownloadStatus = string.IsNullOrWhiteSpace(descriptor.Name) ? "模板下载完成" : "模板下载完成：" + descriptor.Name;
+                SetTemplateDownloadStatus(string.IsNullOrWhiteSpace(descriptor.Name)
+                    ? LocalizedMessage.Template("Message.Datapack.DownloadCompleted", "模板下载完成")
+                    : LocalizedMessage.Template("Message.Datapack.DownloadCompletedNamed", "模板下载完成：{name}", ("name", descriptor.Name)));
             }
             catch (OperationCanceledException)
             {
@@ -168,7 +179,7 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                 if (!token.IsCancellationRequested && ReferenceEquals(templateDownloadCts, cts))
                 {
                     SolutionTemplatePath = null;
-                    TemplateDownloadStatus = "下载失败：" + error.Message;
+                    SetTemplateDownloadStatus(LocalizedMessage.Template("Message.Datapack.DownloadFailed", "下载失败：{error}", ("error", error.Message)));
                 }
                 else
                 {
@@ -232,7 +243,21 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
                 }
             }
             IsTemplateDownloading = false;
-            TemplateDownloadStatus = "";
+            SetTemplateDownloadStatus(null);
+        }
+
+        private void SetTemplateDownloadStatus(LocalizedMessage message)
+        {
+            templateStatusDescriptor = message;
+            TemplateDownloadStatus = message is null ? string.Empty : message.Resolve();
+        }
+
+        private void RefreshLocalizedStatus()
+        {
+            if (templateStatusDescriptor is not null)
+            {
+                TemplateDownloadStatus = templateStatusDescriptor.Resolve();
+            }
         }
 
         private void ShowMessage(string message)
@@ -242,7 +267,7 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
             {
                 Message = message,
                 MessageBrush = Brushes.Red,
-                SubMessage = "数据包编辑器",
+                SubMessage = LocalizedMessageFacade.Format("Message.Datapack.EditorSubtitle", "数据包编辑器"),
                 SubMessageBrush = Brushes.DarkGray,
                 Icon = new BitmapImage(new Uri(Resource.ImageSetDirectoryPath + "firework_rocket.png", UriKind.Relative))
             });
@@ -328,19 +353,19 @@ namespace CBHK.ViewModel.Component.Datapack.DatapackInitializationView
         {
             if (IsTemplateDownloading)
             {
-                ShowMessage("生成失败！模板正在下载，请稍候再试");
+                ShowMessage(LocalizedMessageFacade.Format("Message.Datapack.TemplateBusy", "生成失败！模板正在下载，请稍候再试"));
                 return;
             }
             if (string.IsNullOrWhiteSpace(SolutionTemplatePath) || !File.Exists(SolutionTemplatePath))
             {
-                ShowMessage("生成失败！模板文件不可用，请返回上一步重新选择");
+                ShowMessage(LocalizedMessageFacade.Format("Message.Datapack.TemplateUnavailable", "生成失败！模板文件不可用，请返回上一步重新选择"));
                 return;
             }
             #region 解决方案无名称不生成
             string targetFolder = SelectedSolutionPath?.Text;
             if (SolutionName.Trim().Length == 0 || GeneratorPathList.Count == 0 || string.IsNullOrWhiteSpace(targetFolder))
             {
-                ShowMessage("生成失败！解决方案名称或位置未设置");
+                ShowMessage(LocalizedMessageFacade.Format("Message.Datapack.NameOrLocationMissing", "生成失败！解决方案名称或位置未设置"));
                 return;
             }
             #endregion

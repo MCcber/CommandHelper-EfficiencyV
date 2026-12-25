@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 
@@ -22,46 +22,6 @@ namespace CBHK.Model.Generator.WrittenBook
                 || string.Equals(name, "keybind", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(name, "nbt", StringComparison.OrdinalIgnoreCase)
                 || (string.Equals(name, "score", StringComparison.OrdinalIgnoreCase) && property.Value is JObject);
-        }
-
-        public static bool IsClickEventKey(string name)
-            => string.Equals(name, "clickEvent", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(name, "click_event", StringComparison.OrdinalIgnoreCase);
-
-        public static bool IsHoverEventKey(string name)
-            => string.Equals(name, "hoverEvent", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(name, "hover_event", StringComparison.OrdinalIgnoreCase);
-
-        public static bool IsInsertionKey(string name)
-            => string.Equals(name, "insertion", StringComparison.OrdinalIgnoreCase);
-
-        public static JToken GetEventToken(JObject obj, bool click)
-        {
-            if (obj is null) return null;
-            return click
-                ? obj.GetValue("clickEvent", StringComparison.OrdinalIgnoreCase) ?? obj.GetValue("click_event", StringComparison.OrdinalIgnoreCase)
-                : obj.GetValue("hoverEvent", StringComparison.OrdinalIgnoreCase) ?? obj.GetValue("hover_event", StringComparison.OrdinalIgnoreCase);
-        }
-
-        public static bool HasStructuredText(JToken token)
-        {
-            bool hasInteractive = false, hasNonLeafOutput = false;
-            Analyze(token, [], ref hasInteractive, ref hasNonLeafOutput);
-            return hasInteractive || hasNonLeafOutput;
-        }
-
-        public static bool IsInteractive(JToken token)
-        {
-            bool hasInteractive = false, hasNonLeafOutput = false;
-            Analyze(token, [], ref hasInteractive, ref hasNonLeafOutput);
-            return hasInteractive;
-        }
-
-        public static bool HasNonLeafOutput(JToken token)
-        {
-            bool hasInteractive = false, hasNonLeafOutput = false;
-            Analyze(token, [], ref hasInteractive, ref hasNonLeafOutput);
-            return hasNonLeafOutput;
         }
 
         public static void Analyze(JToken token, List<JValue> leaves, ref bool hasInteractive, ref bool hasNonLeafOutput)

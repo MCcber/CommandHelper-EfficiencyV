@@ -32,6 +32,24 @@ namespace CBHK.Utility
             return null;
         }
 
+        public static T FindDescendantByName<T>(DependencyObject root, string name) where T : DependencyObject
+        {
+            if (root is null) return null;
+            int count = VisualTreeHelper.GetChildrenCount(root);
+            for (int index = 0; index < count; index++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(root, index);
+                if (child is T match
+                    && (string.IsNullOrEmpty(name) || (match is FrameworkElement element && string.Equals(element.Name, name, System.StringComparison.Ordinal))))
+                {
+                    return match;
+                }
+                T nested = FindDescendantByName<T>(child, name);
+                if (nested is not null) return nested;
+            }
+            return null;
+        }
+
         public static int CountVisuals(DependencyObject root)
         {
             if (root is null) return 0;

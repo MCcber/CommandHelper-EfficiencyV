@@ -106,87 +106,63 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// <summary>
         /// 搜索拥有指定数据的节点
         /// </summary>
-        private async void SearchForSpecifyDatapackNode()
+        private void SearchForSpecifyDatapackNode()
         {
-            if (datapack is not null)
+            if (datapack is null)
             {
-                List<string> allSolutionEntries = [];
-                List<string> searchResult = [];
-                // Collect all file system entries
-                foreach (TreeViewItem item in DatapackTreeViewItems)
-                {
-                    if (Directory.Exists(item.Uid) || File.Exists(item.Uid))
-                    {
-                        allSolutionEntries.AddRange(Directory.GetFileSystemEntries(item.Uid, "*.*", SearchOption.AllDirectories));
-                    }
-                }
-                // Search for matching items
-                foreach (string item in allSolutionEntries)
-                {
-                    if (item[(item.LastIndexOf('\\') + 1)..].Contains(DatapackSeacherText))
-                    {
-                        searchResult.Add(item);
-                    }
-                }
-                await SearchForSpecifyDatapackNodeAsync(searchResult);
+                return;
             }
+            List<string> allSolutionEntries = [];
+            foreach (TreeViewItem item in DatapackTreeViewItems)
+            {
+                if (Directory.Exists(item.Uid) || File.Exists(item.Uid))
+                {
+                    allSolutionEntries.AddRange(Directory.GetFileSystemEntries(item.Uid, "*.*", SearchOption.AllDirectories));
+                }
+            }
+            List<string> searchResult = allSolutionEntries
+                .Where(item => Path.GetFileName(item).Contains(DatapackSeacherText, StringComparison.Ordinal))
+                .ToList();
+            SearchForSpecifyDatapackNodeCore(searchResult);
         }
 
         /// <summary>
         /// 搜索拥有指定数据的节点
         /// </summary>
         /// <returns></returns>
-        private async Task SearchForSpecifyDatapackNodeAsync(List<string> searchResult)
+        private void SearchForSpecifyDatapackNodeCore(List<string> searchResult)
         {
-            await Task.Run(() =>
+            List<TreeViewItem> nodesToDisplay = [];
+            Queue<TreeViewItem> queue = new(DatapackTreeViewItems);
+            while (queue.Count > 0)
             {
-                // Invoke UI-related logic on the UI thread
-                datapack.Dispatcher.Invoke(() =>
+                TreeViewItem currentNode = queue.Dequeue();
+                if (currentNode.Header is null)
                 {
-                    List<TreeViewItem> nodesToDisplay = [];
+                    continue;
+                }
+                if (NodeMatchesSearchCriteria(currentNode, searchResult))
+                {
+                    currentNode.IsExpanded = searchResult.Any(item => item.Contains(currentNode.Uid, StringComparison.Ordinal));
+                    nodesToDisplay.Add(currentNode);
+                }
+                foreach (TreeViewItem childNode in currentNode.Items)
+                {
+                    queue.Enqueue(childNode);
+                }
+            }
 
-                    // Perform breadth-first search
-                    Queue<TreeViewItem> queue = new(DatapackTreeViewItems);
-                    while (queue.Count > 0)
-                    {
-                        TreeViewItem currentNode = queue.Dequeue();
-                        // If the node is null, skip it
-                        if (currentNode.Header is null)
-                        {
-                            continue;
-                        }
-                        // Check if the current node matches the search criteria
-                        if (NodeMatchesSearchCriteria(currentNode, searchResult))
-                        {
-                            currentNode.IsExpanded = searchResult.Select(item => item.Contains(currentNode.Uid)).Any();
-                            DatapackTreeItem header = currentNode.Header as DatapackTreeItem;
-                            string test = header.HeadText.Text;
-                            nodesToDisplay.Add(currentNode);
-                        }
-
-                        // Enqueue child nodes for further exploration
-                        foreach (TreeViewItem childNode in currentNode.Items)
-                            queue.Enqueue(childNode);
-                    }
-
-                    // Update the UI after processing all nodes
-                    queue = new(DatapackTreeViewItems);
-                    while (queue.Count > 0)
-                    {
-                        TreeViewItem currentNode = queue.Dequeue();
-                        if (nodesToDisplay.Contains(currentNode))
-                        {
-                            currentNode.Visibility = Visibility.Visible;
-                        }
-                        else
-                        {
-                            currentNode.Visibility = Visibility.Collapsed;
-                        }
-                        foreach (TreeViewItem childNode in currentNode.Items)
-                            queue.Enqueue(childNode);
-                    }
-                });
-            });
+            HashSet<TreeViewItem> visible = [.. nodesToDisplay];
+            queue = new Queue<TreeViewItem>(DatapackTreeViewItems);
+            while (queue.Count > 0)
+            {
+                TreeViewItem currentNode = queue.Dequeue();
+                currentNode.Visibility = visible.Contains(currentNode) ? Visibility.Visible : Visibility.Collapsed;
+                foreach (TreeViewItem childNode in currentNode.Items)
+                {
+                    queue.Enqueue(childNode);
+                }
+            }
         }
 
         /// <summary>
@@ -197,18 +173,15 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         /// <returns></returns>
         private bool NodeMatchesSearchCriteria(TreeViewItem currentNode, List<string> searchResult)
         {
-            DatapackTreeItem header = currentNode.Header as DatapackTreeItem;
-            string targetValue = header.HeadText.Text;
-            bool matchHeaderContent = false;
-            for (int i = 0; i < searchResult.Count; i++)
+            if (DatapackSeacherText.Length == 0)
             {
-                if ((searchResult[i][(searchResult[i].LastIndexOf('\\') + 1)..].Contains(DatapackSeacherText) && searchResult[i].StartsWith(currentNode.Uid)) || DatapackSeacherText.Length == 0)
-                {
-                    matchHeaderContent = true;
-                    break;
-                }
+                return true;
             }
-            return matchHeaderContent;
+            if (currentNode.Header is not DatapackTreeItem)
+            {
+                return false;
+            }
+            return searchResult.Any(item => item.StartsWith(currentNode.Uid, StringComparison.Ordinal));
         }
         #endregion
 
@@ -504,7 +477,8 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                         #endregion
 
                         //更新本地磁盘的文件
-                        File.Move(path,currentParent.Uid + Path.GetFileName(path));
+                        string moveTarget = Path.Combine(currentParent.Uid, Path.GetFileName(path));
+                        File.Move(path, moveTarget);
 
                         #region 更新编辑区文件的UID路径数据
                         foreach (VectorRichTabItem tab in FunctionModifyTabItems)
@@ -515,7 +489,7 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                                 {
                                     Directory.CreateDirectory(SolutionViewSelectedItem.Uid);
                                 }
-                                tab.Uid = SolutionViewSelectedItem.Uid + "\\" + tab.Header.ToString();
+                                tab.Uid = Path.Combine(SolutionViewSelectedItem.Uid, Path.GetFileName(tab.Header.ToString()));
                                 break;
                             }
                         }
@@ -525,14 +499,28 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
                 }
                 else
                 {
+                    string copyTarget = Path.Combine(currentParent.Uid, Path.GetFileName(path));
                     TreeViewItem treeViewItem = new()
                     {
-                        Uid = path,
-                        Header = BeCopyOrCutNode.Header
+                        Uid = copyTarget
                     };
+                    if (BeCopyOrCutNode.Header is DatapackTreeItem sourceHeader)
+                    {
+                        DatapackTreeItem newHeader = new();
+                        newHeader.HeadText.Text = sourceHeader.HeadText.Text;
+                        newHeader.StateIcon.Visibility = sourceHeader.StateIcon.Visibility;
+                        newHeader.DatapackMarker.Visibility = sourceHeader.DatapackMarker.Visibility;
+                        newHeader.Icon.Visibility = sourceHeader.Icon.Visibility;
+                        newHeader.Icon.Source = sourceHeader.Icon.Source;
+                        treeViewItem.Header = newHeader;
+                    }
+                    else
+                    {
+                        treeViewItem.Header = BeCopyOrCutNode.Header;
+                    }
                     SolutionViewSelectedItem.Items.Add(treeViewItem);
                     //复制本地磁盘的文件
-                    File.Copy(path, currentParent.Uid + Path.GetFileName(path));
+                    File.Copy(path, copyTarget);
                 }
             }
         }
@@ -580,16 +568,6 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
             {
                 return;
             }
-            #region 编辑区对应标签页改为未保存
-            foreach (VectorRichTabItem tab in FunctionModifyTabItems)
-            {
-                if (tab.Uid == SolutionViewSelectedItem.Uid)
-                {
-                    //tab.IsContentSaved = false;
-                    break;
-                }
-            }
-            #endregion
             if (SolutionViewSelectedItem.Parent is TreeViewItem parent)
             {
                 parent.Items.Remove(SolutionViewSelectedItem);
@@ -656,9 +634,9 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
             DatapackView datapack = Window.GetWindow(currentItem) as DatapackView;
             if (File.Exists(currentItem.Uid))
             {
+                string fileContent = await File.ReadAllTextAsync(currentItem.Uid);
                 await datapack.Dispatcher.InvokeAsync(() =>
                 {
-                    string fileContent = File.ReadAllText(currentItem.Uid);
                     VectorRichTabItem item = new()
                     {
                         Style = Application.Current.Resources["RichTabItemStyle"] as Style,
@@ -698,20 +676,22 @@ namespace CBHK.ViewModel.Component.Datapack.EditPage
         {
             TextEditor textEditor = sender as TextEditor;
             VectorRichTabItem parent = textEditor.Parent as VectorRichTabItem;
-            DatapackView datapack = Window.GetWindow(parent) as DatapackView;
             #region 保存
             if (e.KeyboardDevice.Modifiers == ModifierKeys.Control && e.Key == Key.S)
             {
-                await datapack.Dispatcher.InvokeAsync(() =>
+                string folder = Path.GetDirectoryName(parent.Uid);
+                if (!string.IsNullOrEmpty(folder) && !Directory.Exists(folder))
                 {
-                    string folder = Path.GetDirectoryName(parent.Uid);
-                    if (!Directory.Exists(folder))
-                    {
-                        Directory.CreateDirectory(folder);
-                    }
-                    _ = File.WriteAllTextAsync(parent.Uid, textEditor.Text);
-                    //parent.IsContentSaved = true;
-                });
+                    Directory.CreateDirectory(folder);
+                }
+                try
+                {
+                    await File.WriteAllTextAsync(parent.Uid, textEditor.Text);
+                }
+                catch (IOException)
+                {
+                }
+                //parent.IsContentSaved = true;
             }
             #endregion
         }

@@ -1,7 +1,6 @@
 ﻿using CBHK.CustomControl;
 using CBHK.CustomControl.TextElement;
 using System.Collections.Generic;
-using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Documents;
 
@@ -16,166 +15,193 @@ namespace CBHK.Utility.Common
         {
             RichRun startRun = richTextBox.Selection.Start.Parent as RichRun;
             RichRun endRun = richTextBox.Selection.End.Parent as RichRun;
-            int startIndex;
-            int endIndex;
             RichParagraph startParagraph = richTextBox.Selection.Start.Paragraph as RichParagraph;
             RichParagraph endParagraph = richTextBox.Selection.End.Paragraph as RichParagraph;
-            List<RichRun> startRunList = startParagraph.Inlines.Cast<RichRun>().ToList();
-            List<RichRun> endRunList = endParagraph.Inlines.Cast<RichRun>().ToList();
-            bool NeedObfuscate = false;
-            if (Equals(richTextBox.Selection.Start.Paragraph, richTextBox.Selection.End.Paragraph))
+            if (startRun is null || endRun is null || startParagraph is null || endParagraph is null)
             {
-                startIndex = startRunList.IndexOf(startRun);
-                endIndex = startRunList.IndexOf(endRun);
-                for (int i = startIndex; i <= endIndex; i++)
+                return;
+            }
+
+            List<RichRun> selectedRuns = CollectSelectedRuns(
+                startParagraph,
+                endParagraph,
+                startRun,
+                endRun,
+                ReferenceEquals(startParagraph, endParagraph));
+            if (selectedRuns.Count == 0)
+            {
+                return;
+            }
+
+            bool needObfuscate = false;
+            foreach (RichRun run in selectedRuns)
+            {
+                if (!run.IsObfuscated)
                 {
-                    NeedObfuscate |= !startRunList[i].IsObfuscated;
-                    if (NeedObfuscate)
-                    {
-                        break;
-                    }
+                    needObfuscate = true;
+                    break;
                 }
-                if(NeedObfuscate)
+            }
+
+            if (needObfuscate)
+            {
+                if (ReferenceEquals(startRun, endRun))
                 {
-                    if(!startRun.Equals(endRun))
-                    {
-                        if (!richTextBox.Selection.Start.Equals(startRun.ContentStart))
-                        {
-                            TextRange textRange = new(startRun.ContentStart, richTextBox.Selection.Start);
-                            if (textRange.Text.Trim().Length > 0)
-                            {
-                                startParagraph.Inlines.InsertBefore(startRun, new RichRun() { Text = textRange.Text });
-                                startRun.Text = new TextRange(richTextBox.Selection.Start, startRun.ContentEnd).Text;
-                            }
-                        }
-                        startRun.UID = startRun.Text;
-                        startRun.IsObfuscated = true;
-                        if (!richTextBox.Selection.End.Equals(endRun.ContentEnd))
-                        {
-                            TextRange textRange = new(endRun.ContentEnd, richTextBox.Selection.End);
-                            if (textRange.Text.Trim().Length > 0)
-                            {
-                                endParagraph.Inlines.InsertAfter(endRun, new RichRun() { Text = textRange.Text });
-                                endRun.Text = new TextRange(richTextBox.Selection.End, endRun.ContentStart).Text;
-                            }
-                        }
-                        endRun.UID = endRun.Text;
-                        endRun.IsObfuscated = true;
-                    }
-                    else
-                    {
-                        TextRange startPartTextRange = null;
-                        TextRange endPartTextRange = null;
-                        if (!richTextBox.Selection.Start.Equals(startRun.ContentStart))
-                        {
-                            startPartTextRange = new(startRun.ContentStart, richTextBox.Selection.Start);
-                        }
-                        if (!richTextBox.Selection.End.Equals(endRun.ContentEnd))
-                        {
-                            endPartTextRange = new(startRun.ContentEnd, richTextBox.Selection.End);
-                        }
-                        int startRunStartIndex = 0;
-                        int startRunEndIndex = 0;
-                        if (startPartTextRange is not null && startPartTextRange.Text.Trim().Length > 0)
-                        {
-                            startParagraph.Inlines.InsertBefore(startRun, new RichRun() { Text = startPartTextRange.Text });
-                            startRunStartIndex = startPartTextRange.Text.Length;
-                        }
-                        if (endPartTextRange is not null && endPartTextRange.Text.Trim().Length > 0)
-                        {
-                            endParagraph.Inlines.InsertAfter(startRun, new RichRun() { Text = endPartTextRange.Text });
-                            startRunEndIndex = endPartTextRange.Text.Length;
-                        }
-                        if (startRunEndIndex >= startRunStartIndex)
-                        {
-                            startRun.Text = startRun.Text[startRunStartIndex..^startRunEndIndex];
-                        }
-                    }
+                    SplitSingleRunAroundSelection(richTextBox, startRun, startParagraph);
                     startRun.UID = startRun.Text;
                     startRun.IsObfuscated = true;
-
-                    for (int i = startIndex + 1; i < endIndex; i++)
-                    {
-                        startRunList[i].UID = startRunList[i].Text;
-                        startRunList[i].IsObfuscated = true;
-                    }
+                    return;
                 }
-                else
+
+                TrimStartRun(richTextBox, startRun, startParagraph);
+                TrimEndRun(richTextBox, endRun, endParagraph);
+                startRun.UID = startRun.Text;
+                startRun.IsObfuscated = true;
+                endRun.UID = endRun.Text;
+                endRun.IsObfuscated = true;
+                foreach (RichRun run in selectedRuns)
                 {
-                    for (int i = startIndex; i <= endIndex; i++)
+                    if (ReferenceEquals(run, startRun) || ReferenceEquals(run, endRun))
                     {
-                        startRunList[i].IsObfuscated = false;
-                        startRunList[i].Text = startRunList[i].UID;
+                        continue;
                     }
+                    run.UID = run.Text;
+                    run.IsObfuscated = true;
                 }
             }
             else
             {
-                startIndex = startRunList.IndexOf(startRun);
-                endIndex = endRunList.IndexOf(endRun);
-                for (int i = startIndex; i < startRunList.Count; i++)
+                foreach (RichRun run in selectedRuns)
                 {
-                    NeedObfuscate |= !startRunList[i].IsObfuscated;
-                    if (NeedObfuscate)
-                    {
-                        break;
-                    }
-                }
-                if(!NeedObfuscate)
-                {
-                    for (int i = 0; i <= endIndex; i++)
-                    {
-                        NeedObfuscate |= !endRunList[i].IsObfuscated;
-                        if (NeedObfuscate)
-                        {
-                            break;
-                        }
-                    }
-                }
-                if (NeedObfuscate)
-                {
-                    if (!richTextBox.Selection.Start.Equals(startRun.ContentStart))
-                    {
-                        TextRange textRange = new(startRun.ContentStart, richTextBox.Selection.Start);
-                        if (textRange.Text.Trim().Length > 0)
-                        {
-                            startRun.Text = new TextRange(richTextBox.Selection.Start, startRun.ContentEnd).Text;
-                            startParagraph.Inlines.InsertBefore(startRun, new RichRun() { Text = textRange.Text });
-                        }
-                    }
-                    startRun.UID = startRun.Text;
-                    startRun.IsObfuscated = true;
-                    if (!richTextBox.Selection.End.Equals(endRun.ContentEnd))
-                    {
-                        TextRange textRange = new(endRun.ContentEnd, richTextBox.Selection.End);
-                        if (textRange.Text.Trim().Length > 0)
-                        {
-                            endRun.Text = new TextRange(richTextBox.Selection.End, endRun.ContentStart).Text;
-                            endParagraph.Inlines.InsertAfter(endRun, new RichRun() { Text = textRange.Text });
-                        }
-                    }
-                    endRun.UID = endRun.UID;
-                    endRun.IsObfuscated = true;
-                    for (int i = startIndex + 1; i < endIndex; i++)
-                    {
-                        startRunList[i].UID = startRunList[i].Text;
-                        startRunList[i].IsObfuscated = true;
-                    }
-                }
-                else
-                {
-                    for (int i = startIndex; i < startRunList.Count; i++)
-                    {
-                        startRunList[i].Text = startRunList[i].UID;
-                        startRunList[i].IsObfuscated = false;
-                    }
-                    for (int i = 0; i <= endIndex; i++)
-                    {
-                        endRunList[i].Text = endRunList[i].UID;
-                        endRunList[i].IsObfuscated = false;
-                    }
+                    run.Text = run.UID;
+                    run.IsObfuscated = false;
                 }
             }
+        }
+
+        private static List<RichRun> CollectSelectedRuns(
+            RichParagraph startParagraph,
+            RichParagraph endParagraph,
+            RichRun startRun,
+            RichRun endRun,
+            bool sameParagraph)
+        {
+            List<RichRun> result = [];
+            List<RichRun> startRuns = CollectParagraphRuns(startParagraph);
+            int startIndex = startRuns.IndexOf(startRun);
+            if (startIndex < 0)
+            {
+                return result;
+            }
+
+            if (sameParagraph)
+            {
+                int endIndex = startRuns.IndexOf(endRun);
+                if (endIndex < startIndex)
+                {
+                    endIndex = startIndex;
+                }
+                for (int i = startIndex; i <= endIndex; i++)
+                {
+                    result.Add(startRuns[i]);
+                }
+                return result;
+            }
+
+            for (int i = startIndex; i < startRuns.Count; i++)
+            {
+                result.Add(startRuns[i]);
+            }
+            Block block = startParagraph.NextBlock;
+            while (block is not null && !ReferenceEquals(block, endParagraph))
+            {
+                if (block is RichParagraph paragraph)
+                {
+                    result.AddRange(CollectParagraphRuns(paragraph));
+                }
+                block = block.NextBlock;
+            }
+
+            List<RichRun> endRuns = CollectParagraphRuns(endParagraph);
+            int endRunIndex = endRuns.IndexOf(endRun);
+            for (int i = 0; i <= endRunIndex; i++)
+            {
+                result.Add(endRuns[i]);
+            }
+            return result;
+        }
+
+        private static List<RichRun> CollectParagraphRuns(RichParagraph paragraph)
+        {
+            List<RichRun> runs = [];
+            foreach (Inline inline in paragraph.Inlines)
+            {
+                if (inline is RichRun run)
+                {
+                    runs.Add(run);
+                }
+            }
+            return runs;
+        }
+
+        private static void TrimStartRun(RichTextBox richTextBox, RichRun startRun, RichParagraph startParagraph)
+        {
+            if (richTextBox.Selection.Start.Equals(startRun.ContentStart))
+            {
+                return;
+            }
+            TextRange left = new(startRun.ContentStart, richTextBox.Selection.Start);
+            if (left.Text.Trim().Length == 0)
+            {
+                return;
+            }
+            startRun.Text = new TextRange(richTextBox.Selection.Start, startRun.ContentEnd).Text;
+            startParagraph.Inlines.InsertBefore(startRun, new RichRun() { Text = left.Text });
+        }
+
+        private static void TrimEndRun(RichTextBox richTextBox, RichRun endRun, RichParagraph endParagraph)
+        {
+            if (richTextBox.Selection.End.Equals(endRun.ContentEnd))
+            {
+                return;
+            }
+            TextRange right = new(richTextBox.Selection.End, endRun.ContentEnd);
+            if (right.Text.Trim().Length == 0)
+            {
+                return;
+            }
+            endRun.Text = new TextRange(endRun.ContentStart, richTextBox.Selection.End).Text;
+            endParagraph.Inlines.InsertAfter(endRun, new RichRun() { Text = right.Text });
+        }
+
+        private static void SplitSingleRunAroundSelection(RichTextBox richTextBox, RichRun run, RichParagraph paragraph)
+        {
+            string text = run.Text ?? string.Empty;
+            int startOffset = 0;
+            int endOffset = text.Length;
+            if (!richTextBox.Selection.Start.Equals(run.ContentStart))
+            {
+                TextRange left = new(run.ContentStart, richTextBox.Selection.Start);
+                if (left.Text.Trim().Length > 0)
+                {
+                    paragraph.Inlines.InsertBefore(run, new RichRun() { Text = left.Text });
+                    startOffset = left.Text.Length;
+                }
+            }
+            if (!richTextBox.Selection.End.Equals(run.ContentEnd))
+            {
+                TextRange right = new(richTextBox.Selection.End, run.ContentEnd);
+                if (right.Text.Trim().Length > 0)
+                {
+                    paragraph.Inlines.InsertAfter(run, new RichRun() { Text = right.Text });
+                    endOffset = text.Length - right.Text.Length;
+                }
+            }
+            if (endOffset < startOffset)
+            {
+                endOffset = startOffset;
+            }
+            run.Text = text[startOffset..endOffset];
         }
     }
 }

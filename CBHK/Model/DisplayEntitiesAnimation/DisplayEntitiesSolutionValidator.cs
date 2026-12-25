@@ -1,4 +1,5 @@
-﻿using System;
+﻿using CBHK.Utility.Common;
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -13,8 +14,17 @@ public sealed class DisplayEntitiesSceneIssue
 
     public string Message { get; init; } = string.Empty;
 
+    /// <summary>消息描述（模板键 + 命名参数），保存了校验时的语言无关信息，可按当前语言重新解析。</summary>
+    public LocalizedMessage Descriptor { get; init; }
+
     /// <summary>是否属于缺失或内容无法解析的问题；文件占用、权限等暂时无法读取时为 false，不应从清单移除。</summary>
     public bool CanRemove { get; init; } = true;
+
+    /// <summary>按当前语言解析消息；无描述时返回已解析的 Message。</summary>
+    public string ResolveMessage(ILocalizationLookup lookup = null)
+    {
+        return Descriptor is not null ? Descriptor.Resolve(lookup) : Message;
+    }
 }
 
 /// <summary>解决方案检查结果：可读取的场景数、节点总数与问题列表。</summary>
@@ -45,61 +55,46 @@ public static class DisplayEntitiesSolutionValidator
             string scenePath = solution.ResolveScenePath(relative);
             if (string.IsNullOrEmpty(scenePath))
             {
-                report.Issues.Add(new DisplayEntitiesSceneIssue
-                {
-                    EntryIndex = index,
-                    RelativePath = relative,
-                    Message = "路径无效或为空"
-                });
+                report.Issues.Add(CreateIssue(index, relative,
+                    LocalizedMessage.Template("Message.DisplayEntities.InvalidPath", "路径无效或为空")));
                 continue;
             }
             if (!File.Exists(scenePath))
             {
-                report.Issues.Add(new DisplayEntitiesSceneIssue
-                {
-                    EntryIndex = index,
-                    RelativePath = relative,
-                    Message = "文件不存在"
-                });
+                report.Issues.Add(CreateIssue(index, relative,
+                    LocalizedMessage.Template("Message.DisplayEntities.FileMissing", "文件不存在")));
                 continue;
             }
             try
             {
                 DisplayEntitiesSceneDocument document = DisplayEntitiesSceneDocument.Load(scenePath);
-                int nodeCount = CountNodes(document.LoadNodes());
+                int nodeCount = DisplayEntitiesSceneNodeCounter.Count(document.LoadNodes());
                 report.SceneCount++;
                 report.NodeCount += nodeCount;
             }
             catch (InvalidDataException ex)
             {
-                report.Issues.Add(new DisplayEntitiesSceneIssue
-                {
-                    EntryIndex = index,
-                    RelativePath = relative,
-                    Message = ex.Message
-                });
+                report.Issues.Add(CreateIssue(index, relative, LocalizedMessage.Raw(ex.Message)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                report.Issues.Add(new DisplayEntitiesSceneIssue
-                {
-                    EntryIndex = index,
-                    RelativePath = relative,
-                    Message = $"无法读取场景：{ex.Message}",
-                    CanRemove = false
-                });
+                report.Issues.Add(CreateIssue(index, relative,
+                    LocalizedMessage.Template("Message.DisplayEntities.UnableToReadScene", "无法读取场景：{error}", ("error", ex.Message)),
+                    canRemove: false));
             }
         }
         return report;
     }
 
-    private static int CountNodes(IEnumerable<DisplayEntitiesSceneNodeData> nodes)
+    private static DisplayEntitiesSceneIssue CreateIssue(int entryIndex, string relativePath, LocalizedMessage descriptor, bool canRemove = true)
     {
-        int count = 0;
-        foreach (DisplayEntitiesSceneNodeData node in nodes)
+        return new DisplayEntitiesSceneIssue
         {
-            count += 1 + CountNodes(node.Children);
-        }
-        return count;
+            EntryIndex = entryIndex,
+            RelativePath = relativePath,
+            Descriptor = descriptor,
+            Message = descriptor is null ? string.Empty : descriptor.Resolve(),
+            CanRemove = canRemove
+        };
     }
 }

@@ -47,9 +47,7 @@ namespace CBHK.Utility.Data.Mcdoc
         #region 方法
         public int MaterializeOnce(bool includeDisplayedDefaults, List<McdocTreeNode> writtenNodes = null)
         {
-            var wasLoading = host.GetLoading?.Invoke() ?? false;
-            host.SetLoading?.Invoke(true);
-            try
+            using (LoadingScope loading = new LoadingScope(host))
             {
                 int materialized;
                 var writes = new List<McdocMaterializeWrite>();
@@ -79,10 +77,6 @@ namespace CBHK.Utility.Data.Mcdoc
                 }
                 RebuildWritten(writes);
                 return materialized;
-            }
-            finally
-            {
-                host.SetLoading?.Invoke(wasLoading);
             }
         }
 
@@ -143,19 +137,39 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 return 0;
             }
-            var wasLoading = host.GetLoading?.Invoke() ?? false;
-            host.SetLoading?.Invoke(true);
-            try
+            using (LoadingScope loading = new LoadingScope(host))
             {
-                return McdocCollectionEditor.Default.MaterializeRequiredSelections([node], false, host.Document.CreateRuntime());
+                try
+                {
+                    return McdocCollectionEditor.Default.MaterializeRequiredSelections([node], false, host.Document.CreateRuntime());
+                }
+                catch (Exception)
+                {
+                    return 0;
+                }
             }
-            catch (Exception)
+        }
+
+        private readonly struct LoadingScope : IDisposable
+        {
+            #region Field
+            private readonly IMcdocPipelineHost host;
+            private readonly bool wasLoading;
+            #endregion
+
+            internal LoadingScope(IMcdocPipelineHost host)
             {
-                return 0;
+                this.host = host;
+                this.wasLoading = host.GetLoading?.Invoke() ?? false;
+                host.SetLoading?.Invoke(true);
             }
-            finally
+
+            public void Dispose()
             {
-                host.SetLoading?.Invoke(wasLoading);
+                if (host is not null)
+                {
+                    host.SetLoading?.Invoke(wasLoading);
+                }
             }
         }
 

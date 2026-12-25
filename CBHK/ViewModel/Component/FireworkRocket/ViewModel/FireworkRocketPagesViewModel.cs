@@ -5,6 +5,7 @@ using CBHK.Interface.Visual;
 using CBHK.Model.Constant;
 using CBHK.Model.Data;
 using CBHK.Model.Generator.FireworkRokect;
+using CBHK.Utility.Common;
 using CBHK.Utility.Visual.MessageTip;
 using CBHK.View;
 using CBHK.ViewModel.Component.FireworkRocket.Event;
@@ -47,8 +48,6 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         /// </summary>
         public int ParticleCount = 220;
         UniformGrid StructureColorGrid = null;
-        private IContainerProvider container = container;
-        private IEventAggregator eventAggregator = eventAggregator;
         private VectorColorPicker colorPicker = null;
         private LinearGradientBrush diagonalBrush = new();
         private bool importApplied = false;
@@ -79,10 +78,10 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         private VectorTextComboBoxItem selectedVersion = new() { Text = "1.20.5" };
 
         /// <summary>
-        /// 形状数据源
+        /// 形状数据源：ItemID 为稳定形状 Id，Text 按当前语言解析，集合统一随语言切换刷新
         /// </summary>
         [ObservableProperty]
-        private ObservableCollection<VectorTextComboBoxItem> shapeList = [.. FireworkConfig.ShapeLabels.Select(label => new VectorTextComboBoxItem() { Text = label })];
+        private ObservableCollection<VectorTextComboBoxItem> shapeList = LocalizedOptionFactory.CreateTextCollection(FireworkConfig.ShapeOptions);
 
         /// <summary>
         /// 给予烟花
@@ -203,14 +202,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
                 SetProperty(ref selectedColor, value);
                 if (ContinuousMode)
                 {
-                    if (AddInMain)
-                    {
-                        AddColorMember(new SolidColorBrush(selectedColor),"Main");
-                    }
-                    if(AddInFade)
-                    {
-                        AddColorMember(new SolidColorBrush(selectedColor), "Fade");
-                    }
+                    AddSelectedColor(selectedColor);
                 }
             }
         }
@@ -272,9 +264,27 @@ namespace CBHK.ViewModel.Component.FireworkRocket
         #endregion
 
         #region Method
-        private void AddColorMember(SolidColorBrush brush,string AddTarget)
+        private enum ColorTarget
         {
-            ObservableCollection<Border> targetList = AddTarget == "Main" ? MainColorList : FadeColorList;
+            Main,
+            Fade,
+        }
+
+        private void AddSelectedColor(Color color)
+        {
+            if (AddInMain)
+            {
+                AddColorMember(new SolidColorBrush(color), ColorTarget.Main);
+            }
+            if (AddInFade)
+            {
+                AddColorMember(new SolidColorBrush(color), ColorTarget.Fade);
+            }
+        }
+
+        private void AddColorMember(SolidColorBrush brush, ColorTarget target)
+        {
+            ObservableCollection<Border> targetList = target == ColorTarget.Main ? MainColorList : FadeColorList;
             if (brush is null || targetList.Count >= ParticleCount || targetList.Any(item => GetBorderColor(item) == brush.Color))
             {
                 return;
@@ -283,7 +293,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
             {
                 Background = brush,
                 Width = 25,
-                Uid = AddTarget
+                Uid = target.ToString()
             };
             border.MouseEnter += (sender,e) =>
             {
@@ -371,7 +381,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
                 // 1.20.5+ 的组件在物品 NBT 的 components 里（召唤），或者就是解析出来的根本身（give 方括号里的组件值）
                 JToken GetComponent(string componentId)
                 {
-                    string shortId = componentId.StartsWith("minecraft:") ? componentId["minecraft:".Length..] : componentId;
+                    string shortId = componentId.StartsWith("minecraft:", StringComparison.Ordinal) ? componentId["minecraft:".Length..] : componentId;
                     foreach (string prefix in new[] { "", "Item.", "FireworksItem.", "itemView." })
                     {
                         JToken components = prefix.Length == 0 ? root["components"] : root.SelectToken(prefix + "components");
@@ -440,7 +450,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
                     foreach (JValue item in colors.Cast<JValue>())
                     {
                         int rgb = (int)(item.Value<long>() & 0xFFFFFF);
-                        AddColorMember(new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)), "Main");
+                        AddColorMember(new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)), ColorTarget.Main);
                     }
                 }
                 if (fadeColors is not null)
@@ -448,7 +458,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
                     foreach (JValue item in fadeColors.Cast<JValue>())
                     {
                         int rgb = (int)(item.Value<long>() & 0xFFFFFF);
-                        AddColorMember(new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)), "Fade");
+                        AddColorMember(new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)), ColorTarget.Fade);
                     }
                 }
                 #endregion
@@ -660,15 +670,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
             {
                 return;
             }
-            SolidColorBrush brush = new(color);
-            if (AddInMain)
-            {
-                AddColorMember(brush, "Main");
-            }
-            if (AddInFade)
-            {
-                AddColorMember(brush, "Fade");
-            }
+            AddSelectedColor(color);
         }
 
         /// <summary>
@@ -682,7 +684,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
             {
                 return;
             }
-            if (border.Uid == "Main")
+            if (border.Uid == nameof(ColorTarget.Main))
             {
                 MainColorList.Remove(border);
             }
@@ -822,15 +824,7 @@ namespace CBHK.ViewModel.Component.FireworkRocket
             {
                 return;
             }
-            SolidColorBrush brush = new(colorPicker.SelectedColor);
-            if (AddInMain)
-            {
-                AddColorMember(brush, "Main");
-            }
-            if (AddInFade)
-            {
-                AddColorMember(brush, "Fade");
-            }
+            AddSelectedColor(colorPicker.SelectedColor);
         }
 
         [RelayCommand]

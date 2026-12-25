@@ -19,14 +19,14 @@
             HorizontalAlignment="Left"
             VerticalAlignment="Center">
             <VectorComboBox:VectorTextComboBox
-                Title="版本"
+                Title="{DynamicResource Ui.Common.Version}"
                 Width="150"
                 Height="35"
                 VerticalAlignment="Center"
                 ItemsSource="{Binding GameVersionOptions, Converter={StaticResource McdocChromeComboConverter}}"
                 SelectedItem="{Binding SelectedGameVersionOption, Converter={StaticResource McdocChromeComboConverter}}"
                 Style="{DynamicResource VectorTextComboBoxStyle}"
-                ToolTip="切换游戏版本：按新版本的 #[since]/#[until] 重新求值，文档内容保留" />
+                ToolTip="{DynamicResource Ui.McdocChrome.VersionTooltip}" />
             <VectorButton:VectorTextButton
                 Height="35"
                 Margin="6,0,0,0"
@@ -35,8 +35,8 @@
                 Command="{Binding ClearUnknownFieldsCommand}"
                 OriginBottomHeight="3"
                 Style="{DynamicResource VectorTextButtonStyle}"
-                Text="清理遗留键"
-                ToolTip="清空当前版本不存在的键（先弹窗确认，会从 JSON 里删除）" />
+                Text="{DynamicResource Ui.McdocChrome.ClearUnknownFields}"
+                ToolTip="{DynamicResource Ui.McdocChrome.ClearUnknownFields.Tooltip}" />
             <VectorButton:VectorTextButton
                 Height="35"
                 Margin="8,0,0,0"
@@ -45,8 +45,8 @@
                 Command="{Binding CopyJsonCommand}"
                 OriginBottomHeight="3"
                 Style="{DynamicResource VectorTextButtonStyle}"
-                Text="复制"
-                ToolTip="复制当前 JSON（Ctrl+Shift+C）" />
+                Text="{DynamicResource Ui.McdocChrome.Copy}"
+                ToolTip="{DynamicResource Ui.McdocChrome.Copy.Tooltip}" />
             <VectorButton:VectorTextButton
                 Height="35"
                 Margin="6,0,0,0"
@@ -55,8 +55,8 @@
                 Command="{Binding SaveJsonCommand}"
                 OriginBottomHeight="3"
                 Style="{DynamicResource VectorTextButtonStyle}"
-                Text="保存"
-                ToolTip="另存 JSON（Ctrl+S）" />
+                Text="{DynamicResource Ui.McdocChrome.Save}"
+                ToolTip="{DynamicResource Ui.McdocChrome.Save.Tooltip}" />
         </DockPanel>
     </DataTemplate>
 </ResourceDictionary>

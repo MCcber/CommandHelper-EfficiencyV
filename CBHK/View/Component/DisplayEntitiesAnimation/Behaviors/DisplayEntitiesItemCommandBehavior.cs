@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -31,6 +32,13 @@ public static class DisplayEntitiesItemCommandBehavior
     public static readonly DependencyProperty OpenContextOnEmptyProperty = DependencyProperty.RegisterAttached(
         "OpenContextOnEmpty", typeof(bool), typeof(DisplayEntitiesItemCommandBehavior), new PropertyMetadata(false, OnPropertyChanged));
 
+    public static readonly DependencyProperty EmptyContextMenuProperty = DependencyProperty.RegisterAttached(
+        "EmptyContextMenu", typeof(ContextMenu), typeof(DisplayEntitiesItemCommandBehavior), new PropertyMetadata(null, OnPropertyChanged));
+
+    /// <summary>右键菜单打开前的填充回调：接收即将打开的 ContextMenu，用于按节点动态构建菜单条目。</summary>
+    public static readonly DependencyProperty ContextMenuPreparingProperty = DependencyProperty.RegisterAttached(
+        "ContextMenuPreparing", typeof(Action<ContextMenu>), typeof(DisplayEntitiesItemCommandBehavior), new PropertyMetadata(null, OnPropertyChanged));
+
     public static ICommand GetItemDoubleClickCommand(DependencyObject element) => (ICommand)element.GetValue(ItemDoubleClickCommandProperty);
     public static void SetItemDoubleClickCommand(DependencyObject element, ICommand value) => element.SetValue(ItemDoubleClickCommandProperty, value);
     public static ICommand GetItemContextCommand(DependencyObject element) => (ICommand)element.GetValue(ItemContextCommandProperty);
@@ -39,6 +47,10 @@ public static class DisplayEntitiesItemCommandBehavior
     public static void SetIgnoreButtonSource(DependencyObject element, bool value) => element.SetValue(IgnoreButtonSourceProperty, value);
     public static bool GetOpenContextOnEmpty(DependencyObject element) => (bool)element.GetValue(OpenContextOnEmptyProperty);
     public static void SetOpenContextOnEmpty(DependencyObject element, bool value) => element.SetValue(OpenContextOnEmptyProperty, value);
+    public static ContextMenu GetEmptyContextMenu(DependencyObject element) => (ContextMenu)element.GetValue(EmptyContextMenuProperty);
+    public static void SetEmptyContextMenu(DependencyObject element, ContextMenu value) => element.SetValue(EmptyContextMenuProperty, value);
+    public static Action<ContextMenu> GetContextMenuPreparing(DependencyObject element) => (Action<ContextMenu>)element.GetValue(ContextMenuPreparingProperty);
+    public static void SetContextMenuPreparing(DependencyObject element, Action<ContextMenu> value) => element.SetValue(ContextMenuPreparingProperty, value);
 
     private static void OnPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -97,12 +109,14 @@ public static class DisplayEntitiesItemCommandBehavior
         {
             contextCommand.Execute(item);
         }
-        if (element.ContextMenu is ContextMenu menu)
+        ContextMenu menu = item is null ? GetEmptyContextMenu(element) ?? element.ContextMenu : element.ContextMenu;
+        if (menu is ContextMenu targetMenu)
         {
-            menu.PlacementTarget = element;
-            menu.Placement = PlacementMode.MousePoint;
-            menu.DataContext = element.DataContext;
-            menu.IsOpen = true;
+            targetMenu.PlacementTarget = element;
+            targetMenu.Placement = PlacementMode.MousePoint;
+            targetMenu.DataContext = element.DataContext;
+            GetContextMenuPreparing(element)?.Invoke(targetMenu);
+            targetMenu.IsOpen = true;
             e.Handled = true;
         }
     }

@@ -1,4 +1,5 @@
 using CBHK.Model.Constant;
+using CBHK.Utility.Common;
 
 namespace CBHK.Model.Data
 {
@@ -19,5 +20,14 @@ namespace CBHK.Model.Data
 
         public string ChinaPinyin { get; init; }
         public string EnglishWord { get; init; }
+
+        /// <summary>稳定本地化键：Data.Generator.&lt;Id&gt;。</summary>
+        public string LocalizationKey => GeneratorCatalog.LocalizationKeyOf(Id);
+
+        /// <summary>显示名称：稳定键 + 中文原文兜底；需要按当前语言解析时调用 Resolve。</summary>
+        public LocalizedText DisplayText => LocalizedText.From(LocalizationKey, Name);
+
+        /// <summary>当前界面语言下的显示名称。</summary>
+        public string DisplayName => DisplayText.Resolve();
     }
 }

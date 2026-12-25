@@ -87,6 +87,9 @@ namespace CBHK.ViewModel.Generator
         //版本切换锁,防止属性之间无休止更新
         private bool permission_switch_lock = false;
 
+        /// <summary>语言切换时刷新槽位显示名；装备与纹饰状态保持不变。</summary>
+        private readonly IDisposable localizationSubscription;
+
         #endregion
 
         #region Property
@@ -642,6 +645,13 @@ namespace CBHK.ViewModel.Generator
             MarkStartup("视图模型构造 NBT声明 " + ctorWatch.ElapsedMilliseconds + "ms");
             RebuildEquipmentSlots();
             MarkStartup("视图模型构造 完成 " + ctorWatch.ElapsedMilliseconds + "ms");
+            localizationSubscription = LocalizationObserver.Subscribe(RefreshLocalization);
+        }
+
+        /// <summary>语言切换只重建槽位显示名，选中槽位按枚举保持，装备/纹饰状态不回退。</summary>
+        private void RefreshLocalization()
+        {
+            RebuildEquipmentSlots();
         }
 
         private static ImageSource LoadImageSetIcon(string path)
@@ -680,20 +690,6 @@ namespace CBHK.ViewModel.Generator
         }
 
         #region 装备与纹饰
-        /// <summary>槽位 → 界面标题。顺序就是 ArmorItems / HandItems 的书写顺序，只在 EquipmentSlots 里定义一份。</summary>
-        private static readonly (EquipmentSlot Slot, string Title)[] SlotTitles = BuildSlotTitles();
-
-        private static (EquipmentSlot Slot, string Title)[] BuildSlotTitles()
-        {
-            ImmutableArray<EquipmentSlot> order = CBHK.Model.Generator.ArmorStand.EquipmentSlots.CanonicalOrder;
-            (EquipmentSlot Slot, string Title)[] titles = new (EquipmentSlot, string)[order.Length];
-            for (int i = 0; i < order.Length; i++)
-            {
-                titles[i] = (order[i], CBHK.Model.Generator.ArmorStand.EquipmentSlots.TitleOf(order[i]));
-            }
-            return titles;
-        }
-
         /// <summary>当前版本该用哪种纹饰写法。界面与命令写出共用这一条判断。</summary>
         private TrimSyntax CurrentTrimSyntax => ArmorStandOutputProfile.TrimSyntaxFor(SelectedVersionText);
 
@@ -723,14 +719,7 @@ namespace CBHK.ViewModel.Generator
 
         private static string TitleOf(EquipmentSlot slot)
         {
-            foreach ((EquipmentSlot each, string title) in SlotTitles)
-            {
-                if (each == slot)
-                {
-                    return title;
-                }
-            }
-            return slot.ToString();
+            return CBHK.Model.Generator.ArmorStand.EquipmentSlots.TitleOf(slot);
         }
 
         /// <summary>
@@ -744,8 +733,9 @@ namespace CBHK.ViewModel.Generator
 
             RebuildTrimOptions();
             EquipmentSlots.Clear();
-            foreach ((EquipmentSlot slot, string title) in SlotTitles)
+            foreach (EquipmentSlot slot in CBHK.Model.Generator.ArmorStand.EquipmentSlots.CanonicalOrder)
             {
+                string title = TitleOf(slot);
                 ItemStack item = equipment.Get(slot);
                 // 当前版本表达不了纹饰时只藏起来：状态里留着，切回支持的版本还在。
                 ArmorTrim trim = item is null || syntax == TrimSyntax.None ? null : trimState.Get(slot);

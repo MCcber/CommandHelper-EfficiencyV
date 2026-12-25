@@ -449,7 +449,7 @@ namespace CBHK.ViewModel.Generator
             }
 
             string selectedPath = openFolderDialog.FolderName;
-            if (!selectedPath.EndsWith("\\"))
+            if (!selectedPath.EndsWith("\\", StringComparison.Ordinal))
             {
                 selectedPath += "\\";
             }
@@ -464,7 +464,7 @@ namespace CBHK.ViewModel.Generator
                 index++;
                 // 只取值不落盘，也不动子页自己的保存开关（否则子页的运行按钮会被永久禁用）
                 RecipeEditorViewModelBase editor = tab.Editor;
-                string fileName = BuildRecipeFileName(editor.FileName, tab.Title, index, usedNames);
+                string fileName = BuildRecipeFileName(editor.FileName, tab.StableTitle, index, usedNames);
                 try
                 {
                     string content = editor.BuildResult();

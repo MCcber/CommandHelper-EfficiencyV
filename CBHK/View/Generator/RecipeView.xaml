@@ -14,7 +14,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:prism="http://prismlibrary.com/"
     xmlns:utility="clr-namespace:CBHK.Utility.Visual"
-    Title="配方生成器"
+    Title="{DynamicResource Ui.Recipe.Title}"
     Width="900"
     Height="550"
     MinWidth="900"
@@ -84,7 +84,7 @@
                 <VectorButton:VectorFlatImageButton.ToolTip>
                     <ToolTip
                         Background="#484848"
-                        Content="ESC:返回主页"
+                        Content="{DynamicResource Ui.Common.Tooltip.EscReturnHome}"
                         Foreground="White" />
                 </VectorButton:VectorFlatImageButton.ToolTip>
             </VectorButton:VectorFlatImageButton>
@@ -98,7 +98,7 @@
                 <VectorButton:VectorFlatImageButton.ToolTip>
                     <ToolTip
                         Background="#484848"
-                        Content="F5:运行"
+                        Content="{DynamicResource Ui.Common.Tooltip.F5Run}"
                         Foreground="White" />
                 </VectorButton:VectorFlatImageButton.ToolTip>
             </VectorButton:VectorFlatImageButton>
@@ -112,7 +112,7 @@
                     Uid="knowledge_book"
                     Background="Transparent"
                     Foreground="Black"
-                    Header="添加配方"
+                    Header="{DynamicResource Ui.Recipe.Menu.AddRecipe}"
                     Style="{DynamicResource VectorTextMenuItemStyle}">
                     <behavior:Interaction.Triggers>
                         <behavior:EventTrigger EventName="Loaded">
@@ -123,7 +123,7 @@
                         Uid="crafting_table"
                         Command="{Binding AddRecipeCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
-                        Header="工作台"
+                        Header="{DynamicResource Ui.Recipe.Menu.CraftingTable}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -136,7 +136,7 @@
                         Command="{Binding AddRecipeCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="熔炉"
+                        Header="{DynamicResource Ui.Recipe.Menu.Furnace}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -149,7 +149,7 @@
                         Command="{Binding AddRecipeCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="烟熏炉"
+                        Header="{DynamicResource Ui.Recipe.Menu.Smoker}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -162,7 +162,7 @@
                         Command="{Binding AddRecipeCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="高炉"
+                        Header="{DynamicResource Ui.Recipe.Menu.BlastFurnace}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -175,7 +175,7 @@
                         Command="{Binding AddRecipeCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="篝火"
+                        Header="{DynamicResource Ui.Recipe.Menu.Campfire}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -188,7 +188,7 @@
                         Command="{Binding AddRecipeCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="锻造台"
+                        Header="{DynamicResource Ui.Recipe.Menu.SmithingTable}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -201,7 +201,7 @@
                         Command="{Binding AddRecipeCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="切石机"
+                        Header="{DynamicResource Ui.Recipe.Menu.Stonecutter}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -214,7 +214,7 @@
                     Uid="knowledge_book"
                     Background="Transparent"
                     Foreground="Black"
-                    Header="清空配方"
+                    Header="{DynamicResource Ui.Recipe.Menu.ClearRecipes}"
                     Style="{DynamicResource VectorTextMenuItemStyle}">
                     <behavior:Interaction.Triggers>
                         <behavior:EventTrigger EventName="Loaded">
@@ -226,7 +226,7 @@
                         Command="{Binding ClearRecipesCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="全部"
+                        Header="{DynamicResource Ui.Common.All}"
                         Style="{DynamicResource VectorTextMenuItemStyle}" />
                     <Container:VectorTextMenuItem
                         Uid="crafting_table"
@@ -234,7 +234,7 @@
                         Command="{Binding ClearRecipesCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="工作台"
+                        Header="{DynamicResource Ui.Recipe.Menu.CraftingTable}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -248,7 +248,7 @@
                         Command="{Binding ClearRecipesCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="熔炉"
+                        Header="{DynamicResource Ui.Recipe.Menu.Furnace}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -262,7 +262,7 @@
                         Command="{Binding ClearRecipesCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="烟熏炉"
+                        Header="{DynamicResource Ui.Recipe.Menu.Smoker}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -276,7 +276,7 @@
                         Command="{Binding ClearRecipesCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="高炉"
+                        Header="{DynamicResource Ui.Recipe.Menu.BlastFurnace}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -290,7 +290,7 @@
                         Command="{Binding ClearRecipesCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="篝火"
+                        Header="{DynamicResource Ui.Recipe.Menu.Campfire}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -304,7 +304,7 @@
                         Command="{Binding ClearRecipesCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="锻造台"
+                        Header="{DynamicResource Ui.Recipe.Menu.SmithingTable}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -318,7 +318,7 @@
                         Command="{Binding ClearRecipesCommand}"
                         CommandParameter="{Binding Uid, RelativeSource={RelativeSource Mode=Self}}"
                         Foreground="White"
-                        Header="切石机"
+                        Header="{DynamicResource Ui.Recipe.Menu.Stonecutter}"
                         Style="{DynamicResource VectorTextMenuItemStyle}">
                         <behavior:Interaction.Triggers>
                             <behavior:EventTrigger EventName="Loaded">
@@ -334,16 +334,16 @@
                 Foreground="Black"
                 OriginBottomHeight="3"
                 Style="{DynamicResource VectorTextButtonStyle}"
-                Text="从剪切板导入" />
+                Text="{DynamicResource Ui.Common.ImportFromClipboard}" />
             <VectorButton:VectorTextButton
                 Background="#EFF2F1"
                 Command="{Binding ImportFromFileCommand}"
                 Foreground="Black"
                 OriginBottomHeight="3"
                 Style="{DynamicResource VectorTextButtonStyle}"
-                Text="从文件导入" />
+                Text="{DynamicResource Ui.Common.ImportFromFile}" />
             <VectorComboBox:VectorTextComboBox
-                Title="版本"
+                Title="{DynamicResource Ui.Common.Version}"
                 MinWidth="100"
                 IsReadOnly="True"
                 ItemsSource="{Binding VersionSource, IsAsync=True}"
@@ -360,7 +360,7 @@
                 Text="{Binding SearchText, Mode=OneWayToSource, UpdateSourceTrigger=PropertyChanged}"
                 WaterMarkerBrush="Gray"
                 WaterMarkerMargin="5 0 0 0"
-                WaterMarkerText="搜索物品">
+                WaterMarkerText="{DynamicResource Ui.Recipe.SearchItems}">
                 <behavior:Interaction.Triggers>
                     <behavior:EventTrigger EventName="TextChanged">
                         <behavior:CallMethodAction MethodName="SearchTextBox_TextChanged" TargetObject="{Binding}" />
@@ -392,7 +392,7 @@
                 SelectedIndex="{Binding SelectedItemListIndex, Mode=OneWayToSource}"
                 Style="{DynamicResource VectorTabControlStyle}">
                 <Container:VectorTextTabItem
-                    Title="原版物品库"
+                    Title="{DynamicResource Ui.Recipe.Tab.OriginalItems}"
                     Foreground="White"
                     SelectedBackground="#CC6B23"
                     Style="{DynamicResource VectorTextTabItemStyle}">
@@ -456,7 +456,7 @@
                     </Container:VectorListView>
                 </Container:VectorTextTabItem>
                 <Container:VectorTextTabItem
-                    Title="自定义物品库"
+                    Title="{DynamicResource Ui.Recipe.Tab.CustomItems}"
                     BorderThickness="4,4,4,0"
                     Foreground="White"
                     SelectedBackground="#CC6B23"

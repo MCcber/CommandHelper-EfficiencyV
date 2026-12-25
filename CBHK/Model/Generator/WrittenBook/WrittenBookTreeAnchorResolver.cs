@@ -31,11 +31,7 @@ namespace CBHK.Model.Generator.WrittenBook
             {
                 return Fail("所选节点没有对应的成书页面数据");
             }
-            JToken rawPage = pageArray[pageIndex];
-            if (rawPage is JObject filtered && filtered.GetValue("raw", StringComparison.OrdinalIgnoreCase) is JToken rawToken)
-            {
-                rawPage = rawToken;
-            }
+            JToken rawPage = WrittenBookPageTokens.GetRaw(pageArray[pageIndex]) ?? pageArray[pageIndex];
             if (rawPage is not JArray entries || entryIndex < 0 || entryIndex >= entries.Count)
             {
                 return Fail("所选节点没有对应的 Entry 文本");

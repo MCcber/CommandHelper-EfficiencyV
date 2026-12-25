@@ -10,7 +10,7 @@
     xmlns:local="clr-namespace:CBHK.View.Generator"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:prism="http://prismlibrary.com/"
-    Title="物品生成器"
+    Title="{DynamicResource Generator.Item.Title}"
     Width="785"
     Height="500"
     MinWidth="785"
@@ -69,7 +69,7 @@
                 <VectorButton:VectorFlatImageButton.ToolTip>
                     <ToolTip
                         Background="#484848"
-                        Content="ESC:返回"
+                        Content="{DynamicResource Ui.Common.Tooltip.EscReturn}"
                         Foreground="White" />
                 </VectorButton:VectorFlatImageButton.ToolTip>
             </VectorButton:VectorFlatImageButton>
@@ -84,7 +84,7 @@
                 <VectorButton:VectorFlatImageButton.ToolTip>
                     <ToolTip
                         Background="#484848"
-                        Content="F5:运行"
+                        Content="{DynamicResource Ui.Common.Tooltip.F5Run}"
                         Foreground="White" />
                 </VectorButton:VectorFlatImageButton.ToolTip>
             </VectorButton:VectorFlatImageButton>
@@ -102,7 +102,7 @@
                 Foreground="Black"
                 OriginBottomHeight="4"
                 Style="{DynamicResource VectorTextButtonStyle}"
-                Text="添加" />
+                Text="{DynamicResource Ui.Item.Add}" />
             <VectorButton:VectorTextButton
                 MinWidth="50"
                 HorizontalAlignment="Left"
@@ -111,7 +111,7 @@
                 Foreground="Black"
                 OriginBottomHeight="4"
                 Style="{DynamicResource VectorTextButtonStyle}"
-                Text="清空" />
+                Text="{DynamicResource Ui.Item.Clear}" />
             <VectorButton:VectorTextButton
                 MinWidth="100"
                 HorizontalAlignment="Left"
@@ -120,7 +120,7 @@
                 Foreground="Black"
                 OriginBottomHeight="4"
                 Style="{DynamicResource VectorTextButtonStyle}"
-                Text="从剪切板导入" />
+                Text="{DynamicResource Ui.Common.ImportFromClipboard}" />
             <VectorButton:VectorTextButton
                 MinWidth="100"
                 HorizontalAlignment="Left"
@@ -129,14 +129,14 @@
                 Foreground="Black"
                 OriginBottomHeight="4"
                 Style="{DynamicResource VectorTextButtonStyle}"
-                Text="从文件导入" />
+                Text="{DynamicResource Ui.Common.ImportFromFile}" />
             <VectorButton:VectorToggleIconTextButton
                 Margin="5,0,0,0"
                 HorizontalAlignment="Left"
                 Foreground="Black"
                 IsChecked="{Binding ShowGeneratorResult, Mode=OneWayToSource}"
                 Style="{DynamicResource VectorToggleIconTextButtonStyle}"
-                Text="显示结果" />
+                Text="{DynamicResource Button.DisplayResult}" />
         </DockPanel>
         <Container:VectorTabControl
             Grid.Row="1"

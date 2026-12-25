@@ -480,10 +480,10 @@ namespace CBHK.Model.Generator.WrittenBook
 
         private sealed class PageCorrespondence
         {
-            public List<WrittenBookPageDto> OriginalBody { get; } = new List<WrittenBookPageDto>();
+            public List<WrittenBookPageDto> OriginalBody { get; } = [];
             public List<WrittenBookPageDto> RevisedBody { get; } = new List<WrittenBookPageDto>();
-            public int[] RevisedToOriginal { get; set; } = Array.Empty<int>();
-            public int[] OriginalToRevised { get; set; } = Array.Empty<int>();
+            public int[] RevisedToOriginal { get; set; } = [];
+            public int[] OriginalToRevised { get; set; } = [];
         }
 
         private static bool IsTocPage(WrittenBookPageDto page)
@@ -1146,20 +1146,27 @@ namespace CBHK.Model.Generator.WrittenBook
 
         private static WrittenBookPageDto ClonePage(WrittenBookPageDto source)
         {
-            return JsonConvert.DeserializeObject<WrittenBookPageDto>(
-                JsonConvert.SerializeObject(source, CloneSettings), CloneSettings) ?? new WrittenBookPageDto();
+            return Clone(source);
         }
 
         private static WrittenBookRevisionDto CloneRevision(WrittenBookRevisionDto source)
         {
-            return JsonConvert.DeserializeObject<WrittenBookRevisionDto>(
-                JsonConvert.SerializeObject(source, CloneSettings), CloneSettings) ?? new WrittenBookRevisionDto();
+            return Clone(source);
         }
 
         private static WrittenBookCommentDto CloneComment(WrittenBookCommentDto source)
         {
-            return JsonConvert.DeserializeObject<WrittenBookCommentDto>(
-                JsonConvert.SerializeObject(source, CloneSettings), CloneSettings) ?? new WrittenBookCommentDto();
+            return Clone(source);
+        }
+
+        private static T Clone<T>(T source) where T : new()
+        {
+            if (source is null)
+            {
+                return new T();
+            }
+            return JsonConvert.DeserializeObject<T>(
+                JsonConvert.SerializeObject(source, CloneSettings), CloneSettings) ?? new T();
         }
     }
 }

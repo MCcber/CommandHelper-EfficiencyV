@@ -129,22 +129,7 @@ namespace CBHK.Model.Generator.WrittenBook
                 }
                 count = Math.Min(count, WrittenBookLimits.MaxEntryGap);
                 int trailing = CountTrailingNewlines(entries[i]);
-                int gapLength = trailing;
-                for (int k = i + 1; k < entries.Count; k++)
-                {
-                    EntryKind kind = Classify(entries[k], out int newlineCount);
-                    if (kind == EntryKind.PureNewline)
-                    {
-                        gapLength += newlineCount;
-                        continue;
-                    }
-                    if (kind == EntryKind.Empty)
-                    {
-                        continue;
-                    }
-                    gapLength += CountLeadingNewlines(entries[k]);
-                    break;
-                }
+                int gapLength = Measure(entries, i);
                 int flatLength = WrittenBookSnapshotText.GetFlatLength(result);
                 int gapStart = Math.Clamp(ends[i] - trailing, 0, flatLength);
                 gapLength = Math.Clamp(gapLength, 0, flatLength - gapStart);

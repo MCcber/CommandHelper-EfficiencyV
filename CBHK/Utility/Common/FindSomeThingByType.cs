@@ -23,7 +23,8 @@ namespace CBHK.Utility.Common
                 var child = VisualTreeHelper.GetChild(depObj, i);
 
                 var result = child as T ?? child.FindVisualChildByUID<T>(targetUid);
-                if (result is not null && (targetUid.Length == 0 || (result as FrameworkElement).Uid == targetUid))
+                if (result is not null
+                    && (targetUid.Length == 0 || (result is FrameworkElement element && element.Uid == targetUid)))
                 {
                     return result;
                 }
@@ -33,21 +34,7 @@ namespace CBHK.Utility.Common
 
         public static T FindVisualChildByName<T>(DependencyObject parent, string name) where T : DependencyObject
         {
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-            {
-                var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is T result)
-                {
-                    return result;
-                }
-
-                var childResult = FindVisualChildByName<T>(child, name);
-                if (childResult != null)
-                {
-                    return childResult;
-                }
-            }
-            return null;
+            return VisualTreeSearch.FindDescendantByName<T>(parent, name);
         }
 
         /// <summary>

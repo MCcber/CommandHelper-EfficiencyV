@@ -110,23 +110,15 @@ namespace CBHK.ViewModel.Generator
                     StringBuilder currentResult = pageContext.Create();
                     pageContext.CollectionData(currentResult);
                     pageContext.BuildResult(currentResult);
-                    string nbt = "";
                     string result = currentResult.ToString();
-                    if (result.Contains('{'))
-                    {
-                        nbt = result[result.IndexOf('{')..(result.IndexOf('}') + 1)];
-                        //补齐缺失双引号对的key
-                        nbt = Regex.Replace(nbt, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
-                        //清除数值型数据的单位
-                        nbt = Regex.Replace(nbt, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
-                    }
+                    string nbt = ExternalCommandParser.ExtractBracedNbt(result);
                     if (nbt.Length == 0)
                     {
                         return;
                     }
                     JObject resultJSON = JObject.Parse(nbt);
                     string entityIDPath = "";
-                    if (result.StartsWith("give"))
+                    if (result.StartsWith("give", StringComparison.Ordinal))
                     {
                         entityIDPath = "EntityTag.CustomName";
                     }
@@ -148,13 +140,21 @@ namespace CBHK.ViewModel.Generator
             };
             if (openFolderDialog.ShowDialog().Value)
             {
+                string backupFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "saves", "EntityView");
                 for (int i = 0; i < Result.Count; i++)
                 {
                     if (Directory.Exists(openFolderDialog.FolderName))
                     {
-                        _ = File.WriteAllTextAsync(openFolderDialog.FolderName + FileNameList[i] + ".command", Result[i]);
+                        await File.WriteAllTextAsync(Path.Combine(openFolderDialog.FolderName, FileNameList[i] + ".command"), Result[i]);
                     }
-                    _ = File.WriteAllTextAsync(AppDomain.CurrentDomain.BaseDirectory + "resources\\saves\\EntityView\\" + openFolderDialog.FolderName + FileNameList[i] + ".command", Result[i]);
+                    try
+                    {
+                        Directory.CreateDirectory(backupFolder);
+                        await File.WriteAllTextAsync(Path.Combine(backupFolder, FileNameList[i] + ".command"), Result[i]);
+                    }
+                    catch (IOException)
+                    {
+                    }
                 }
             }
         }

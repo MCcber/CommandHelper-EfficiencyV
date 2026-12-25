@@ -150,7 +150,7 @@ namespace CBHK.ViewModel.Generator
                 FlowDocument template = WrittenBookDocumentCodec.BuildDocument(summary.Snapshots, false);
                 IReadOnlyList<WrittenBookComment> comments = ShowReviewComments
                     ? Comments.Where(comment => comment is { IsOrphaned: false } && comment.PageId == page.Id).ToList()
-                    : Array.Empty<WrittenBookComment>();
+                    : [];
                 WebPages.Add(new WrittenBookWebPage { PageIndex = summary.Index, Header = "第 " + (summary.Index + 1) + " 页", Document = template, Comments = comments, FocusedComment = ResolveFocusedComment(page, comments) });
             }
         }
@@ -289,7 +289,7 @@ namespace CBHK.ViewModel.Generator
                 WrittenBookWebPage webPage = WebPages[index];
                 WrittenBookPage page = index < WrittenBookPages.Count ? WrittenBookPages[index] : null;
                 IReadOnlyList<WrittenBookComment> comments = page is null || !ShowReviewComments
-                    ? Array.Empty<WrittenBookComment>()
+                    ? []
                     : Comments.Where(comment => comment is { IsOrphaned: false } && comment.PageId == page.Id).ToList();
                 WrittenBookComment focused = ResolveFocusedComment(page, comments);
                 if (webPage.Comments.Count == comments.Count && webPage.Comments.SequenceEqual(comments) && ReferenceEquals(webPage.FocusedComment, focused)) continue;
@@ -321,7 +321,7 @@ namespace CBHK.ViewModel.Generator
         {
             RefreshWebPageComments();
             bool visible = ShowReviewComments && IsSinglePageMode;
-            IReadOnlyList<WrittenBookComment> comments = visible ? CurrentPageComments.ToList() : Array.Empty<WrittenBookComment>();
+            IReadOnlyList<WrittenBookComment> comments = visible ? CurrentPageComments.ToList() : [];
             WrittenBookPage activePage = GetActivePage();
             WrittenBookComment focused = visible ? ResolveFocusedComment(activePage, comments) : null;
             foreach (WrittenBookPageSurface surface in previewSurfaces.ToList())

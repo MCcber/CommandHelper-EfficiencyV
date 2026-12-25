@@ -51,7 +51,7 @@
             TabStripPlacement="Left">
             <Container:VectorIconTextTabItem
                 HeaderImage="/CBHK;component/Resource/CBHK/Image/IconHome.png"
-                HeaderText="生成器"
+                HeaderText="{DynamicResource Ui.Main.Tab.Generators}"
                 Style="{StaticResource VectorIconTextTabItemStyle}">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -83,7 +83,7 @@
                             Style="{DynamicResource SearchBoxStyle}"
                             Text="{Binding SearchString}"
                             WaterMarkerMargin="5 0 0 0"
-                            WaterMarkerText="搜索生成器" />
+                            WaterMarkerText="{DynamicResource Ui.Main.Search.Generators}" />
                         <VectorButton:VectorFlatIconTextButton
                             Grid.Row="0"
                             Grid.Column="1"
@@ -849,23 +849,23 @@
             </Container:VectorIconTextTabItem>
             <Container:VectorIconTextTabItem
                 HeaderImage="/CBHK;component/Resource/CBHK/Image/IconTeach.png"
-                HeaderText="教程"
+                HeaderText="{DynamicResource Ui.Main.Tab.Tutorials}"
                 Style="{StaticResource VectorIconTextTabItemStyle}">
                 <Common:TutorialsView />
             </Container:VectorIconTextTabItem>
             <Container:VectorIconTextTabItem
                 HeaderImage="/CBHK;component/Resource/CBHK/Image/IconMore.png"
-                HeaderText="更多"
+                HeaderText="{DynamicResource Ui.Main.Tab.More}"
                 Style="{StaticResource VectorIconTextTabItemStyle}">
                 <Common:MoreView />
             </Container:VectorIconTextTabItem>
             <Container:VectorIconTextTabItem
                 HeaderImage="/CBHK;component/Resource/CBHK/Image/IconSetting.png"
-                HeaderText="设置"
+                HeaderText="{DynamicResource Ui.Main.Tab.Settings}"
                 Style="{StaticResource VectorIconTextTabItemStyle}">
                 <Common:SettingsView />
             </Container:VectorIconTextTabItem>
-            <Container:VectorIconTextTabItem HeaderText="测试" Style="{StaticResource VectorIconTextTabItemStyle}">
+            <Container:VectorIconTextTabItem HeaderText="{DynamicResource Ui.Main.Tab.Test}" Style="{StaticResource VectorIconTextTabItemStyle}">
                 <Container:TimelineToolContainer Style="{DynamicResource TimelineToolContainerStyle}" />
                 <!--<Grid>
                     <Grid.RowDefinitions>

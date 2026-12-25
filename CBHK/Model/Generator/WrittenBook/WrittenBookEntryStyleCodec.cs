@@ -6,9 +6,6 @@ using System.Windows.Media;
 
 namespace CBHK.Model.Generator.WrittenBook
 {
-    /// <summary>Entry 顶层自身的文本属性（与 JSON 组件字段一一对应，用于样式匹配与读取）。</summary>
-    public readonly record struct WrittenBookEntryAttributes(bool Bold, bool Italic, bool Underlined, bool Strikethrough, bool Obfuscated, Color Color);
-
     /// <summary>把样式分栏的样式成员写入成书 JSON 的某一个 Entry（$.pages[i][j]），并按 Entry 顶层字段做样式匹配。</summary>
     public static class WrittenBookEntryStyleCodec
     {
@@ -110,12 +107,12 @@ namespace CBHK.Model.Generator.WrittenBook
             return true;
         }
 
-        public static WrittenBookEntryAttributes ReadEntryStyle(JToken entry)
+        public static WrittenBookTextStyleData ReadEntryStyle(JToken entry)
         {
             return WrittenBookComponentStyleJson.Read(entry);
         }
 
-        public static bool Matches(WrittenBookTextStyle style, WrittenBookEntryAttributes attributes)
+        public static bool Matches(WrittenBookTextStyle style, WrittenBookTextStyleData attributes)
         {
             if (style is null) return false;
             return style.Bold == attributes.Bold

@@ -344,15 +344,10 @@ namespace CBHK.Utility.Data.Mcdoc
             }
 
             var isObject = json is { Kind: McdocJsonKind.Object };
-            var fields = type.Fields ?? [];
+            List<McdocStructField> fields = type.Fields ?? [];
             // 静态字段 = 字面量键；动态字段 = 其余（misode：field.key.kind === 'literal'）
-            var staticFields = fields.Where(field => field is not null && LiteralName(field) is not null).ToList();
-            var dynamicFields = fields
-                .Where(field => field is not null && LiteralName(field) is null && !IsDispatchFallback(field))
-                .ToList();
-            var dynamicSpecs = dynamicFields
-                .Select(field => McdocSelectOptions.Resolve(UnwrapDynamicFieldKeyType(field)))
-                .ToList();
+            List<McdocStructField> staticFields = fields.Where(field => field is not null && LiteralName(field) is not null).ToList();
+            CollectDynamicFields(fields, out List<McdocStructField> dynamicFields, out List<McdocIdSpec> dynamicSpecs);
 
             var consumed = new HashSet<string>(StringComparer.Ordinal);
             foreach (var field in staticFields) consumed.Add(LiteralName(field));
@@ -498,16 +493,11 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 return BuildStaticField(field, value, context);
             }
-            var dynamicFields = fields
-                .Where(item => item is not null && LiteralName(item) is null && !IsDispatchFallback(item))
-                .ToList();
+            CollectDynamicFields(fields, out List<McdocStructField> dynamicFields, out List<McdocIdSpec> dynamicSpecs);
             if (dynamicFields.Count == 0)
             {
                 return BuildUnknownField(key, value, context);
             }
-            var dynamicSpecs = dynamicFields
-                .Select(item => McdocSelectOptions.Resolve(UnwrapDynamicFieldKeyType(item)))
-                .ToList();
             return BuildEntry(container, key, value, dynamicFields, dynamicSpecs, containerJson, context);
         }
 
@@ -710,6 +700,28 @@ namespace CBHK.Utility.Data.Mcdoc
                 }
             }
             return false;
+        }
+
+        /// <summary>动态字段（非字面量键、排除派发兜底）与对应 #[id] 规格：两处建行共用同一份收集规则。</summary>
+        private static void CollectDynamicFields(IReadOnlyList<McdocStructField> fields,
+            out List<McdocStructField> dynamicFields, out List<McdocIdSpec> dynamicSpecs)
+        {
+            dynamicFields = new List<McdocStructField>();
+            if (fields is not null)
+            {
+                foreach (McdocStructField field in fields)
+                {
+                    if (field is not null && LiteralName(field) is null && !IsDispatchFallback(field))
+                    {
+                        dynamicFields.Add(field);
+                    }
+                }
+            }
+            dynamicSpecs = new List<McdocIdSpec>(dynamicFields.Count);
+            foreach (McdocStructField field in dynamicFields)
+            {
+                dynamicSpecs.Add(McdocSelectOptions.Resolve(UnwrapDynamicFieldKeyType(field)));
+            }
         }
 
         /// <summary>动态字段的键类型：Tuple〔keyType, valueType〕的第一项，或字段自身的 Key。</summary>

@@ -33,16 +33,16 @@ namespace CBHK.View.Component.FireworkRocket
             DataContextChanged += PreviewExplosionView_DataContextChanged;
             Loaded += PreviewExplosionView_Loaded;
             PreviewViewport.SizeChanged += PreviewViewport_SizeChanged;
-            PreviewViewport.PreviewMouseDown += PreviewViewport_PreviewMouseDown;
-            PreviewViewport.PreviewMouseMove += PreviewViewport_PreviewMouseMove;
-            PreviewViewport.PreviewMouseUp += PreviewViewport_PreviewMouseUp;
-            PreviewViewport.LostMouseCapture += PreviewViewport_LostMouseCapture;
-            PreviewViewport.PreviewMouseLeftButtonDown += PreviewViewport_OrbitButtonDown;
-            PreviewViewport.PreviewMouseRightButtonDown += PreviewViewport_OrbitButtonDown;
-            PreviewViewport.PreviewMouseMove += PreviewViewport_OrbitMove;
-            PreviewViewport.PreviewMouseLeftButtonUp += PreviewViewport_OrbitButtonUp;
-            PreviewViewport.PreviewMouseRightButtonUp += PreviewViewport_OrbitButtonUp;
-            PreviewViewport.PreviewMouseWheel += PreviewViewport_OrbitWheel;
+            ViewportInput.PreviewMouseDown += PreviewViewport_PreviewMouseDown;
+            ViewportInput.PreviewMouseMove += PreviewViewport_PreviewMouseMove;
+            ViewportInput.PreviewMouseUp += PreviewViewport_PreviewMouseUp;
+            ViewportInput.LostMouseCapture += PreviewViewport_LostMouseCapture;
+            ViewportInput.PreviewMouseLeftButtonDown += PreviewViewport_OrbitButtonDown;
+            ViewportInput.PreviewMouseRightButtonDown += PreviewViewport_OrbitButtonDown;
+            ViewportInput.PreviewMouseMove += PreviewViewport_OrbitMove;
+            ViewportInput.PreviewMouseLeftButtonUp += PreviewViewport_OrbitButtonUp;
+            ViewportInput.PreviewMouseRightButtonUp += PreviewViewport_OrbitButtonUp;
+            ViewportInput.PreviewMouseWheel += PreviewViewport_OrbitWheel;
             TimelineBox.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(TimelineBox_Click));
         }
 
@@ -142,7 +142,7 @@ namespace CBHK.View.Component.FireworkRocket
             }
             cameraOrbiting = true;
             cameraOrbitLast = e.GetPosition(PreviewViewport);
-            PreviewViewport.CaptureMouse();
+            ViewportInput.CaptureMouse();
             e.Handled = true;
         }
 
@@ -172,9 +172,9 @@ namespace CBHK.View.Component.FireworkRocket
                 return;
             }
             cameraOrbiting = false;
-            if (PreviewViewport.IsMouseCaptured)
+            if (ViewportInput.IsMouseCaptured)
             {
-                PreviewViewport.ReleaseMouseCapture();
+                ViewportInput.ReleaseMouseCapture();
             }
             e.Handled = true;
         }

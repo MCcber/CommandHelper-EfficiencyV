@@ -1,5 +1,6 @@
 using CBHK.Model.Data;
 using CBHK.Utility.Common;
+using CBHK.Utility.Data;
 using CBHK.Utility.Visual.MessageTip;
 using CBHK.View.Component.Entity;
 using CBHK.View.Generator;
@@ -156,24 +157,8 @@ namespace CBHK.ViewModel.Component.Spawner.Control
         /// <summary>读一张 png 当画刷；文件不存在或图坏了返回 null。</summary>
         private static Brush LoadBrush(string path)
         {
-            try
-            {
-                if (!File.Exists(path))
-                {
-                    return null;
-                }
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.UriSource = new Uri(path, UriKind.Absolute);
-                bitmap.EndInit();
-                bitmap.Freeze();
-                return new ImageBrush(bitmap);
-            }
-            catch (Exception)
-            {
-                return null;   // 坏图当没有图标，不抛
-            }
+            BitmapImage bitmap = IconLoader.LoadBitmap(path);
+            return bitmap is null ? null : new ImageBrush(bitmap);
         }
 
         private void Report(string message)

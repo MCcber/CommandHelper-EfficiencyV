@@ -381,7 +381,7 @@ namespace CBHK.ViewModel.Generator
                 Log("所选 Entry 已不存在，无法更新样式");
                 return;
             }
-            WrittenBookEntryAttributes attributes = WrittenBookEntryStyleCodec.ReadEntryStyle(entries[chosen.EntryIndex]);
+            WrittenBookTextStyleData attributes = WrittenBookEntryStyleCodec.ReadEntryStyle(entries[chosen.EntryIndex]);
             WrittenBookTextStyle updated = style.Clone();
             updated.Bold = attributes.Bold;
             updated.Italic = attributes.Italic;
@@ -579,7 +579,7 @@ namespace CBHK.ViewModel.Generator
                     if (entry is null) continue;
                     string title = (WrittenBookBookJsonCodec.GetEntryPlainText(entry) ?? string.Empty).Trim();
                     if (title.Length == 0) continue;
-                    WrittenBookEntryAttributes attributes = WrittenBookEntryStyleCodec.ReadEntryStyle(entry);
+                    WrittenBookTextStyleData attributes = WrittenBookEntryStyleCodec.ReadEntryStyle(entry);
                     bool matchesTitleStyle = false;
                     foreach (WrittenBookTextStyle style in TextStyles)
                     {

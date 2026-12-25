@@ -1,4 +1,5 @@
 using CBHK.Domain.DataContext;
+using CBHK.Utility.Data;
 using CBHK.Utility.Data.Mcdoc;
 using MinecraftLanguageModelLibrary.Data;
 using MinecraftLanguageModelLibrary.Utility;
@@ -213,14 +214,11 @@ namespace CBHK.Model.Constant
 
             string latestVersionKey = RunningDataObject.Properties()
                 .Select(property => property.Name)
-                .OrderByDescending(ParseVersionKey)
+                .OrderByDescending(VersionRangeChecker.ParseOrZero)
                 .FirstOrDefault();
 
             return string.IsNullOrEmpty(latestVersionKey) ? null : RunningDataObject[latestVersionKey];
         }
-
-        private static Version ParseVersionKey(string key)
-            => Version.TryParse(key, out Version parsedVersion) ? parsedVersion : new Version(0, 0);
 
         /// <summary>
         /// 提前开始加载注册表（只需加载一次）：在 WPF 外壳构造期间就并行解析 JSON，

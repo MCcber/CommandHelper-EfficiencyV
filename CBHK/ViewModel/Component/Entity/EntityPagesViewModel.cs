@@ -90,14 +90,16 @@ namespace CBHK.ViewModel.Component.Entity
                 string entityImageFolderPath = resource.ImageSetDirectoryPath;
                 foreach (string item in resource.GetIds("entity_type", version))
                 {
-                    string iconPath = File.Exists(entityImageFolderPath + item + "_spawn_egg.png")
-                        ? entityImageFolderPath + item + "_spawn_egg.png"
-                        : entityImageFolderPath + item + ".png";
+                    string iconPath = Path.Combine(entityImageFolderPath, item + "_spawn_egg.png");
+                    if (!File.Exists(iconPath))
+                    {
+                        iconPath = Path.Combine(entityImageFolderPath, item + ".png");
+                    }
                     EntityIDList.Add(new VectorIconTextComboBoxItem
                     {
                         // ItemID 必须给：Equals 只在有 ItemID 时才自反，否则代码设的选中项会被 Selector 丢掉
                         ItemID = item,
-                        Image = File.Exists(iconPath) ? new BitmapImage(new Uri(iconPath, UriKind.Absolute)) : null,
+                        Image = IconLoader.Load(iconPath),
                         Text = item
                     });
                 }
@@ -242,7 +244,7 @@ namespace CBHK.ViewModel.Component.Entity
             }
             else
             {
-                command = "give @p minecraft:pig_spawner_egg{EntityTag:{id:\"minecraft:" + entity + "\"" + tag + "}} 1";
+                command = "give @p minecraft:" + entity + "_spawn_egg{EntityTag:{id:\"minecraft:" + entity + "\"" + tag + "}} 1";
             }
             command = command.Replace("\\n","").Replace("\\r","");
             Result.Clear();
@@ -263,7 +265,7 @@ namespace CBHK.ViewModel.Component.Entity
         /// 1.13 以前的 NBT 字符串写法：外层双引号、内部引号与反斜杠转义。
         /// </summary>
         private static string Quoted(string text)
-            => "\"" + (text ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+            => SnbtText.Quote(text ?? "", SnbtEscapeMode.Basic);
         #endregion
 
         #endregion

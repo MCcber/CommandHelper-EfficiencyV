@@ -101,31 +101,32 @@ namespace CBHK.CustomControl.ThreeD
             }
         }
 
-        private static DxMaterial HighlightMaterial
+        private static readonly DxMaterial HighlightMaterial =
+            SharpDxPreviewFactory.CreateUnlitSolidMaterial(new Color4(1f, 0.65f, 0.2f, 1f));
+
+        private static readonly DxMaterial[,] RingMaterials = CreateRingMaterials();
+
+        private static DxMaterial[,] CreateRingMaterials()
         {
-            get
+            DxMaterial[,] materials = new DxMaterial[3, 2];
+            for (int axisIndex = 0; axisIndex < 3; axisIndex++)
             {
-                HelixToolkit.Wpf.SharpDX.DiffuseMaterial material = new()
+                RotationRingAxis axis = (RotationRingAxis)axisIndex;
+                for (int activeIndex = 0; activeIndex < 2; activeIndex++)
                 {
-                    DiffuseColor = new Color4(1f, 0.65f, 0.2f, 1f),
-                    EnableUnLit = true,
-                };
-                material.Freeze();
-                return material;
+                    bool active = activeIndex == 1;
+                    System.Windows.Media.Color color = RotationRingGizmo.ColorFor(axis, active);
+                    byte alpha = RotationRingGizmo.AlphaOf(RotationRingGizmo.OpacityFor(active));
+                    materials[axisIndex, activeIndex] = SharpDxPreviewFactory.CreateUnlitSolidMaterial(
+                        new Color4(color.R / 255f, color.G / 255f, color.B / 255f, alpha / 255f));
+                }
             }
+            return materials;
         }
 
         private static DxMaterial RingMaterial(RotationRingAxis axis, bool active)
         {
-            System.Windows.Media.Color color = RotationRingGizmo.ColorFor(axis, active);
-            byte alpha = RotationRingGizmo.AlphaOf(RotationRingGizmo.OpacityFor(active));
-            HelixToolkit.Wpf.SharpDX.DiffuseMaterial material = new()
-            {
-                DiffuseColor = new Color4(color.R / 255f, color.G / 255f, color.B / 255f, alpha / 255f),
-                EnableUnLit = true,
-            };
-            material.Freeze();
-            return material;
+            return RingMaterials[(int)axis, active ? 1 : 0];
         }
 
         /// <summary>鼠标指到哪个环（或正拖哪个环），哪个环用回原色并变 80% 透明度；其余保持淡一半的颜色和 30%。</summary>
@@ -257,14 +258,12 @@ namespace CBHK.CustomControl.ThreeD
 
         protected override bool OnViewportLeftButtonDown(Point position)
         {
-            RotationRingAxis? ring = HitRing(position);
+            FindHit(position, out RotationRingAxis? ring, out PartVisual hit);
             if (ring is not null && selected is not null)
             {
                 BeginRingDrag(selected.Value, ring.Value, position);
                 return ringDrag is not null;
             }
-
-            PartVisual hit = HitPart(position);
             if (hit is null)
             {
                 // 点空白处只取消选中并收起圆环，不拦截事件，让视口自己的点击/聚焦处理继续。
@@ -385,43 +384,38 @@ namespace CBHK.CustomControl.ThreeD
         /// <summary>命中测试先看有没有点到旋转环；点中返回它对应的轴。</summary>
         private RotationRingAxis? HitRing(Point position)
         {
-            if (ringModels.Count == 0)
-            {
-                return null;
-            }
-
-            foreach (DxHitTestResult hit in ViewportExtensions.FindHits(ViewHost, position))
-            {
-                if (hit.ModelHit is Element3D model && ringModels.TryGetValue(model, out RotationRingAxis axis))
-                {
-                    return axis;
-                }
-            }
-            return null;
+            FindHit(position, out RotationRingAxis? ring, out _);
+            return ring;
         }
 
-        /// <summary>命中测试拿到的 <see cref="Element3D"/> 换回部位；没点中任何部位就是 null。</summary>
-        private PartVisual HitPart(Point position)
+        /// <summary>一次遍历同时收集首个环命中与首个部位命中；环优先于部位由调用方判断。</summary>
+        private void FindHit(Point position, out RotationRingAxis? ring, out PartVisual part)
         {
-            if (Scene is null)
+            ring = null;
+            part = null;
+            if (ringModels.Count == 0 && Scene is null)
             {
-                return null;
+                return;
             }
-
             foreach (DxHitTestResult hit in ViewportExtensions.FindHits(ViewHost, position))
             {
                 if (hit.ModelHit is not Element3D model)
                 {
                     continue;
                 }
-
-                PartVisual part = Scene.Locate(model);
-                if (part is not null)
+                if (ring is null && ringModels.TryGetValue(model, out RotationRingAxis axis))
                 {
-                    return part;
+                    ring = axis;
+                }
+                if (part is null && Scene is not null)
+                {
+                    part = Scene.Locate(model);
+                }
+                if (ring is not null && (part is not null || Scene is null))
+                {
+                    break;
                 }
             }
-            return null;
         }
     }
 }

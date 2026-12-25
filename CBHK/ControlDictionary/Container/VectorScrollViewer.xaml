@@ -178,8 +178,8 @@
                             MinHeight="12"
                             ClipToBounds="False">
                             <Rectangle
-                                Width="4"
-                                HorizontalAlignment="Center"
+                                Height="4"
+                                VerticalAlignment="Center"
                                 Panel.ZIndex="0"
                                 Fill="{Binding ScrollbarBackground, RelativeSource={RelativeSource AncestorType=Container:VectorScrollViewer}}" />
                             <Track x:Name="PART_Track" Panel.ZIndex="1">

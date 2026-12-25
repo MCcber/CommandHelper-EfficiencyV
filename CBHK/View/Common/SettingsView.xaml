@@ -46,7 +46,7 @@
             ItemsSource="{utility:EnumBinding {x:Type model:LanuchState}}"
             SelectedItem="{Binding SelectedState}"
             SelectedValue="{Binding SelectedStateString}"
-            SelectedValuePath="Text"
+            SelectedValuePath="ItemID"
             Style="{DynamicResource VectorTextComboBoxStyle}" />
         <Grid Margin="0,0,0,5">
             <Grid.ColumnDefinitions>
@@ -91,7 +91,7 @@
             ItemsSource="{utility:EnumBinding {x:Type model:WindowThemeType}}"
             SelectedItem="{Binding SelectedThemeType}"
             SelectedValue="{Binding SelectedThemeTypeString}"
-            SelectedValuePath="Text"
+            SelectedValuePath="ItemID"
             Style="{DynamicResource VectorTextComboBoxStyle}" />
         <Grid>
             <Grid.ColumnDefinitions>
@@ -133,7 +133,7 @@
             ItemsSource="{utility:EnumBinding {x:Type model:WindowVisualType}}"
             SelectedItem="{Binding SelectedVisualType}"
             SelectedValue="{Binding SelectedVisualTypeString}"
-            SelectedValuePath="Text"
+            SelectedValuePath="ItemID"
             Style="{DynamicResource VectorTextComboBoxStyle}" />
         <Input:VectorColorPicker
             Title="{DynamicResource Settings.WindowBackground}"
@@ -158,7 +158,7 @@
             ItemsSource="{utility:EnumBinding {x:Type model:WindowCornerPreference}}"
             SelectedItem="{Binding SelectedWindowCornerPreferenceType}"
             SelectedValue="{Binding SelectedWindowCornerPreferenceTypeString}"
-            SelectedValuePath="Text"
+            SelectedValuePath="ItemID"
             Style="{DynamicResource VectorTextComboBoxStyle}" />
     </StackPanel>
 </UserControl>

@@ -18,7 +18,7 @@ namespace CBHK.ViewModel.Component.Recipe
     /// </summary>
     public class StonecutterViewModel : RecipeEditorViewModelBase
     {
-        public StonecutterViewModel(IEventAggregator EventAggregator, SlotDropStrategyRegistry DropStrategies, Resource resource) : base(EventAggregator, DropStrategies, resource)
+        public StonecutterViewModel(IEventAggregator EventAggregator, RecipeSlotDropService DropStrategies, Resource resource) : base(EventAggregator, DropStrategies, resource)
         {
             MaterialSlot = new RecipeSlotViewModel(this, "material", RecipeSlotRole.Material, "材料");
             Slots.Add(MaterialSlot);
@@ -56,10 +56,7 @@ namespace CBHK.ViewModel.Component.Recipe
                     keyData.Append(Format.Ingredient(itemID, tags.Count > 0 && i < tags.Count ? tags[i] : "") + ",");
                 }
                 //去除末尾逗号并追加闭中括号
-                if (keyData.ToString().EndsWith(","))
-                {
-                    keyData.Remove(keyData.ToString().Length - 1, 1);
-                }
+                RemoveTrailingComma(keyData);
                 keyData.Append("],");
             }
             else
@@ -69,7 +66,7 @@ namespace CBHK.ViewModel.Component.Recipe
                 keyData.Append(Format.Ingredient(itemID, tags.Count > 0 ? tags[0] : "") + ",");
             }
             string resultItemID = ResultSlot.Items.Count > 0 ? RecipeSlotViewModel.GetItemId(ResultSlot.Items[0]) : "";
-            string countValue = int.Parse(Count.ToString()).ToString();
+            string countValue = ((int)Count).ToString();
             string resultData;
             string countData;
             if (Format.ResultUsesItemStack)
@@ -136,15 +133,6 @@ namespace CBHK.ViewModel.Component.Recipe
             MaterialSlot.Refresh();
         }
 
-        private ItemStructure CreateItem(string itemID)
-        {
-            string iconPath = Resource.ImageSetDirectoryPath + itemID + ".png";
-            return new ItemStructure()
-            {
-                ImagePath = File.Exists(iconPath) ? new BitmapImage(new Uri(iconPath)) : null,
-                IDAndName = itemID
-            };
-        }
         #endregion
     }
 }

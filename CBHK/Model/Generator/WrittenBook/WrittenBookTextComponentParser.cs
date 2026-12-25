@@ -14,26 +14,6 @@ namespace CBHK.Model.Generator.WrittenBook
 {
     internal static class WrittenBookTextComponentParser
     {
-        private static readonly Dictionary<string, Color> NamedColors = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["black"] = Color.FromRgb(0, 0, 0),
-            ["dark_blue"] = Color.FromRgb(0, 0, 170),
-            ["dark_green"] = Color.FromRgb(0, 170, 0),
-            ["dark_aqua"] = Color.FromRgb(0, 170, 170),
-            ["dark_red"] = Color.FromRgb(170, 0, 0),
-            ["dark_purple"] = Color.FromRgb(170, 0, 170),
-            ["gold"] = Color.FromRgb(255, 170, 0),
-            ["gray"] = Color.FromRgb(170, 170, 170),
-            ["dark_gray"] = Color.FromRgb(85, 85, 85),
-            ["blue"] = Color.FromRgb(85, 85, 255),
-            ["green"] = Color.FromRgb(85, 255, 85),
-            ["aqua"] = Color.FromRgb(85, 255, 255),
-            ["red"] = Color.FromRgb(255, 85, 85),
-            ["light_purple"] = Color.FromRgb(255, 85, 255),
-            ["yellow"] = Color.FromRgb(255, 255, 85),
-            ["white"] = Color.FromRgb(255, 255, 255)
-        };
-
         private sealed class TextStyle
         {
             public Color Color { get; set; } = Colors.Black;
@@ -196,11 +176,7 @@ namespace CBHK.Model.Generator.WrittenBook
                 Guid id = pageOrderSupplied ? existingPages[i].Id : Guid.NewGuid();
                 JToken itemToken = pageArray[i];
                 result.SetPageIndex(id, itemToken.DeepClone(), null);
-                JToken raw = itemToken;
-                if (itemToken is JObject filteredObject && filteredObject.GetValue("raw", StringComparison.OrdinalIgnoreCase) is JToken rawToken)
-                {
-                    raw = rawToken;
-                }
+                JToken raw = WrittenBookPageTokens.GetRaw(itemToken) ?? itemToken;
                 ParagraphBuilder builder = new();
                 ParsePageToken(raw, profile, builder, result.Warnings, i + 1);
                 List<WrittenBookParagraphSnapshot> paragraphs = builder.Complete();
@@ -402,7 +378,7 @@ namespace CBHK.Model.Generator.WrittenBook
                     warnings.Add("无法识别的文本颜色：" + colorToken);
                 }
             }
-            WrittenBookEntryAttributes attributes = WrittenBookComponentStyleJson.Read(obj);
+            WrittenBookTextStyleData attributes = WrittenBookComponentStyleJson.Read(obj);
             style.Bold = attributes.Bold;
             style.Italic = attributes.Italic;
             style.Underline = attributes.Underlined;
@@ -507,7 +483,7 @@ namespace CBHK.Model.Generator.WrittenBook
             return token.ToString();
         }
 
-        private static string PlainTextOfComponent(JToken token)
+        internal static string PlainTextOfComponent(JToken token)
         {
             if (token is null || token.Type == JTokenType.Null)
             {

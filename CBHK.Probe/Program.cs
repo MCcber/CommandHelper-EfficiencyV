@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 
 namespace CBHK.Probe
@@ -61,6 +61,17 @@ namespace CBHK.Probe
                     "--gate sync" => Gates.Sync(),
                     "--gate parse" => Gates.Parse(),
                     "--gate caret" => Gates.Caret(),
+                    "--case display-scene-document" => Gates.DisplaySceneDocument(),
+                    "--case display-scene-session" => Gates.DisplaySceneSession(),
+                    "--case display-preset-groups" => Gates.DisplayPresetGroups(),
+                    "--case display-scene-evaluator" => Gates.DisplaySceneEvaluator(),
+                    "--case display-snbt-format" => Gates.DisplaySnbtFormat(),
+                    "--case display-command-golden" => Gates.DisplayCommandGolden(),
+                    "--case display-datapack" => Gates.DisplayDatapack(),
+                    "--case display-preview-scene" => Gates.DisplayPreviewScene(),
+                    "--case display-block-textures" => Gates.DisplayBlockTextures(),
+                    "--case display-file-tree" => Gates.DisplayFileTree(),
+                    "--case display-editor-view" => Gates.DisplayEditorView(),
                     "--case criterion-empty" => Gates.CriterionEmpty(args.Contains("--with-lsp")),
                     "--case unknown-field" => Gates.UnknownField(),
                     "--case duplicate-item-projection" => Gates.DuplicateItemProjection(),

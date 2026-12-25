@@ -250,29 +250,7 @@ namespace CBHK.CustomControl.Container
         /// </summary>
         public void AddTimelineElement()
         {
-            double trackheight = GetTrackHeight();
-            TimelineKeyFrame timelineKeyFrame = new()
-            {
-                Style = Application.Current.Resources["TimelineKeyFrameStyle"] as Style,
-                StartTime = CurrentTime,
-                OriginCanvasTop = trackheight / 2,
-                Ruler = Ruler,
-                ParentTimeline = this,
-                ParentPanel = trackPanelList[TrackList.IndexOf(CurrentTrack)]
-            };
-
-            double positionX = animationTimelineTool.ConvertTimeToPixel(CurrentTime, Ruler);
-            Canvas.SetLeft(timelineKeyFrame, positionX);
-            CurrentTrack.TimelineElementList.Add(timelineKeyFrame);
-
-            timelineKeyFrame.DataList.Add(randomKeyFrameDataList[Random.Shared.Next(0, randomKeyFrameDataList.Count)]);
-            TimelineElementMarkerMap.Add(timelineKeyFrame, (CurrentTime, null));
-            int index = TimelineElementMarkerList.BinarySearch(timelineKeyFrame, timeComparer);
-            if (index < 0)
-            {
-                index = ~index;
-            }
-            TimelineElementMarkerList.Insert(index, timelineKeyFrame);
+            AddTimelineElement(CurrentTime);
         }
 
         /// <summary>
@@ -284,7 +262,7 @@ namespace CBHK.CustomControl.Container
             double trackheight = GetTrackHeight();
             TimelineKeyFrame timelineKeyFrame = new() 
             {
-                Style = Application.Current.Resources["timelineKeyFrameStyle"] as Style,
+                Style = Application.Current.TryFindResource("TimelineKeyFrameStyle") as Style,
                 OriginCanvasTop = trackheight / 2,
                 StartTime = time,
                 Ruler = Ruler,
@@ -932,11 +910,7 @@ namespace CBHK.CustomControl.Container
                         }
                         currentTimeValue = animationTimelineTool.ConvertTimeToPixel(timelineclip.InnerKeyFrameList[j].CurrentTime + startTime, Ruler);
                         timePointList.Add(currentTimeValue);
-
-                        for (int k = 0; k < timelineclip.InnerKeyFrameList.Count; k++)
-                        {
-                            keyFrameDataCollectionList.Add(new(timelineclip.InnerKeyFrameList[k].DataList.ToList().Select(item => item.Clone())));
-                        }
+                        keyFrameDataCollectionList.Add(new(timelineclip.InnerKeyFrameList[j].DataList.ToList().Select(item => item.Clone())));
                         if (j == timelineclip.InnerKeyFrameList.Count - 1)
                         {
                             previousTime = endTime;

@@ -44,6 +44,50 @@
                 Visibility="{Binding ShowInput, Converter={StaticResource BoolToVisibilityConverter}}"
                 b:FocusOnLoadedBehavior.FocusOnLoad="True"
                 b:FocusOnLoadedBehavior.SelectAllOnLoad="True" />
+            <ScrollViewer
+                MaxHeight="220"
+                Margin="0,8,0,0"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto"
+                Visibility="{Binding ShowSingleChoice, Converter={StaticResource BoolToVisibilityConverter}}">
+                <ItemsControl ItemsSource="{Binding ChoiceItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <VectorButton:VectorToggleTextButton
+                                Height="28"
+                                Margin="0,0,0,4"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                Command="{Binding DataContext.SelectChoiceCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                CommandParameter="{Binding}"
+                                IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                FontSize="12"
+                                Padding="10,0"
+                                Style="{DynamicResource VectorToggleTextButtonStyle}"
+                                Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <ScrollViewer
+                MaxHeight="220"
+                Margin="0,8,0,0"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto"
+                Visibility="{Binding ShowMultiChoice, Converter={StaticResource BoolToVisibilityConverter}}">
+                <ItemsControl ItemsSource="{Binding ChoiceItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox
+                                Margin="0,3,0,3"
+                                Content="{Binding Label}"
+                                FontSize="12"
+                                Foreground="{Binding DataContext.ThemeForegroundBrush, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
             <TextBlock
                 x:Name="ErrorText"
                 Margin="0,6,0,0"
@@ -67,6 +111,16 @@
                     Style="{DynamicResource VectorFlatTextButtonStyle}"
                     Text="取消"
                     Visibility="{Binding ShowCancel, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <VectorButton:VectorFlatTextButton
+                    x:Name="DiscardButton"
+                    Height="28"
+                    Margin="0,0,8,0"
+                    Command="{Binding DiscardCommand}"
+                    FontSize="13"
+                    MinWidth="76"
+                    Style="{DynamicResource VectorFlatTextButtonStyle}"
+                    Text="{Binding DiscardText}"
+                    Visibility="{Binding ShowDiscard, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <VectorButton:VectorFlatTextButton
                     x:Name="ConfirmButton"
                     Height="28"

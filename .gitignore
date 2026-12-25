@@ -398,3 +398,4 @@ CBHK/Utility/MinGit-*/
 
 # 纯 Markdown 文档目录（docs/adr、docs/agents），不入版本管理
 /docs/
+/.zcode/plans

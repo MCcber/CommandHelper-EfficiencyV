@@ -963,7 +963,7 @@ namespace CBHK.Utility.Data.Datapack
             }
             using ZipArchive archive = ZipFile.OpenRead(zipPath);
             List<ZipArchiveEntry> fileEntries = archive.Entries
-                .Where(entry => !string.IsNullOrEmpty(entry.Name) && !entry.FullName.EndsWith("/") && !entry.FullName.EndsWith("\\"))
+                .Where(entry => !string.IsNullOrEmpty(entry.Name) && !entry.FullName.EndsWith('/') && !entry.FullName.EndsWith('\\'))
                 .ToList();
             string commonRoot = FindCommonRoot(fileEntries);
             int count = 0;

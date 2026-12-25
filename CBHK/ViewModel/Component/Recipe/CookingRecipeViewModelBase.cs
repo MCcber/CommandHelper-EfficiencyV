@@ -1,9 +1,11 @@
 using CBHK.Interface.Component.Recipe;
 using CBHK.Model.Constant;
 using CBHK.Model.Data;
-using CBHK.ViewModel.Component.Recipe.Strategy;
+using CBHK.Utility.Data;
+using Newtonsoft.Json.Linq;
 using Prism.Events;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 
 namespace CBHK.ViewModel.Component.Recipe
@@ -13,7 +15,7 @@ namespace CBHK.ViewModel.Component.Recipe
     /// </summary>
     public abstract partial class CookingRecipeViewModelBase : RecipeEditorViewModelBase
     {
-        protected CookingRecipeViewModelBase(IEventAggregator eventAggregator, SlotDropStrategyRegistry dropStrategies, Resource resource)
+        protected CookingRecipeViewModelBase(IEventAggregator eventAggregator, RecipeSlotDropService dropStrategies, Resource resource)
             : base(eventAggregator, dropStrategies, resource)
         {
             MaterialSlot = new RecipeSlotViewModel(this, "material", RecipeSlotRole.Material, "材料");
@@ -33,6 +35,32 @@ namespace CBHK.ViewModel.Component.Recipe
         protected abstract string JsonType { get; }
         #endregion
 
+        public override void LoadExternalData(JObject json)
+        {
+            if (json.SelectToken("ingredient") is JArray ingredients)
+            {
+                MultiSelect = true;
+                foreach (JToken item in ingredients)
+                {
+                    AddMaterial(item);
+                }
+            }
+            else if (json.SelectToken("ingredient") is JObject ingredient)
+            {
+                MultiSelect = false;
+                AddMaterial(ingredient);
+            }
+
+            if (json.SelectToken("result") is JToken recipeResult)
+            {
+                ResultSlot.Items.Add(CreateItem(recipeResult.ToString().Replace("minecraft:", "")));
+            }
+
+            MaterialSlot.EnsureTagSlots();
+            MaterialSlot.Refresh();
+            ResultSlot.Refresh();
+        }
+
         public override string BuildResult()
         {
             List<ItemStructure> materials = [.. MaterialSlot.Items];
@@ -48,9 +76,9 @@ namespace CBHK.ViewModel.Component.Recipe
                     string itemID = RecipeSlotViewModel.GetItemId(materials[i]);
                     keyData.Append(Format.Ingredient(itemID, tags.Count > 0 && i < tags.Count ? tags[i] : "") + ",");
                 }
-                if (keyData.ToString().EndsWith(","))
+                if (keyData.Length > 0 && keyData[keyData.Length - 1] == ',')
                 {
-                    keyData.Remove(keyData.ToString().Length - 1, 1);
+                    keyData.Length -= 1;
                 }
                 keyData.Append("],");
             }
@@ -61,13 +89,28 @@ namespace CBHK.ViewModel.Component.Recipe
                 keyData.Append(Format.Ingredient(itemID, tags.Count > 0 ? tags[0] : "") + ",");
             }
             string resultItemID = ResultSlot.Items.Count > 0 ? RecipeSlotViewModel.GetItemId(ResultSlot.Items[0]) : "";
-            string cookingTimeData = ",\"cookingtime\":" + int.Parse(Cookingtime.ToString());
-            string experienceData = ",\"experience\":" + int.Parse(Experience.ToString()) + "}";
+            string cookingTimeData = ",\"cookingtime\":" + (int)Cookingtime;
+            string experienceData = ",\"experience\":" + (int)Experience + "}";
             string resultData = Format.ResultUsesItemStack
                 ? "\"result\":" + Format.ResultObject(resultItemID) + "}"
                 : "\"result\":\"minecraft:" + resultItemID + "\"";
             result.Append(groupData + keyData + resultData + cookingTimeData + experienceData);
             return result.ToString();
+        }
+
+        /// <summary>一条材料入槽，Tag 与物品下标对齐。</summary>
+        private void AddMaterial(JToken item)
+        {
+            if (item.SelectToken("item") is not JToken itemIDObj)
+            {
+                return;
+            }
+            MaterialSlot.Items.Add(CreateItem(itemIDObj.ToString().Replace("minecraft:", "")));
+            MaterialSlot.EnsureTagSlots();
+            if (item.SelectToken("tag") is JToken itemTagObj)
+            {
+                MaterialSlot.Tags[MaterialSlot.Items.Count - 1] = itemTagObj.ToString();
+            }
         }
     }
 }

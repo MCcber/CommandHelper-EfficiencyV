@@ -36,7 +36,7 @@ try {
     $cases = @(Select-String -LiteralPath $source -Pattern '"--case ([a-z0-9-]+)"\s*=>' -AllMatches |
         ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
     if ($Mode -eq 'Quick') {
-        $cases = @($cases | Where-Object { $_ -match '^(mcdoc-open-tree-public$|list-drag-swap$|generator-entry-pages$|generator-view-load$|variant-resource$|mcdoc-color-picker$)' })
+        $cases = @($cases | Where-Object { $_ -match '^(mcdoc-open-tree-public$|list-drag-swap$|generator-entry-pages$|generator-view-load$|variant-resource$|mcdoc-color-picker$|display-scene-document$|display-scene-session$|display-preset-groups$|display-scene-evaluator$|display-snbt-format$|display-command-golden$|display-datapack$|display-preview-scene$|display-block-textures$|display-file-tree$|display-editor-view$)' })
     }
     if ('mcdoc-open-tree-public' -notin $cases -or 'generator-entry-pages' -notin $cases) { throw 'Missing required probes' }
     $jobs = @($cases | ForEach-Object { "--case $_" })

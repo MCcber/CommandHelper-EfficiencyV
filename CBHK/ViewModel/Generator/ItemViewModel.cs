@@ -166,7 +166,7 @@ namespace CBHK.ViewModel.Generator
                 PushImportFailure(failure);
                 return;
             }
-            PushImportFailure("页面还没就绪，稍后再试");
+            PushImportFailure(LocalizedMessageFacade.Format("Message.Item.PageNotReady", "页面还没就绪，稍后再试"));
         }
 
         /// <summary>导入失败只给一句话原因（解析失败 / 注册表里没有这个 id / 页面没就绪）。</summary>
@@ -174,9 +174,9 @@ namespace CBHK.ViewModel.Generator
         {
             messagePopup.PushMessage(new GeneratorMessage()
             {
-                Message = "导入失败！" + reason,
+                Message = LocalizedMessageFacade.Format("Message.Item.ImportFailed", "导入失败！{reason}", ("reason", reason)),
                 MessageBrush = Brushes.Red,
-                SubMessage = "物品生成器",
+                SubMessage = LocalizedText.From("Generator.Item.Title", "物品生成器").Resolve(),
                 SubMessageBrush = Brushes.DarkGray,
                 Icon = new BitmapImage(new Uri(iconPath))
             });
@@ -198,18 +198,10 @@ namespace CBHK.ViewModel.Generator
                     ItemPageView itemPages = itemPage.Content as ItemPageView;
                     ItemPageViewModel context = itemPages.DataContext as ItemPageViewModel;
                     string result = await context.Run(ItemOutputMode.CopyToClipboard);
-                    string nbt = "";
-                    if (result.Contains('{'))
-                    {
-                        nbt = result[result.IndexOf('{')..(result.IndexOf('}') + 1)];
-                        //补齐缺失双引号对的key
-                        nbt = Regex.Replace(nbt, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
-                        //清除数值型数据的单位
-                        nbt = Regex.Replace(nbt, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
-                    }
+                    string nbt = ExternalCommandParser.ExtractBracedNbt(result);
                     JObject resultJSON = JObject.Parse(nbt);
                     string entityIDPath = "";
-                    if (result.StartsWith("give"))
+                    if (result.StartsWith("give", StringComparison.Ordinal))
                     {
                         entityIDPath = "EntityTag.CustomName";
                     }
@@ -232,11 +224,12 @@ namespace CBHK.ViewModel.Generator
             {
                 if (Directory.Exists(openFolderDialog.FolderName))
                 {
-                    Directory.CreateDirectory(AppDomain.CurrentDomain.BaseDirectory + "resources\\saves\\itemView\\");
+                    string backupFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "resources", "saves", "itemView");
+                    Directory.CreateDirectory(backupFolder);
                     for (int i = 0; i < Result.Count; i++)
                     {
-                        _ = File.WriteAllTextAsync(openFolderDialog.FolderName + FileNameList[i] + ".command", Result[i]);
-                        _ = File.WriteAllTextAsync(AppDomain.CurrentDomain.BaseDirectory + "resources\\saves\\itemView\\" + FileNameList[i] + ".command", Result[i]);
+                        await File.WriteAllTextAsync(Path.Combine(openFolderDialog.FolderName, FileNameList[i] + ".command"), Result[i]);
+                        await File.WriteAllTextAsync(Path.Combine(backupFolder, FileNameList[i] + ".command"), Result[i]);
                     }
                 }
             }
@@ -294,8 +287,8 @@ namespace CBHK.ViewModel.Generator
                 Clipboard.SetText(Result.ToString());
                 messagePopup.PushMessage(new GeneratorMessage()
                 {
-                    Message = "物品全部生成成功！数据已进入剪切板",
-                    SubMessage = "物品生成器",
+                    Message = LocalizedMessageFacade.Format("Message.Item.GeneratedSuccess", "物品全部生成成功！数据已进入剪切板"),
+                    SubMessage = LocalizedText.From("Generator.Item.Title", "物品生成器").Resolve(),
                     Icon = Resource.GetGeneratorIcon("item")
                 });
             }

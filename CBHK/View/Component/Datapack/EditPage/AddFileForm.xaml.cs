@@ -153,7 +153,7 @@ namespace CBHK.View.Component.Datapack.EditPage
                                 }
                                 if (fileData["path"] is JToken filePath)
                                 {
-                                    if (filePath.ToString().StartsWith("template:"))
+                                    if (filePath.ToString().StartsWith("template:", StringComparison.Ordinal))
                                     {
                                         path = AppDomain.CurrentDomain.BaseDirectory + filePath.ToString()[(filePath.ToString().IndexOf(':') + 1)..];
                                     }

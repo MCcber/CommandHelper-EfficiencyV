@@ -156,19 +156,7 @@ namespace CBHK.Utility.Data.Mcdoc
             {
                 return 0;
             }
-            var a = left.Split('.');
-            var b = right.Split('.');
-            var length = Math.Max(a.Length, b.Length);
-            for (var i = 0; i < length; i++)
-            {
-                var av = i < a.Length && int.TryParse(a[i], out var parsedA) ? parsedA : 0;
-                var bv = i < b.Length && int.TryParse(b[i], out var parsedB) ? parsedB : 0;
-                if (av != bv)
-                {
-                    return av < bv ? -1 : 1;
-                }
-            }
-            return 0;
+            return VersionRangeChecker.CompareNumericSegments(left, right);
         }
         #endregion
     }

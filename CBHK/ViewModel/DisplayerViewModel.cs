@@ -75,7 +75,7 @@ namespace CBHK.ViewModel
                 #region 显示生成器图标
                 Paragraph firstParagraph = new() { FontSize = 15, TextAlignment = TextAlignment.Center };
                 firstParagraph.Inlines.Add(new Run("------------ ") { Foreground = Brushes.Black });
-                if (File.Exists(headImagePath) || (headImagePath.StartsWith("pack") && Application.GetResourceStream(new Uri(headImagePath, UriKind.RelativeOrAbsolute)) is not null))
+                if (File.Exists(headImagePath) || (headImagePath.StartsWith("pack", StringComparison.Ordinal) && Application.GetResourceStream(new Uri(headImagePath, UriKind.RelativeOrAbsolute)) is not null))
                 {
                     firstParagraph.Inlines.Add(new Image()
                     {

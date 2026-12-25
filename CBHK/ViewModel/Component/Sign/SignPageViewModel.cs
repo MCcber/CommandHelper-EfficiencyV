@@ -4,6 +4,7 @@ using CBHK.CustomControl.VectorComboBox;
 using CBHK.Domain;
 using CBHK.Interface.Visual;
 using CBHK.Model.Data;
+using CBHK.Model.Generator.Sign;
 using CBHK.Utility.Common;
 using CBHK.Utility.Data;
 using CBHK.Utility.Visual.MessageTip;
@@ -182,7 +183,7 @@ namespace CBHK.ViewModel.Component.Sign
         /// 可被裱（1.20+）。直接由 SelectedVersion 现算，不再靠"版本切换事件里赋一次值"——
         /// 那条事件没跑到（换 ItemsSource 时的 null 选择 / XAML 触发器没挂上）按钮就永远是灰的。
         /// </summary>
-        public bool CanWaxed => IsAtLeast(SelectedVersion?.Text, "1.20");
+        public bool CanWaxed => CurrentProfile.Is120OrLater;
 
         /// <summary>
         /// 已选中的颜色
@@ -199,17 +200,19 @@ namespace CBHK.ViewModel.Component.Sign
         /// <summary>
         /// 能否悬挂（悬挂告示牌 1.20 才有）
         /// </summary>
-        public bool CanHanging => IsAtLeast(SelectedVersion?.Text, "1.20");
+        public bool CanHanging => CurrentProfile.Is120OrLater;
 
         /// <summary>
         /// 拥有正反面（front_text/back_text 1.20 才有）
         /// </summary>
-        public bool HaveBackFace => IsAtLeast(SelectedVersion?.Text, "1.20");
+        public bool HaveBackFace => CurrentProfile.Is120OrLater;
 
         /// <summary>
         /// 能发光（荧光墨 1.17 才有）
         /// </summary>
-        public bool CanGlowing => IsAtLeast(SelectedVersion?.Text, "1.17");
+        public bool CanGlowing => CurrentProfile.Is117OrLater;
+
+        private SignOutputProfile CurrentProfile => SignOutputProfile.ForVersion(SelectedVersion?.Text);
         /// <summary>
         /// 是否为反面
         /// </summary>
@@ -399,44 +402,13 @@ namespace CBHK.ViewModel.Component.Sign
         /// <summary>
         /// 版本蒙版,关闭指定版本或版本区间里不存在的功能
         /// </summary>
-        /// <summary>
-        /// 把 NBT 片段包成命令。三条版本线：
-        /// - 1.13 以前：give 的 NBT 写在 damage 位后面，物品只能用 standing_sign
-        /// - 1.13 ~ 1.20.4：give 走物品 NBT（BlockEntityTag）
-        /// - 1.20.5 起：物品 NBT 被组件取代，give 必须写 [block_entity_data=…]（setblock 不受影响）
-        /// </summary>
-        private static string BuildSignCommand(string version, string signId, string data, bool give)
-        {
-            bool is1130OrLater = IsAtLeast(version, "1.13");
-            if (give)
-            {
-                if (!is1130OrLater)
-                {
-                    // 1.13 以前是 /give <玩家> <物品> [数量] [损伤值] [NBT]：NBT 前必须有空格
-                    return "/give @p standing_sign 1 0" + (data.Length > 0 ? " {BlockEntityTag:" + data + "}" : "");
-                }
-                if (IsAtLeast(version, "1.20.5"))
-                {
-                    return "/give @p " + signId + (data.Length > 0 ? "[block_entity_data=" + data + "]" : "") + " 1";
-                }
-                return "/give @p " + signId + (data.Length > 0 ? "{BlockEntityTag:" + data + "}" : "");
-            }
-
-            // 放置：方块实体的 NBT 一直是花括号写法，1.20.5 的组件改动不影响它
-            if (is1130OrLater)
-            {
-                return "/setblock ~ ~1 ~ " + signId + data;
-            }
-            return "/setblock ~ ~1 ~ standing_sign" + (data.Length > 0 ? " " + data : "");
-        }
-
         /// <summary>某个类型（按"首次出现的版本"分桶）在当前版本下是否可见。</summary>
         private static bool IsSignTypeVisibleInVersion(string introducedVersion, string currentVersion)
             => introducedVersion == "all" || IsAtLeast(currentVersion, introducedVersion);
 
         /// <summary>target ≥ minimum。走 VersionRangeChecker 的逐段比较，"26.3" 这类年份式版本也成立。</summary>
         private static bool IsAtLeast(string target, string minimum)
-            => !string.IsNullOrWhiteSpace(target) && !VersionRangeChecker.IsLessThan(target, minimum);
+            => SignOutputProfile.IsAtLeast(target, minimum);
 
         /// <summary>
         /// 在不同版本下过滤不应该出现的告示牌类型
@@ -547,7 +519,7 @@ namespace CBHK.ViewModel.Component.Sign
                     // 面板图（<类型>SignPanel.png）、命令（<类型>_sign / <类型>_hanging_sign）、图标（<类型>_sign.png）
                     // 全都按裸名拼，带着 "minecraft:" 和 "_sign" 去拼一个都命中不了。
                     List<string> currentTypes = [.. dataRegistry.GetIds("block", version)
-                        .Where(id => id.EndsWith("_sign") && !id.Contains("_wall_sign") && !id.Contains("_hanging_sign"))
+                        .Where(id => id.EndsWith("_sign", StringComparison.Ordinal) && !id.Contains("_wall_sign", StringComparison.Ordinal) && !id.Contains("_hanging_sign", StringComparison.Ordinal))
                         .Select(NormalizeSignType)];
 
                     // 只记录在该版本首次出现的类型：过滤逻辑会把命中的每个键的成员整段累加，存全量会让同一类型重复出现
@@ -705,110 +677,64 @@ namespace CBHK.ViewModel.Component.Sign
         [RelayCommand]
         private void SetBold()
         {
-            if (SignTextEditor.Selection is null || SignTextEditor.Selection.Text.Length == 0)
-            {
-                return;
-            }
-            TextRange textRange = new(SignTextEditor.Selection.Start, SignTextEditor.Selection.End);
-            if (Equals(textRange.GetPropertyValue(TextBlock.FontWeightProperty), FontWeights.Normal))
-            {
-                textRange.ApplyPropertyValue(TextBlock.FontWeightProperty, FontWeights.Bold);
-            }
-            else
-            {
-                textRange.ApplyPropertyValue(TextBlock.FontWeightProperty, FontWeights.Normal);
-            }
+            ToggleSelectionFont(TextBlock.FontWeightProperty, FontWeights.Normal, FontWeights.Bold);
         }
 
         [RelayCommand]
         private void SetItalic()
         {
+            ToggleSelectionFont(TextBlock.FontStyleProperty, FontStyles.Normal, FontStyles.Italic);
+        }
+
+        private void ToggleSelectionFont(DependencyProperty property, object normalValue, object activeValue)
+        {
             if (SignTextEditor.Selection is null || SignTextEditor.Selection.Text.Length == 0)
             {
                 return;
             }
             TextRange textRange = new(SignTextEditor.Selection.Start, SignTextEditor.Selection.End);
-            if (Equals(textRange.GetPropertyValue(TextBlock.FontStyleProperty), FontStyles.Normal))
-            {
-                textRange.ApplyPropertyValue(TextBlock.FontStyleProperty, FontStyles.Italic);
-            }
-            else
-            {
-                textRange.ApplyPropertyValue(TextBlock.FontStyleProperty, FontStyles.Normal);
-            }
+            bool isNormal = Equals(textRange.GetPropertyValue(property), normalValue);
+            textRange.ApplyPropertyValue(property, isNormal ? activeValue : normalValue);
         }
 
         [RelayCommand]
         private void SetUnderlined()
         {
-            if (SignTextEditor.Selection is null || SignTextEditor.Selection.Text.Length == 0)
-            {
-                return;
-            }
-            TextRange textRange = new(SignTextEditor.Selection.Start, SignTextEditor.Selection.End);
-
-            if (textRange.GetPropertyValue(TextBlock.TextDecorationsProperty) is TextDecorationCollection current_decorations)
-            {
-                int strikethrough_index = current_decorations.IndexOf(TextDecorations.Strikethrough.First());
-                if (!current_decorations.Contains(TextDecorations.Baseline.First()))
-                {
-                    TextDecorationCollection textDecorations =
-                    [
-                        ..(strikethrough_index != -1 ? TextDecorations.Strikethrough : []),
-                        TextDecorations.Baseline[0]
-                    ];
-                    textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, textDecorations);
-                }
-                else
-                {
-                    if (strikethrough_index != -1)
-                    {
-                        textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Strikethrough);
-                    }
-                    else
-                    {
-                        textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, new TextDecorationCollection());
-                    }
-                }
-            }
-            else
-            {
-                textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Baseline);
-            }
+            ToggleSelectionDecoration(TextDecorations.Baseline, TextDecorations.Strikethrough);
         }
 
         [RelayCommand]
         private void SetStrikethough()
+        {
+            ToggleSelectionDecoration(TextDecorations.Strikethrough, TextDecorations.Baseline);
+        }
+
+        private void ToggleSelectionDecoration(TextDecorationCollection target, TextDecorationCollection other)
         {
             if (SignTextEditor.Selection is null || SignTextEditor.Selection.Text.Length == 0)
             {
                 return;
             }
             TextRange textRange = new(SignTextEditor.Selection.Start, SignTextEditor.Selection.End);
-
-            if (textRange.GetPropertyValue(TextBlock.TextDecorationsProperty) is TextDecorationCollection current_decorations)
+            if (textRange.GetPropertyValue(TextBlock.TextDecorationsProperty) is not TextDecorationCollection currentDecorations)
             {
-                int underline_index = current_decorations.IndexOf(TextDecorations.Baseline.First());
-                if (!current_decorations.Contains(TextDecorations.Strikethrough.First()))
-                {
-                    TextDecorationCollection textDecorations = [.. underline_index != -1 ? TextDecorations.Baseline : [], TextDecorations.Strikethrough[0]];
-                    textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, textDecorations);
-                }
-                else
-                {
-                    if (underline_index != -1)
-                    {
-                        textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Baseline);
-                    }
-                    else
-                    {
-                        textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, new TextDecorationCollection());
-                    }
-                }
+                textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, target);
+                return;
+            }
+
+            int otherIndex = currentDecorations.IndexOf(other.First());
+            if (!currentDecorations.Contains(target.First()))
+            {
+                TextDecorationCollection textDecorations = [.. (otherIndex != -1 ? other : []), target[0]];
+                textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, textDecorations);
+            }
+            else if (otherIndex != -1)
+            {
+                textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, other);
             }
             else
             {
-                textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, TextDecorations.Strikethrough);
+                textRange.ApplyPropertyValue(TextBlock.TextDecorationsProperty, new TextDecorationCollection());
             }
         }
 
@@ -864,28 +790,26 @@ namespace CBHK.ViewModel.Component.Sign
                     int IsNotEnableCount = 0;
                     //未混淆文本块链表
                     List<RichRun> IsNotEnableRichRuns = [];
-                    CurrentRichRuns.All(item =>
+                    foreach (RichRun item in CurrentRichRuns)
                     {
                         if (!item.ObfuscateTimer.IsEnabled)
                         {
                             IsNotEnableRichRuns.Add(item);
                             IsNotEnableCount++;
                         }
-                        return true;
-                    });
+                    }
                     //大于0则把未开启混淆的文本块开启混淆
                     if (IsNotEnableCount > 0)
                     {
                         ObfuscateRunHelper.Run(ref SignTextEditor);
-                        IsNotEnableRichRuns.All(item =>
+                        foreach (RichRun item in IsNotEnableRichRuns)
                         {
                             item.UID = item.Text;
                             FontFamily fontFamily = new(new Uri(AppDomain.CurrentDomain.BaseDirectory + "resources\\"), "./#"+ obfuscatedFontFamily);
                             item.FontFamily = fontFamily;
                             item.IsObfuscated = true;
                             item.ObfuscateTimer.IsEnabled = true;
-                            return true;
-                        });
+                        }
                     }
                     else//否则把所有选中的文本块去掉混淆
                     {
@@ -1125,7 +1049,8 @@ namespace CBHK.ViewModel.Component.Sign
         public void Run()
         {
             Result = "";
-            bool IsOrBigger1_20 = IsAtLeast(SelectedVersion?.Text, "1.20");   // 1.20.1/1.21/26.x 都算"现代格式"
+            SignOutputProfile profile = CurrentProfile;
+            bool IsOrBigger1_20 = profile.Is120OrLater;   // 1.20.1/1.21/26.x 都算"现代格式"
 
             // 先把"每一面有哪些非空条目"收集出来，再统一 join。
             // 以前是边拼边补逗号、最后再 TrimEnd(',') 补救，所以没写字的时候会留下前导/后导逗号
@@ -1192,7 +1117,7 @@ namespace CBHK.ViewModel.Component.Sign
             string signId = CanHanging && IsHanging ? signType + "_hanging_sign" : signType + "_sign";
             string data = Result.Length > 0 ? "{" + Result + "}" : "";   // 什么都没写就不要再挂一对空花括号
 
-            Result = BuildSignCommand(version, signId, data, Give);
+            Result = SignCommandWriter.Build(profile, signId, data, Give);
 
             // 结果去哪：勾了"显示结果"就进结果窗口（提示也挂那儿），没勾就复制到剪贴板（提示挂本页）
             DisplayerView displayer = null;

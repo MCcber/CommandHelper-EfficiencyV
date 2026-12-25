@@ -31,11 +31,11 @@ namespace CBHK.Model.Preview
         public const double DaylightStageLightScale = LightingRules.DaylightArtificialLightScale;
 
         /// <summary>主视口盔甲架的正面反弹补光强度（关闭自然光时满级峰值）：灯具都在墙上或后侧，默认机位看到的正面拿不到直射点光。</summary>
-        public const double TorchBounceStrength = 0.6;
-        public const double LanternBounceStrength = 0.45;
-        public const double CandleBounceStrength = 0.32;
+        public const double TorchBounceStrength = PreviewLightPreset.TorchBounceStrength;
+        public const double LanternBounceStrength = PreviewLightPreset.LanternBounceStrength;
+        public const double CandleBounceStrength = PreviewLightPreset.CandleBounceStrength;
         /// <summary>壁炉营火的正面反弹补光强度：随篝火等级滑块缩放，0 级不补光。</summary>
-        public const double FireplaceBounceStrength = 0.35;
+        public const double FireplaceBounceStrength = PreviewLightPreset.FireplaceBounceStrength;
 
         /// <summary>窗墙蛙明灯（ochre_froglight）的正面反弹补光强度：常亮，不随四个灯具滑块变化。</summary>
         public const double FroglightBounceStrength = 0.4;
@@ -52,13 +52,13 @@ namespace CBHK.Model.Preview
         /// <summary>主视口默认机位（从 +X/+Y/-Z 看向原点）的平行光入射方向，照亮 +X、+Y、-Z 三个可见面。</summary>
         private static readonly Vector3D ModelBounceDirection = Normalize(new Vector3D(-0.63, -0.46, 0.63));
 
-        /// <summary>四类灯具的正面反弹补光强度；按表遍历，避免每增加灯种就复制一段调用。</summary>
+        /// <summary>四类灯具的正面反弹补光强度；从 <see cref="PreviewLightPreset"/> 表派生，避免每增加灯种就复制一段调用。</summary>
         private static readonly (PreviewLightKind Kind, double Strength)[] BounceLights =
         [
-            (PreviewLightKind.Torch, TorchBounceStrength),
-            (PreviewLightKind.Lantern, LanternBounceStrength),
-            (PreviewLightKind.Candle, CandleBounceStrength),
-            (PreviewLightKind.Fireplace, FireplaceBounceStrength),
+            (PreviewLightPreset.Torch.Kind, PreviewLightPreset.Torch.BounceStrength),
+            (PreviewLightPreset.Lantern.Kind, PreviewLightPreset.Lantern.BounceStrength),
+            (PreviewLightPreset.Candle.Kind, PreviewLightPreset.Candle.BounceStrength),
+            (PreviewLightPreset.Fireplace.Kind, PreviewLightPreset.Fireplace.BounceStrength),
         ];
 
         // Direction 是光线传播方向：要照亮法线为 +N 的面，光沿 -N 打过来。
@@ -156,12 +156,12 @@ namespace CBHK.Model.Preview
             double blue = 0;
             foreach ((PreviewLightKind kind, double strength) in BounceLights)
             {
+                PreviewLightPreset preset = PreviewLightPreset.For(kind);
                 double gain = stage.GetLightGain(kind);
                 if (gain <= 0 || strength <= 0)
                 {
                     continue;
                 }
-                Color color = default;
                 bool found = false;
                 foreach (PreviewLight item in stage.Lights)
                 {
@@ -169,7 +169,6 @@ namespace CBHK.Model.Preview
                     {
                         continue;
                     }
-                    color = item.Color;
                     found = true;
                     break;
                 }
@@ -178,9 +177,9 @@ namespace CBHK.Model.Preview
                     continue;
                 }
                 double factor = strength * gain * scale;
-                red += color.R * factor;
-                green += color.G * factor;
-                blue += color.B * factor;
+                red += preset.Color.R * factor;
+                green += preset.Color.G * factor;
+                blue += preset.Color.B * factor;
             }
             double froglightFactor = FroglightBounceStrength * scale;
             red += FroglightColor.R * froglightFactor;

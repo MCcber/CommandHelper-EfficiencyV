@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
 using System.Windows;
@@ -25,6 +26,7 @@ using Prism.Events;
 using CBHK.ViewModel.Component.Villager.Event;
 using CBHK.ViewModel.Component.Villager.Control;
 using CBHK.Utility.Data;
+using CBHK.Utility.Common;
 using System.Text.RegularExpressions;
 
 namespace CBHK.ViewModel.Generator
@@ -391,29 +393,11 @@ namespace CBHK.ViewModel.Generator
         private double meetingPointZ = 0;
         [ObservableProperty]
         private VectorTextComboBoxItem meetingPointDimension = null;
-        private string MeetingPointDimensionString
-        {
-            get
-            {
-                string DimensionId = DimensionDataBase.Where(item => item.Value == MeetingPointDimension.Text).First().Key;
-                return MeetingPointDimension.Text.Trim() != "" ? "dimension:\"minecraft:" + DimensionId + "\"" : "";
-            }
-        }
         private string MeetingPoint
         {
             get
             {
-                string result = "meeting_point:{";
-                string pos = MeetingPointX.ToString().Trim() != "" && MeetingPointY.ToString().Trim() != "" && MeetingPointZ.ToString().Trim() != "" ? "pos:[" + MeetingPointX + "," + MeetingPointY + "," + MeetingPointZ + "]," : "";
-                if(MeetingPointDimensionString != "" && pos != "")
-                {
-                    result += pos + MeetingPointDimensionString;
-                }
-                if (result.Trim() == "meeting_point:{")
-                {
-                    return "";
-                }
-                return result.TrimEnd(',') + "},";
+                return BuildMemoryLocation("meeting_point", MeetingPointX, MeetingPointY, MeetingPointZ, MeetingPointDimension);
             }
         }
         #endregion
@@ -427,29 +411,11 @@ namespace CBHK.ViewModel.Generator
         private double homeZ = 0;
         [ObservableProperty]
         private VectorTextComboBoxItem homeDimension = null;
-        private string HomeDimensionString
-        {
-            get
-            {
-                string DimensionId = DimensionDataBase.Where(item=>item.Value == HomeDimension.Text).First().Key;
-                return HomeDimension.Text.Trim() != "" ? "dimension:\"minecraft:" + DimensionId + "\"" : "";
-            }
-        }
         private string Home
         {
             get
             {
-                string result = "home:{";
-                string pos = HomeX.ToString().Trim() != "" && HomeY.ToString().Trim() != "" && HomeZ.ToString().Trim() != "" ? "pos:[" + HomeX + "," + HomeY + "," + HomeZ + "]," : "";
-                if(pos != "" && HomeDimensionString != "")
-                {
-                    result += pos + HomeDimensionString;
-                }
-                if (result.Trim() == "home:{")
-                {
-                    return "";
-                }
-                return result.TrimEnd(',') + "},";
+                return BuildMemoryLocation("home", HomeX, HomeY, HomeZ, HomeDimension);
             }
         }
         #endregion
@@ -463,29 +429,11 @@ namespace CBHK.ViewModel.Generator
         private double jobSiteZ = 0;
         [ObservableProperty]
         private VectorTextComboBoxItem jobSiteDimension = null;
-        private string JobSiteDimensionString
-        {
-            get
-            {
-                string DimensionId = DimensionDataBase.Where(item => item.Value == JobSiteDimension.Text).First().Key;
-                return JobSiteDimension.Text.Trim() !=""? "dimension:\"minecraft:" + DimensionId + "\",":"";
-            }
-        }
         private string JobSite
         {
             get
             {
-                string result = "job_site:{";
-                string pos = JobSiteX.ToString().Trim() != "" && JobSiteY.ToString().Trim() != "" && JobSiteZ.ToString().Trim() != "" ? "pos:[" + JobSiteX + "," + JobSiteY + "," + JobSiteZ + "]," : "";
-                if(pos != "" && JobSiteDimensionString != "")
-                {
-                    result += pos + JobSiteDimensionString;
-                }
-                if (result.Trim() == "job_site:{")
-                {
-                    return "";
-                }
-                return result.TrimEnd(',')+"},";
+                return BuildMemoryLocation("job_site", JobSiteX, JobSiteY, JobSiteZ, JobSiteDimension);
             }
         }
         #endregion
@@ -511,6 +459,34 @@ namespace CBHK.ViewModel.Generator
         #endregion
 
         #endregion
+
+        private string BuildMemoryLocation(string key, double x, double y, double z, VectorTextComboBoxItem dimension)
+        {
+            string dimensionId = ResolveDimensionId(dimension);
+            if (dimensionId.Length == 0)
+            {
+                return "";
+            }
+            string pos = string.Format(CultureInfo.InvariantCulture, "pos:[{0},{1},{2}],", x, y, z);
+            return key + ":{" + pos + "dimension:\"minecraft:" + dimensionId + "\"},";
+        }
+
+        private string ResolveDimensionId(VectorTextComboBoxItem dimension)
+        {
+            string text = dimension?.Text?.Trim() ?? "";
+            if (text.Length == 0)
+            {
+                return "";
+            }
+            foreach (KeyValuePair<string, string> pair in DimensionDataBase)
+            {
+                if (string.Equals(pair.Value, text, StringComparison.Ordinal))
+                {
+                    return pair.Key;
+                }
+            }
+            return "";
+        }
 
         #region 村民种类
         [ObservableProperty]
@@ -592,7 +568,7 @@ namespace CBHK.ViewModel.Generator
         {
             get
             {
-                return LastRestock.ToString().Trim() != "" ? "LastRestock:" + LastRestock + "," : "";
+                return "LastRestock:" + LastRestock.ToString(CultureInfo.InvariantCulture) + ",";
             }
         }
         #endregion
@@ -604,7 +580,7 @@ namespace CBHK.ViewModel.Generator
         {
             get
             {
-                return Xp.ToString().Trim() != "" ? "Xp:" + Xp + "," : "";
+                return "Xp:" + Xp.ToString(CultureInfo.InvariantCulture) + ",";
             }
         }
         #endregion
@@ -789,7 +765,10 @@ namespace CBHK.ViewModel.Generator
 
             if (currentGossipTypes.Count == 5)
             {
-                _ = TransactionItemList.All(item => { item.UpdateDiscountData(currentGossipTypes["minor_negative"], currentGossipTypes["minor_positive"], currentGossipTypes["major_negative"], currentGossipTypes["major_positive"], currentGossipTypes["trading"]); return true; });
+                foreach (TransactionItemViewModel item in TransactionItemList)
+                {
+                    item.UpdateDiscountData(currentGossipTypes["minor_negative"], currentGossipTypes["minor_positive"], currentGossipTypes["major_negative"], currentGossipTypes["major_positive"], currentGossipTypes["trading"]);
+                }
             }
         }
 
@@ -944,11 +923,10 @@ namespace CBHK.ViewModel.Generator
             //恢复所有交易项的价格
             if (!CanEditGossip)
             {
-                _ = TransactionItemList.All(item => { item.HideDiscountData(); return true; });
-            }
-            else
-            {
-                _ = TransactionItemList.All(item => { item.HideDiscountData(false); return true; });
+                foreach (TransactionItemViewModel item in TransactionItemList)
+                {
+                    item.ResetDiscount();
+                }
             }
             OnlyEditItem = !CanEditBrain && !CanEditGossip ? Visibility.Collapsed : Visibility.Visible;
             if (IsEditGossips is Visibility.Collapsed)
@@ -1360,15 +1338,7 @@ namespace CBHK.ViewModel.Generator
             string data = isPath ? File.ReadAllText(filePathOrData) : filePathOrData;
 
             #region 提取可用NBT数据和村民ID
-            string nbtData = "";
-            if (data.Contains('{') && data.Contains('}'))
-            {
-                nbtData = data[data.IndexOf('{')..(data.LastIndexOf('}') + 1)];
-            }
-            //补齐缺失双引号对的key
-            nbtData = Regex.Replace(nbtData, @"([\{\[,])([\s+]?\w+[\s+]?):", "$1\"$2\":");
-            //清除数值型数据的单位
-            nbtData = Regex.Replace(nbtData, @"(\d+[\,\]\}]?)([a-zA-Z])", "$1").Replace("I;", "");
+            string nbtData = ExternalCommandParser.ExtractBracedNbt(data);
             #endregion
 
             try
@@ -1479,7 +1449,7 @@ namespace CBHK.ViewModel.Generator
 
                             if (buyBCountObj is not null)
                             {
-                                transactionItemsViewModel.BuyBCountDisplayText = "x" + int.Parse(buyCountObj.ToString());
+                                transactionItemsViewModel.BuyBCountDisplayText = "x" + int.Parse(buyBCountObj.ToString());
                             }
                             Uri iconUri = new(iconPath, UriKind.Absolute);
                             ItemStructure imageTag = new()
@@ -1517,8 +1487,8 @@ namespace CBHK.ViewModel.Generator
                             ItemStructure imageTag = new()
                             {
                                 ImagePath = new BitmapImage(iconUri),
-                                IDAndName = buyBID,
-                                NBT = recipe.SelectToken("buyB.tag") is JObject buyTagObj ? buyTagObj.ToString() : ""
+                                IDAndName = sellID,
+                                NBT = recipe.SelectToken("sell.tag") is JObject buyTagObj ? buyTagObj.ToString() : ""
                             };
                             transactionItemsViewModel.SellImageSource = new BitmapImage(iconUri);
                             transactionItemsViewModel.SellTag = imageTag;
@@ -1591,23 +1561,23 @@ namespace CBHK.ViewModel.Generator
             #endregion
 
             #region 交配意愿
-            if (nbtObj.SelectToken("Willing") is JToken Willing)
+            if (nbtObj.SelectToken("Willing") is JToken willingToken)
             {
-                Willing = Willing.ToString() == "1" || Willing.ToString() == "true";
+                Willing = willingToken.ToString() == "1" || willingToken.ToString() == "true";
             }
             #endregion
 
             #region 补货间隔
-            if (nbtObj.SelectToken("LastRestock") is JToken LastRestock)
+            if (nbtObj.SelectToken("LastRestock") is JToken lastRestockToken)
             {
-                LastRestock = double.Parse(LastRestock.ToString());
+                LastRestock = double.Parse(lastRestockToken.ToString(), CultureInfo.InvariantCulture);
             }
             #endregion
 
             #region 当前经验
-            if (nbtObj.SelectToken("Xp") is JToken Xp)
+            if (nbtObj.SelectToken("Xp") is JToken xpToken)
             {
-                Xp = int.Parse(Xp.ToString());
+                Xp = int.Parse(xpToken.ToString(), CultureInfo.InvariantCulture);
             }
             #endregion
         }

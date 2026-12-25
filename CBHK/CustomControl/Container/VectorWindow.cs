@@ -147,13 +147,24 @@ namespace CBHK.CustomControl.Container
         #endregion
 
         #region Property
-        private static readonly Dictionary<WindowThemeType, string> ThemeUriMap = new()
+        protected virtual bool IsMainWindowHost => false;
+
+        public static VectorWindow FindMainWindowHost()
         {
-            [WindowThemeType.CommandBlockOrange] = Theme.CommandBlockOrangeTheme,
-            [WindowThemeType.CommandBlockBlueGreen] = Theme.CommandBlockBlueGreenTheme,
-            [WindowThemeType.CommandBlockPurple] = Theme.CommandBlockPurpleTheme,
-            [WindowThemeType.Custom] = Theme.CustomTheme
-        };
+            WindowCollection windows = Application.Current?.Windows;
+            if (windows is null)
+            {
+                return null;
+            }
+            foreach (Window window in windows)
+            {
+                if (window is VectorWindow vector && vector.IsMainWindowHost)
+                {
+                    return vector;
+                }
+            }
+            return null;
+        }
 
         public double TitleBarHeight
         {
@@ -325,7 +336,7 @@ namespace CBHK.CustomControl.Container
             //var handle = new WindowInteropHelper(this).Handle;
             //_ = DwmSetWindowAttribute(handle, 20, ref isDarkMode, sizeof(int));
 
-            ThemeManager.ApplyNewTheme(ThemeUriMap[ThemeType]);
+            ThemeManager.ApplyNewTheme(Theme.GetThemeUri(ThemeType));
         }
 
         /// <summary>
@@ -346,64 +357,41 @@ namespace CBHK.CustomControl.Container
 
         private void SetDefaultBackground()
         {
-            // 玻璃层范围跟着模式走：Default 必须是 0，否则 WindowChrome 会一直把整窗当玻璃，
-            // 而此时又没有系统 backdrop，透出来就是黑的，WPF 画的 Background 根本看不到。
-            ApplyGlassFrameThickness(0);
-
-            var handle = new WindowInteropHelper(this).Handle;
-
-            int dwmSbtNone = 0;
-            _ = DwmSetWindowAttribute(handle, 38, ref dwmSbtNone, sizeof(int));
-
-            MARGINS margins = new() { cxLeftWidth = 0, cxRightWidth = 0, cyTopHeight = 0, cyBottomHeight = 0 };
-            _ = DwmExtendFrameIntoClientArea(handle, ref margins);
-
-            RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDWframe);
+            ApplyBackdrop(0, false);
         }
 
         private void SetAcrylicBackground()
         {
-            ApplyGlassFrameThickness(-1);
-
-            var handle = new WindowInteropHelper(this).Handle;
-            int backup = DWMSBT_TRANSIENTWINDOW;
-            _ = DwmSetWindowAttribute(handle, 38, ref backup, sizeof(int));
-
-            MARGINS margins = new() { cxLeftWidth = -1, cxRightWidth = -1, cyTopHeight = -1, cyBottomHeight = -1 };
-            _ = DwmExtendFrameIntoClientArea(handle, ref margins);
-
-            RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDWframe);
-            _ = DwmFlush();
+            ApplyBackdrop(DWMSBT_TRANSIENTWINDOW, true);
         }
 
         private void SetMicaBackground()
         {
-            ApplyGlassFrameThickness(-1);
-
-            var handle = new WindowInteropHelper(this).Handle;
-            int backup = DWMSBT_MAINWINDOW;
-            _ = DwmSetWindowAttribute(handle, 38, ref backup, sizeof(int));
-
-            MARGINS margins = new() { cxLeftWidth = -1, cxRightWidth = -1, cyTopHeight = -1, cyBottomHeight = -1 };
-            _ = DwmExtendFrameIntoClientArea(handle, ref margins);
-
-            RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDWframe);
-            _ = DwmFlush();
+            ApplyBackdrop(DWMSBT_MAINWINDOW, true);
         }
 
         private void SetMicaAltBackground()
         {
-            ApplyGlassFrameThickness(-1);
+            ApplyBackdrop(DWMSBT_TABBEDWINDOW, true);
+        }
 
-            var handle = new WindowInteropHelper(this).Handle;
-            int backup = DWMSBT_TABBEDWINDOW;
-            _ = DwmSetWindowAttribute(handle, 38, ref backup, sizeof(int));
-
-            MARGINS margins = new() { cxLeftWidth = -1, cxRightWidth = -1, cyTopHeight = -1, cyBottomHeight = -1 };
+        private void ApplyBackdrop(int backdropType, bool extend)
+        {
+            // 玻璃层范围跟着模式走：Default 必须是 0，否则 WindowChrome 会一直把整窗当玻璃，
+            // 而此时又没有系统 backdrop，透出来就是黑的，WPF 画的 Background 根本看不到。
+            ApplyGlassFrameThickness(extend ? -1 : 0);
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            int backdrop = backdropType;
+            _ = DwmSetWindowAttribute(handle, 38, ref backdrop, sizeof(int));
+            MARGINS margins = extend
+                ? new MARGINS { cxLeftWidth = -1, cxRightWidth = -1, cyTopHeight = -1, cyBottomHeight = -1 }
+                : new MARGINS();
             _ = DwmExtendFrameIntoClientArea(handle, ref margins);
-
             RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDWframe);
-            _ = DwmFlush();
+            if (extend)
+            {
+                _ = DwmFlush();
+            }
         }
 
         public void UpdateWindowVisualStyle(WindowVisualType windowVisualType)
@@ -594,12 +582,14 @@ namespace CBHK.CustomControl.Container
         private void VectorWindow_Activated(object sender, EventArgs e)
         {
             #region 与主窗体同步主题与视觉效果
-            string type = GetType().ToString();
-            if (!type.EndsWith("MainView"))
+            if (!IsMainWindowHost)
             {
                 var mainView = Application.Current.MainWindow as VectorWindow;
-                ThemeType = mainView.ThemeType;
-                VisualType = mainView.VisualType;
+                if (mainView is not null)
+                {
+                    ThemeType = mainView.ThemeType;
+                    VisualType = mainView.VisualType;
+                }
             }
             #endregion
         }
@@ -723,7 +713,7 @@ namespace CBHK.CustomControl.Container
         private void OnVisualType_Changed(WindowVisualType oldValue, WindowVisualType newValue)
         {
             UpdateWindowVisualStyle(newValue);
-            if (GetType().ToString().EndsWith("MainView"))
+            if (IsMainWindowHost)
             {
                 var windowList = Application.Current.Windows.OfType<VectorWindow>();
                 foreach (var window in windowList)
@@ -736,13 +726,31 @@ namespace CBHK.CustomControl.Container
         private void OnCornerType_Changed(WindowCornerPreference oldValue, WindowCornerPreference newValue)
         {
             UpdateRoundCornerStyle(newValue);
-            if (GetType().ToString().EndsWith("MainView"))
+            if (IsMainWindowHost)
             {
                 var windowList = Application.Current.Windows.OfType<VectorWindow>();
                 foreach (var window in windowList)
                 {
                     window.CornerPreference = newValue;
                 }
+            }
+        }
+
+        private void ToggleMaximize()
+        {
+            if (!CanMaximize)
+            {
+                return;
+            }
+            if (WindowState == WindowState.Maximized)
+            {
+                TemporarilyUseCaptionForAction(() => SystemCommands.RestoreWindow(this));
+                MaximizeButtonPathData = MaximizePathData;
+            }
+            else
+            {
+                TemporarilyUseCaptionForAction(() => SystemCommands.MaximizeWindow(this));
+                MaximizeButtonPathData = RestorePathData;
             }
         }
 
@@ -908,21 +916,7 @@ namespace CBHK.CustomControl.Container
                     {
                         if (wParam.ToInt32() == HTMAXBUTTON)
                         {
-                            if (!CanMaximize)
-                            {
-                                handled = true;
-                                return IntPtr.Zero;
-                            }
-                            if (WindowState == WindowState.Maximized)
-                            {
-                                TemporarilyUseCaptionForAction(() => SystemCommands.RestoreWindow(this));
-                                MaximizeButtonPathData = MaximizePathData;
-                            }
-                            else
-                            {
-                                TemporarilyUseCaptionForAction(() => SystemCommands.MaximizeWindow(this));
-                                MaximizeButtonPathData = RestorePathData;
-                            }
+                            ToggleMaximize();
                             handled = true;
                             return IntPtr.Zero;
                         }
@@ -938,7 +932,6 @@ namespace CBHK.CustomControl.Container
                         if (wParam.ToInt32() == HTCLOSEBUTTON)
                         {
                             isClosing = true;
-                            string typename = GetType().ToString();
                             TemporarilyUseCaptionForAction(Close);
                             handled = true;
                             return IntPtr.Zero;
@@ -950,21 +943,7 @@ namespace CBHK.CustomControl.Container
                     {
                         if (wParam.ToInt32() == HTCAPTION)
                         {
-                            if (!CanMaximize)
-                            {
-                                handled = true;
-                                return IntPtr.Zero;
-                            }
-                            if (WindowState == WindowState.Maximized)
-                            {
-                                TemporarilyUseCaptionForAction(() => SystemCommands.RestoreWindow(this));
-                                MaximizeButtonPathData = MaximizePathData;
-                            }
-                            else
-                            {
-                                TemporarilyUseCaptionForAction(() => SystemCommands.MaximizeWindow(this));
-                                MaximizeButtonPathData = RestorePathData;
-                            }
+                            ToggleMaximize();
                             handled = true;
                             return IntPtr.Zero;
                         }
@@ -972,11 +951,6 @@ namespace CBHK.CustomControl.Container
                     }
                 case WM_SETTINGCHANGE:
                     {
-                        //if (ThemeType is not WindowThemeType.FllowSystem)
-                        //{
-                        //    return IntPtr.Zero;
-                        //}
-                        //UpdateThemeModeBySystem(lParam);
                         break;
                     }
                 case WM_GETMINMAXINFO:

@@ -1,4 +1,5 @@
-﻿using CBHK.ViewModel.Component.DisplayEntitiesAnimation;
+﻿using CBHK.Utility;
+using CBHK.ViewModel.Component.DisplayEntitiesAnimation;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -180,16 +181,6 @@ public static class DisplayEntitiesNodeActionDragBehavior
 
     private static T FindAncestor<T>(DependencyObject current) where T : DependencyObject
     {
-        while (current is not null)
-        {
-            if (current is T typed)
-            {
-                return typed;
-            }
-            current = current is Visual or Visual3D
-                ? VisualTreeHelper.GetParent(current)
-                : LogicalTreeHelper.GetParent(current);
-        }
-        return null;
+        return VisualTreeSearch.FindAncestor<T>(current);
     }
 }

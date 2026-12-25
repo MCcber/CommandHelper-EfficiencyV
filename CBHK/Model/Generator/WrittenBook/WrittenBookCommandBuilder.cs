@@ -19,26 +19,6 @@ namespace CBHK.Model.Generator.WrittenBook
     /// </summary>
     public static class WrittenBookCommandBuilder
     {
-        private static readonly (string Name, Color Color)[] NamedColors =
-        [
-            ("black", Color.FromRgb(0, 0, 0)),
-            ("dark_blue", Color.FromRgb(0, 0, 170)),
-            ("dark_green", Color.FromRgb(0, 170, 0)),
-            ("dark_aqua", Color.FromRgb(0, 170, 170)),
-            ("dark_red", Color.FromRgb(170, 0, 0)),
-            ("dark_purple", Color.FromRgb(170, 0, 170)),
-            ("gold", Color.FromRgb(255, 170, 0)),
-            ("gray", Color.FromRgb(170, 170, 170)),
-            ("dark_gray", Color.FromRgb(85, 85, 85)),
-            ("blue", Color.FromRgb(85, 85, 255)),
-            ("green", Color.FromRgb(85, 255, 85)),
-            ("aqua", Color.FromRgb(85, 255, 255)),
-            ("red", Color.FromRgb(255, 85, 85)),
-            ("light_purple", Color.FromRgb(255, 85, 255)),
-            ("yellow", Color.FromRgb(255, 255, 85)),
-            ("white", Color.FromRgb(255, 255, 255))
-        ];
-
         public static string BuildNormal(IReadOnlyList<WrittenBookPage> pages, string titleJson, string authorJson, string versionText)
         {
             WrittenBookVersionProfile profile = WrittenBookVersionProfile.Parse(versionText);
@@ -212,53 +192,13 @@ namespace CBHK.Model.Generator.WrittenBook
         public static string ExtractBookPlainField(JObject root, string propertyName)
         {
             JToken token = root?.GetValue(propertyName, StringComparison.OrdinalIgnoreCase);
-            if (token is JObject obj && obj.GetValue("raw", StringComparison.OrdinalIgnoreCase) is JToken rawToken)
-            {
-                token = rawToken;
-            }
+            token = WrittenBookPageTokens.GetRaw(token) ?? token;
             return ExtractPlainTextFromToken(token);
         }
 
         private static string ExtractPlainTextFromToken(JToken token)
         {
-            if (token is null)
-            {
-                return string.Empty;
-            }
-            if (token.Type == JTokenType.String)
-            {
-                return token.Value<string>() ?? string.Empty;
-            }
-            if (token is JArray array)
-            {
-                StringBuilder builder = new();
-                foreach (JToken child in array)
-                {
-                    builder.Append(ExtractPlainTextFromToken(child));
-                }
-                return builder.ToString();
-            }
-            if (token is JObject obj)
-            {
-                StringBuilder builder = new();
-                if (obj["text"] is not null)
-                {
-                    builder.Append(ExtractPlainTextFromToken(obj["text"]));
-                }
-                else if (obj["translate"] is not null)
-                {
-                    builder.Append(ExtractPlainTextFromToken(obj["fallback"] ?? obj["translate"]));
-                }
-                if (obj["extra"] is JArray extra)
-                {
-                    foreach (JToken child in extra)
-                    {
-                        builder.Append(ExtractPlainTextFromToken(child));
-                    }
-                }
-                return builder.ToString();
-            }
-            return token.Type == JTokenType.Null ? string.Empty : token.ToString();
+            return WrittenBookTextComponentParser.PlainTextOfComponent(token);
         }
 
         public static (string PageJson, string ObjectResult) BuildInternalToolPage(IReadOnlyList<WrittenBookPage> pages)
@@ -597,7 +537,7 @@ namespace CBHK.Model.Generator.WrittenBook
         {
             string best = "white";
             int bestDistance = int.MaxValue;
-            foreach ((string name, Color candidate) in NamedColors)
+            foreach ((string name, Color candidate) in WrittenBookNamedColorCatalog.NamedColors)
             {
                 int dr = color.R - candidate.R;
                 int dg = color.G - candidate.G;
@@ -675,36 +615,7 @@ namespace CBHK.Model.Generator.WrittenBook
 
         private static string JsonTokenToSnbt(JToken token)
         {
-            if (token is JValue value)
-            {
-                if (value.Type == JTokenType.String)
-                {
-                    return QuoteSnbtString(value.Value<string>() ?? string.Empty);
-                }
-                if (value.Type == JTokenType.Boolean)
-                {
-                    return value.Value<bool>() ? "true" : "false";
-                }
-                if (value.Type == JTokenType.Integer || value.Type == JTokenType.Float)
-                {
-                    return Convert.ToString(value.Value, CultureInfo.InvariantCulture) ?? "0";
-                }
-                return QuoteSnbtString(value.ToString());
-            }
-            if (token is JArray array)
-            {
-                return "[" + string.Join(",", array.Select(JsonTokenToSnbt)) + "]";
-            }
-            if (token is JObject obj)
-            {
-                List<string> parts = [];
-                foreach (JProperty property in obj.Properties())
-                {
-                    parts.Add(property.Name + ":" + JsonTokenToSnbt(property.Value));
-                }
-                return "{" + string.Join(",", parts) + "}";
-            }
-            return "\"\"";
+            return SnbtText.FromJsonToken(token);
         }
 
         private static bool IsEmptyPage(IReadOnlyList<WrittenBookParagraphSnapshot> paragraphs)
@@ -730,13 +641,12 @@ namespace CBHK.Model.Generator.WrittenBook
                 string escaped = text.Replace("\\", "\\\\").Replace("'", "\\'");
                 return "'" + escaped + "'";
             }
-            string doubleEscaped = text.Replace("\\", "\\\\").Replace("\"", "\\\"");
-            return "\"" + doubleEscaped + "\"";
+            return SnbtText.Quote(text, SnbtEscapeMode.Basic);
         }
 
         public static string QuoteSnbtString(string value)
         {
-            return "\"" + EscapeSnbt(value ?? string.Empty) + "\"";
+            return SnbtText.QuoteSnbtString(value);
         }
 
         public static string EscapeJson(string text)
@@ -774,33 +684,7 @@ namespace CBHK.Model.Generator.WrittenBook
 
         public static string EscapeSnbt(string text, string trailingNewlineEscape = null)
         {
-            if (string.IsNullOrEmpty(text) && string.IsNullOrEmpty(trailingNewlineEscape))
-            {
-                return string.Empty;
-            }
-            StringBuilder builder = new((text?.Length ?? 0) + 8);
-            if (!string.IsNullOrEmpty(text))
-            {
-                foreach (char c in text)
-                {
-                    switch (c)
-                    {
-                        case '\\': builder.Append("\\\\"); break;
-                        case '\"': builder.Append("\\\""); break;
-                        case '\n': builder.Append("\\n"); break;
-                        case '\r': break;
-                        case '\t': builder.Append("\\t"); break;
-                        default:
-                            builder.Append(c);
-                            break;
-                    }
-                }
-            }
-            if (!string.IsNullOrEmpty(trailingNewlineEscape))
-            {
-                builder.Append(trailingNewlineEscape);
-            }
-            return builder.ToString();
+            return SnbtText.EscapeSnbt(text, trailingNewlineEscape);
         }
     }
 }

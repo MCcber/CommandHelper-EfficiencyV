@@ -6,6 +6,7 @@ using CBHK.Domain.Model;
 using CBHK.Model.Constant;
 using CBHK.Model.Data;
 using CBHK.Utility;
+using CBHK.Utility.Common;
 using CBHK.Utility.Data.Mcdoc;
 using CBHK.Utility.Visual;
 using CBHK.Utility.Visual.MessageTip;
@@ -34,6 +35,8 @@ namespace CBHK.ViewModel
         private readonly EnvironmentSettingsService settingsService;
         private RegistryDataService dataRegistry;
         private readonly Resource resource;
+        /// <summary>语言切换时刷新展示文本；分类/排序的维度索引与筛选 ID 保持不变。</summary>
+        private readonly IDisposable localizationSubscription;
 
         /// <summary>
         /// 注册表 JSON 体量很大（约 27 MB）：改成真正用到时再解析（版本分类/页面按需），
@@ -52,8 +55,10 @@ namespace CBHK.ViewModel
         /// <summary>「全部」按钮的 Id，三个分类维度共用（版本维度也用它）。</summary>
         private const string AllCategoryId = "All";
 
+        private static readonly LocalizedText AllCategoryText = LocalizedText.From("Data.Category.All", "全部");
+
         private sealed record CategoryStrategy(
-            string Title,
+            LocalizedText Title,
             Func<List<CategoryButtonModel>> CreateButtons,
             Func<GeneratorEntry, string, bool> Matches);
 
@@ -67,7 +72,7 @@ namespace CBHK.ViewModel
             StringComparer.Create(CultureInfo.GetCultureInfo("zh-CN"), ignoreCase: true);
 
         private sealed record SortStrategy(
-            string Title,
+            LocalizedText Title,
             Func<IEnumerable<GeneratorEntry>, IEnumerable<GeneratorEntry>> Order,
             string IconKey);
 
@@ -114,41 +119,42 @@ namespace CBHK.ViewModel
             settingsService = SettingsService;
             sortStrategies =
             [
-                new("默认排序", entries => entries, "UpArrow"),
-                new("按英文字母升序", entries => entries.OrderBy(SortEnglish, StringComparer.OrdinalIgnoreCase), "UpArrow"),
-                new("按英文字母降序", entries => entries.OrderByDescending(SortEnglish, StringComparer.OrdinalIgnoreCase), "DownArrow"),
-                new("按中文拼音升序", entries => entries.OrderBy(SortPinyin, PinyinComparer), "UpArrow"),
-                new("按中文拼音降序", entries => entries.OrderByDescending(SortPinyin, PinyinComparer), "DownArrow")
+                new(LocalizedText.From("Data.Sort.Default", "默认排序"), entries => entries, "UpArrow"),
+                new(LocalizedText.From("Data.Sort.EnglishAscending", "按英文字母升序"), entries => entries.OrderBy(SortEnglish, StringComparer.OrdinalIgnoreCase), "UpArrow"),
+                new(LocalizedText.From("Data.Sort.EnglishDescending", "按英文字母降序"), entries => entries.OrderByDescending(SortEnglish, StringComparer.OrdinalIgnoreCase), "DownArrow"),
+                new(LocalizedText.From("Data.Sort.PinyinAscending", "按中文拼音升序"), entries => entries.OrderBy(SortPinyin, PinyinComparer), "UpArrow"),
+                new(LocalizedText.From("Data.Sort.PinyinDescending", "按中文拼音降序"), entries => entries.OrderByDescending(SortPinyin, PinyinComparer), "DownArrow")
             ];
             categoryStrategies = new()
             {
                 [0] = new(
-                    "按功能分类",
+                    LocalizedText.From("Data.CategoryTitle.Function", "按功能分类"),
                     () => BuildCategoryButtons(
-                        ("实体", GeneratorCategory.Entity, "Creeper"),
-                        ("物品", GeneratorCategory.Item, "Diamond"),
-                        ("资源", GeneratorCategory.Resource, "ResourceChest"),
-                        ("世界", GeneratorCategory.World, "World"),
-                        ("数据包", GeneratorCategory.Datapack, "Folder"),
-                        ("命令", GeneratorCategory.Command, "Command")),
+                        (GeneratorCategory.Entity, "Creeper"),
+                        (GeneratorCategory.Item, "Diamond"),
+                        (GeneratorCategory.Resource, "ResourceChest"),
+                        (GeneratorCategory.World, "World"),
+                        (GeneratorCategory.Datapack, "Folder"),
+                        (GeneratorCategory.Command, "Command")),
                     (entry, id) => HasAnyCategory(entry.FunctionCategory, id)),
                 [1] = new(
-                    "按产出分类",
+                    LocalizedText.From("Data.CategoryTitle.Output", "按产出分类"),
                     () => BuildCategoryButtons(
-                        ("命令", GeneratorCategory.Command, "Command"),
-                        ("Json文件", GeneratorCategory.JsonFile, "JsonFile"),
-                        ("NBT文件", GeneratorCategory.NbtFile, "NBTFile")),
+                        (GeneratorCategory.Command, "Command"),
+                        (GeneratorCategory.JsonFile, "JsonFile"),
+                        (GeneratorCategory.NbtFile, "NBTFile")),
                     (entry, id) => HasAnyCategory(entry.OutputCategory, id)),
-                [2] = new("按版本分类", BuildVersionCategoryButtons, IsAvailableInVersion)
+                [2] = new(LocalizedText.From("Data.CategoryTitle.Version", "按版本分类"), BuildVersionCategoryButtons, IsAvailableInVersion)
             };
             ShowCategoryButtons();
             ShowSortMode();
+            localizationSubscription = LocalizationObserver.Subscribe(RefreshLocalization);
         }
 
         private void ShowCategoryButtons()
         {
             CategoryStrategy strategy = categoryStrategies[categoryKindIndex];
-            SelectedCategoryTitle = strategy.Title;
+            SelectedCategoryTitle = strategy.Title.Resolve();
             selectedCategoryId = null;
             CategoryButtonList = new(strategy.CreateButtons());
             SyncCategoryButtonSelection();
@@ -158,9 +164,26 @@ namespace CBHK.ViewModel
         private void ShowSortMode()
         {
             SortStrategy strategy = sortStrategies[sortKindIndex];
-            SelectedSortTitle = strategy.Title;
+            SelectedSortTitle = strategy.Title.Resolve();
             SelectedSortIcon = SortIcon(strategy.IconKey);
             RebuildGeneratorButtons();
+        }
+
+        /// <summary>
+        /// 语言切换：只刷新展示文本。分类维度/排序维度索引、当前分类筛选 ID 都保持原值，
+        /// 按钮按 ID 回填选中态，生成器按钮的稳定 Id 与过滤/排序语义不受影响。
+        /// </summary>
+        private void RefreshLocalization()
+        {
+            CategoryStrategy categoryStrategy = categoryStrategies[categoryKindIndex];
+            SelectedCategoryTitle = categoryStrategy.Title.Resolve();
+            CategoryButtonList = new(categoryStrategy.CreateButtons());
+            SyncCategoryButtonSelection();
+            SelectedSortTitle = sortStrategies[sortKindIndex].Title.Resolve();
+            if (startupFinished)
+            {
+                RebuildGeneratorButtons(SearchString);
+            }
         }
 
         /// <summary>
@@ -179,9 +202,12 @@ namespace CBHK.ViewModel
         }
 
         /// <summary>功能/产出两个维度共用「全部」按钮；其余按钮的 Id 就是枚举名。</summary>
-        private static List<CategoryButtonModel> BuildCategoryButtons(params (string Text, GeneratorCategory Category, string IconKey)[] definitions)
-            => [CreateCategoryButton("全部", AllCategoryId, "Category"),
-                .. definitions.Select(definition => CreateCategoryButton(definition.Text, definition.Category, definition.IconKey))];
+        private static List<CategoryButtonModel> BuildCategoryButtons(params (GeneratorCategory Category, string IconKey)[] definitions)
+            => [CreateCategoryButton(AllCategoryText, AllCategoryId, "Category"),
+                .. definitions.Select(definition => CreateCategoryButton(CategoryText(definition.Category), definition.Category, definition.IconKey))];
+
+        private static LocalizedText CategoryText(GeneratorCategory category)
+            => EnumDisplayAdapter.CreateText(category, "Data.Category", includeTypeName: false);
 
         /// <summary>
         /// 版本按钮按“可用生成器集合完全相同”合并：连续且集合一致的版本显示成一个区间，
@@ -190,7 +216,7 @@ namespace CBHK.ViewModel
         /// </summary>
         private List<CategoryButtonModel> BuildVersionCategoryButtons()
         {
-            List<CategoryButtonModel> buttons = [CreateCategoryButton("全部", AllCategoryId, "Version")];
+            List<CategoryButtonModel> buttons = [CreateCategoryButton(AllCategoryText, AllCategoryId, "Version")];
             List<string> versions = [.. DataRegistry.Versions
                 .Where(version => !string.IsNullOrWhiteSpace(version))
                 .Distinct(StringComparer.Ordinal)
@@ -227,10 +253,13 @@ namespace CBHK.ViewModel
             return buttons;
         }
 
+        private static CategoryButtonModel CreateCategoryButton(LocalizedText text, string id, string iconKey)
+            => new() { Text = text.Resolve(), ID = id, Icon = CategoryIcon(iconKey) };
+
         private static CategoryButtonModel CreateCategoryButton(string text, string id, string iconKey)
             => new() { Text = text, ID = id, Icon = CategoryIcon(iconKey) };
 
-        private static CategoryButtonModel CreateCategoryButton(string text, GeneratorCategory category, string iconKey)
+        private static CategoryButtonModel CreateCategoryButton(LocalizedText text, GeneratorCategory category, string iconKey)
             => CreateCategoryButton(text, category.ToString(), iconKey);
 
         /// <summary>入口挂了多个类别时，任一类别的按钮都该列出它（魔咒既在资源下也在数据包下）。</summary>
@@ -284,7 +313,11 @@ namespace CBHK.ViewModel
             IEnumerable<GeneratorEntry> entries = GeneratorCatalog.Entries.Where(MatchesSelectedCategory);
             foreach (GeneratorEntry entry in sortStrategies[sortKindIndex].Order(entries))
             {
-                if (!string.IsNullOrEmpty(searchText) && !entry.Name.StartsWith(searchText, StringComparison.OrdinalIgnoreCase) && !entry.Id.StartsWith(searchText, StringComparison.OrdinalIgnoreCase))
+                string displayName = entry.DisplayName;
+                if (!string.IsNullOrEmpty(searchText)
+                    && !entry.Name.StartsWith(searchText, StringComparison.OrdinalIgnoreCase)
+                    && !entry.Id.StartsWith(searchText, StringComparison.OrdinalIgnoreCase)
+                    && !displayName.StartsWith(searchText, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -296,7 +329,7 @@ namespace CBHK.ViewModel
                 GeneratorVectorButton button = new()
                 {
                     Style = Application.Current.Resources["GeneratorVectorButtonStyle"] as Style,
-                    Title = entry.Name,
+                    Title = displayName,
                     SubTitle = entry.Id
                 };
                 button.Icon = resource.GetGeneratorIcon(entry.Id);
@@ -328,8 +361,7 @@ namespace CBHK.ViewModel
         private bool IsAvailableInVersion(GeneratorEntry entry, string version)
         {
             (string since, string until) = ResolveEntryVersionRange(entry);
-            return (string.IsNullOrEmpty(since) || McdocAttributeRegistry.CompareVersions(version, since) >= 0)
-                && (string.IsNullOrEmpty(until) || McdocAttributeRegistry.CompareVersions(version, until) < 0);
+            return McdocVersionRange.Contains(version, since, until);
         }
 
         /// <summary>
@@ -367,24 +399,7 @@ namespace CBHK.ViewModel
                 return (null, null);
             }
 
-            string since = null;
-            string until = null;
-            foreach (McdocAttribute attribute in member.Attributes)
-            {
-                if (attribute is null)
-                {
-                    continue;
-                }
-                if (string.Equals(attribute.Name, "since", StringComparison.Ordinal))
-                {
-                    since = attribute.Value?.AsString();
-                }
-                else if (string.Equals(attribute.Name, "until", StringComparison.Ordinal))
-                {
-                    until = attribute.Value?.AsString();
-                }
-            }
-            return (since, until);
+            return McdocVersionRange.FromAttributes(member.Attributes);
         }
 
 
@@ -575,7 +590,7 @@ namespace CBHK.ViewModel
 
             string previousSelection = selectedCategoryId;
             CategoryStrategy strategy = categoryStrategies[categoryKindIndex];
-            SelectedCategoryTitle = strategy.Title;
+            SelectedCategoryTitle = strategy.Title.Resolve();
             CategoryButtonList = new(strategy.CreateButtons());
             if (!string.IsNullOrEmpty(previousSelection)
                 && !string.Equals(previousSelection, AllCategoryId, StringComparison.Ordinal)

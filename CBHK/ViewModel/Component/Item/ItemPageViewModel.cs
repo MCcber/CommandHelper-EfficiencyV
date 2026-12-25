@@ -12,6 +12,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Prism.Ioc;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -84,7 +85,7 @@ namespace CBHK.ViewModel.Component.Item
         // ── 物品图标：构造期一张都不解码 ────────────────────────────────────────────
         // 1505 个 id 里 1487 个有 png；以前对每个 id 都 new BitmapImage（实测 ~1.0 s，UI 线程、首屏之前）。
         // 现在：进列表只查进程内缓存（命中才给图），页面可交互之后由后台线程按 32px 降采样补齐并分批回填。
-        private static readonly Dictionary<string, ImageSource> itemIconCache = new(StringComparer.Ordinal);
+        private static readonly ConcurrentDictionary<string, ImageSource> itemIconCache = new(StringComparer.Ordinal);
         private static HashSet<string> itemIconNames;
         private static string itemIconDirectory;
         private static CancellationTokenSource itemIconFill;
@@ -120,21 +121,7 @@ namespace CBHK.ViewModel.Component.Item
         /// <summary>解码一张 30×30 图标：降采样 + OnLoad + 冻结（冻结后才能跨线程交给 UI）。</summary>
         private static ImageSource DecodeItemIcon(string iconPath)
         {
-            try
-            {
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.DecodePixelWidth = 32;          // 行模板里是 30×30，没必要解原图
-                bitmap.UriSource = new Uri(iconPath, UriKind.Absolute);
-                bitmap.EndInit();
-                bitmap.Freeze();
-                return bitmap;
-            }
-            catch (Exception)
-            {
-                return null;   // 损坏/不支持的 png：这一项就没图标，不抛
-            }
+            return IconLoader.Load(iconPath, 32);
         }
 
         /// <summary>后台补齐这次列表的图标（分批回填；换版本/关页面直接取消上一轮）。</summary>

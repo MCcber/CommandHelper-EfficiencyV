@@ -11,6 +11,11 @@ namespace CBHK.Model.Data
     /// </summary>
     public static class GeneratorCatalog
     {
+        /// <summary>生成器名称的稳定本地化键前缀：Data.Generator.&lt;生成器 Id&gt;。</summary>
+        public const string LocalizationKeyPrefix = "Data.Generator";
+
+        public static string LocalizationKeyOf(string id) => $"{LocalizationKeyPrefix}.{id}";
+
         /// <summary>
         /// 「数据包变种资源」页的下拉候选：Id 转下划线就是 mcdoc 的 dispatch 键
         /// （CatSoundVariant → cat_sound_variant）。按动物分组，基础变种在前、音效变体在后。

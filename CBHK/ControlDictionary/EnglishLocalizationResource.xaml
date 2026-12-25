@@ -25,4 +25,366 @@
     <system:String x:Key="Settings.WindowBackground">Window Background Color</system:String>
     <system:String x:Key="Settings.CornerPreference">Window Corner Style</system:String>
     <!--#endregion-->
+
+    <!--#region FixedUi (Ui.*) 固定界面文案维护区-->
+    <!-- Main view -->
+    <system:String x:Key="Ui.Main.Tab.Generators">Generators</system:String>
+    <system:String x:Key="Ui.Main.Tab.Tutorials">Tutorials</system:String>
+    <system:String x:Key="Ui.Main.Tab.More">More</system:String>
+    <system:String x:Key="Ui.Main.Tab.Settings">Settings</system:String>
+    <system:String x:Key="Ui.Main.Tab.Test">Test</system:String>
+    <system:String x:Key="Ui.Main.Search.Generators">Search generators</system:String>
+
+    <!-- Common -->
+    <system:String x:Key="Ui.Common.Version">Version</system:String>
+    <system:String x:Key="Ui.Common.All">All</system:String>
+    <system:String x:Key="Ui.Common.ImportFromClipboard">Import from Clipboard</system:String>
+    <system:String x:Key="Ui.Common.ImportFromFile">Import from File</system:String>
+    <system:String x:Key="Ui.Common.Tooltip.F5Run">F5: Run</system:String>
+    <system:String x:Key="Ui.Common.Tooltip.EscReturn">ESC: Return</system:String>
+    <system:String x:Key="Ui.Common.Tooltip.EscReturnHome">ESC: Return Home</system:String>
+
+    <!-- Item generator -->
+    <system:String x:Key="Ui.Item.Add">Add</system:String>
+    <system:String x:Key="Ui.Item.Clear">Clear</system:String>
+
+    <!-- Recipe generator -->
+    <system:String x:Key="Ui.Recipe.Title">Recipe Generator</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.AddRecipe">Add Recipe</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.ClearRecipes">Clear Recipes</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.CraftingTable">Crafting Table</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.Furnace">Furnace</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.Smoker">Smoker</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.BlastFurnace">Blast Furnace</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.Campfire">Campfire</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.SmithingTable">Smithing Table</system:String>
+    <system:String x:Key="Ui.Recipe.Menu.Stonecutter">Stonecutter</system:String>
+    <system:String x:Key="Ui.Recipe.SearchItems">Search items</system:String>
+    <system:String x:Key="Ui.Recipe.Tab.OriginalItems">Vanilla Item Library</system:String>
+    <system:String x:Key="Ui.Recipe.Tab.CustomItems">Custom Item Library</system:String>
+
+    <!-- Mcdoc generator chrome -->
+    <system:String x:Key="Ui.McdocChrome.VersionTooltip">Switch game version: re-evaluate #[since]/#[until] for the new version; document content is preserved</system:String>
+    <system:String x:Key="Ui.McdocChrome.ClearUnknownFields">Clean Legacy Keys</system:String>
+    <system:String x:Key="Ui.McdocChrome.ClearUnknownFields.Tooltip">Remove keys that do not exist in the current version (confirmation dialog first; deleted from the JSON)</system:String>
+    <system:String x:Key="Ui.McdocChrome.Copy">Copy</system:String>
+    <system:String x:Key="Ui.McdocChrome.Copy.Tooltip">Copy current JSON (Ctrl+Shift+C)</system:String>
+    <system:String x:Key="Ui.McdocChrome.Save">Save</system:String>
+    <system:String x:Key="Ui.McdocChrome.Save.Tooltip">Save JSON as (Ctrl+S)</system:String>
+
+    <!-- Display entity generator -->
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Select.Tooltip">Select: click a model in the viewport</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Move.Tooltip">Move: drag an axis arrow or the center point</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Pivot.Tooltip">Pivot: drag the crosshair to edit the rotation/scale pivot</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Rotate.Tooltip">Rotate: drag the red/green/blue rings</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Scale.Tooltip">Scale: drag an axis handle or the center handle</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Shear.Tooltip">Shear: drag the X/Y/Z shear handles</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Viewport.Snap.Tooltip">Snap: move 1/16, rotate 15°, scale 0.25, shear 0.05</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.EmptyHint">No .mcscene is open</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.AddChild">Add Child Node...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.InstantiateSubScene">Instantiate Sub-scene...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.ExpandCollapse">Expand/Collapse Branch</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Cut">Cut</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Copy">Copy</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Duplicate">Duplicate</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Paste">Paste</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.AttachScript">Attach Script...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Rename">Rename</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.ChangeKind">Change Type...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.MoveUp">Move Up</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.MoveDown">Move Down</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Reparent">Reparent...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.ReparentToNewNode">Reparent to New Node...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.SetAsSceneRoot">Set as Scene Root</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.SaveBranchAsScene">Save Branch as Scene...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.CopyNodePath">Copy Node Path</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.UniqueNameAccess">Access as Unique Name</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.OpenDocument">Open Documentation</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.DocumentTitle">Node Documentation</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Scene.Delete">Delete</system:String>
+    <system:String x:Key="Ui.DisplayEntities.NodeKind.Root">Scene Root</system:String>
+    <system:String x:Key="Ui.DisplayEntities.NodeKind.Marker">Marker Node</system:String>
+    <system:String x:Key="Ui.DisplayEntities.NodeKind.ItemDisplayer">Item Display Entity (ItemDisplayer)</system:String>
+    <system:String x:Key="Ui.DisplayEntities.NodeKind.BlockDisplayer">Block Display Entity (BlockDisplayer)</system:String>
+    <system:String x:Key="Ui.DisplayEntities.NodeKind.TextDisplayer">Text Display Entity (TextDisplayer)</system:String>
+    <system:String x:Key="Ui.DisplayEntities.SceneKind.Text">Text Display Scene</system:String>
+    <system:String x:Key="Ui.DisplayEntities.SceneKind.Block">Block Display Scene</system:String>
+    <system:String x:Key="Ui.DisplayEntities.SceneKind.Item">Item Display Scene</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Title">File System</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Back.Tooltip">Back to the previously selected node</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Forward.Tooltip">Go to the next selected node</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.SearchWatermark">Search resources and files</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Sort.Tooltip">Sort by</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Sort.NameAscending">Name ascending</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Sort.NameDescending">Name descending</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Sort.Type">Type</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Sort.ModifiedDescending">Modified time</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewFolder">New Folder...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewScene">New Scene...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewScript">New Script...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewResource">New Resource...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewTextFile">New Text File...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.ResourceJson">JSON Resource (.json)</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.ResourceImage">Image Resource (.png)</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OperationCopy">Copy</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OperationMove">Move</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OpenTerminal">Open in Terminal</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OpenInExplorer">Open in File Explorer</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OpenScene">Open Scene</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.RunScene">Run Scene</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewInheritedScene">New Inherited Scene</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.SetAsMainScene">Set as Main Scene</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Instantiate">Instantiate</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.EditDependencies">Edit Dependencies...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.ViewOwners">View Owners...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.NewSubmenu">New</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.CopyPath">Copy Path</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.CopyAbsolutePath">Copy Absolute Path</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.CopyUid">Copy UID</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Rename">Rename...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.CopyAs">Copy As...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.MoveOrCopyTo">Move/Copy To...</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.Delete">Delete</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.AddFavorite">Add to Favorites</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OpenTerminalFolder">Open Folder in Terminal</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.OpenInExternalApp">Open in External Program</system:String>
+    <system:String x:Key="Ui.DisplayEntities.Files.ShowInExplorer">Show in File Explorer</system:String>
+
+    <!-- User notice -->
+    <system:String x:Key="Ui.Notice.Title">User Notice</system:String>
+    <system:String x:Key="Ui.Notice.Heading">Who This App Is For</system:String>
+    <system:String x:Key="Ui.Notice.Target1">1. Basic programming ability</system:String>
+    <system:String x:Key="Ui.Notice.Target2">2. A fairly complete understanding of Minecraft's vanilla technical systems</system:String>
+    <system:String x:Key="Ui.Notice.Target3">3. The device runs Windows 10 or later</system:String>
+    <system:String x:Key="Ui.Notice.Target4">4. At least two of items 1-3 above must be met, or all of them</system:String>
+    <system:String x:Key="Ui.Notice.DoNotShowAgain">Do not show this window again</system:String>
+    <system:String x:Key="Ui.Notice.Understood">Understood</system:String>
+    <!--#endregion-->
+
+    <!--#region DynamicData (Enum.* / Data.*) 动态下拉、列表与枚举维护区-->
+    <!-- Settings enum dropdowns -->
+    <system:String x:Key="Enum.WindowVisualType.Default">Normal</system:String>
+    <system:String x:Key="Enum.WindowVisualType.Acrylic">Acrylic</system:String>
+    <system:String x:Key="Enum.WindowVisualType.Mica">Mica</system:String>
+    <system:String x:Key="Enum.WindowVisualType.MicaAlt">Mica Alt</system:String>
+    <system:String x:Key="Enum.WindowThemeType.CommandBlockOrange">Command Block Orange</system:String>
+    <system:String x:Key="Enum.WindowThemeType.CommandBlockBlueGreen">Command Block Green</system:String>
+    <system:String x:Key="Enum.WindowThemeType.CommandBlockPurple">Command Block Purple</system:String>
+    <system:String x:Key="Enum.WindowThemeType.Custom">Custom</system:String>
+    <system:String x:Key="Enum.WindowCornerPreference.Default">System Default</system:String>
+    <system:String x:Key="Enum.WindowCornerPreference.DoNotRound">Square</system:String>
+    <system:String x:Key="Enum.WindowCornerPreference.Round">Rounded</system:String>
+    <system:String x:Key="Enum.WindowCornerPreference.RoundSmall">Small Rounded</system:String>
+    <system:String x:Key="Enum.LanuchState.Visible">Visible</system:String>
+    <system:String x:Key="Enum.LanuchState.Hidden">Hidden</system:String>
+
+    <!-- Main view: sort and category dimensions -->
+    <system:String x:Key="Data.Sort.Default">Default</system:String>
+    <system:String x:Key="Data.Sort.EnglishAscending">English A-Z</system:String>
+    <system:String x:Key="Data.Sort.EnglishDescending">English Z-A</system:String>
+    <system:String x:Key="Data.Sort.PinyinAscending">Chinese Pinyin A-Z</system:String>
+    <system:String x:Key="Data.Sort.PinyinDescending">Chinese Pinyin Z-A</system:String>
+    <system:String x:Key="Data.CategoryTitle.Function">By Function</system:String>
+    <system:String x:Key="Data.CategoryTitle.Output">By Output</system:String>
+    <system:String x:Key="Data.CategoryTitle.Version">By Version</system:String>
+    <system:String x:Key="Data.Category.All">All</system:String>
+    <system:String x:Key="Data.Category.Entity">Entities</system:String>
+    <system:String x:Key="Data.Category.Item">Items</system:String>
+    <system:String x:Key="Data.Category.Resource">Resources</system:String>
+    <system:String x:Key="Data.Category.World">World</system:String>
+    <system:String x:Key="Data.Category.Datapack">Datapack</system:String>
+    <system:String x:Key="Data.Category.Command">Commands</system:String>
+    <system:String x:Key="Data.Category.JsonFile">JSON Files</system:String>
+    <system:String x:Key="Data.Category.NbtFile">NBT Files</system:String>
+
+    <!-- Main view generator entries: Data.Generator.<Id> -->
+    <system:String x:Key="Data.Generator.Advancement">Advancement</system:String>
+    <system:String x:Key="Data.Generator.Armorstand">Armor Stand</system:String>
+    <system:String x:Key="Data.Generator.BlockSoundSet">Block Sound Set</system:String>
+    <system:String x:Key="Data.Generator.BlockTransformer">Block Transformer</system:String>
+    <system:String x:Key="Data.Generator.BannerPattern">Banner Pattern</system:String>
+    <system:String x:Key="Data.Generator.ChatType">Chat Type</system:String>
+    <system:String x:Key="Data.Generator.CustomWorld">Custom World</system:String>
+    <system:String x:Key="Data.Generator.DamageType">Damage Type</system:String>
+    <system:String x:Key="Data.Generator.Datapack">Datapack</system:String>
+    <system:String x:Key="Data.Generator.DisplayEntitiesAnimation">Display Entity Animation</system:String>
+    <system:String x:Key="Data.Generator.Dimension">Dimension</system:String>
+    <system:String x:Key="Data.Generator.DimensionType">Dimension Type</system:String>
+    <system:String x:Key="Data.Generator.Entity">Entity</system:String>
+    <system:String x:Key="Data.Generator.Firework">Firework</system:String>
+    <system:String x:Key="Data.Generator.Item">Item</system:String>
+    <system:String x:Key="Data.Generator.ItemModifier">Item Modifier</system:String>
+    <system:String x:Key="Data.Generator.LootTable">Loot Table</system:String>
+    <system:String x:Key="Data.Generator.Ooc">Single Command</system:String>
+    <system:String x:Key="Data.Generator.Predicate">Loot Table Predicate</system:String>
+    <system:String x:Key="Data.Generator.Recipe">Recipe</system:String>
+    <system:String x:Key="Data.Generator.Sign">Sign</system:String>
+    <system:String x:Key="Data.Generator.Spawner">Spawner</system:String>
+    <system:String x:Key="Data.Generator.Tag">Tag</system:String>
+    <system:String x:Key="Data.Generator.Villager">Villager</system:String>
+    <system:String x:Key="Data.Generator.WrittenBook">Written Book</system:String>
+    <system:String x:Key="Data.Generator.BlockStateProvider">Block State Provider</system:String>
+    <system:String x:Key="Data.Generator.ContextFloatProvider">Float Number Provider</system:String>
+    <system:String x:Key="Data.Generator.ContextIntProvider">Int Number Provider</system:String>
+    <system:String x:Key="Data.Generator.DecoratedPotPattern">Decorated Pot Pattern</system:String>
+    <system:String x:Key="Data.Generator.Dialog">Dialog</system:String>
+    <system:String x:Key="Data.Generator.Enchantment">Enchantment</system:String>
+    <system:String x:Key="Data.Generator.EnchantmentProvider">Enchantment Provider</system:String>
+    <system:String x:Key="Data.Generator.Instrument">Goat Horn Instrument</system:String>
+    <system:String x:Key="Data.Generator.JukeboxSong">Jukebox Song</system:String>
+    <system:String x:Key="Data.Generator.SlotSource">Slot Source</system:String>
+    <system:String x:Key="Data.Generator.SulfurCubeArchetype">Sulfur Cube Archetype</system:String>
+    <system:String x:Key="Data.Generator.TestEnvironment">Test Environment</system:String>
+    <system:String x:Key="Data.Generator.TestInstance">Test Instance</system:String>
+    <system:String x:Key="Data.Generator.Timeline">Timeline</system:String>
+    <system:String x:Key="Data.Generator.TradeSet">Trade Set</system:String>
+    <system:String x:Key="Data.Generator.TrialSpawner">Trial Spawner</system:String>
+    <system:String x:Key="Data.Generator.TrimMaterial">Trim Material</system:String>
+    <system:String x:Key="Data.Generator.TrimPattern">Trim Pattern</system:String>
+    <system:String x:Key="Data.Generator.VillagerTrade">Villager Trade</system:String>
+    <system:String x:Key="Data.Generator.WorldClock">World Clock</system:String>
+    <system:String x:Key="Data.Generator.VariantResource">Datapack Variant Resource</system:String>
+
+    <!-- Datapack variant resource entries -->
+    <system:String x:Key="Data.Generator.CatVariant">Cat Variant</system:String>
+    <system:String x:Key="Data.Generator.CatSoundVariant">Cat Sound Variant</system:String>
+    <system:String x:Key="Data.Generator.ChickenVariant">Chicken Variant</system:String>
+    <system:String x:Key="Data.Generator.ChickenSoundVariant">Chicken Sound Variant</system:String>
+    <system:String x:Key="Data.Generator.CowVariant">Cow Variant</system:String>
+    <system:String x:Key="Data.Generator.CowSoundVariant">Cow Sound Variant</system:String>
+    <system:String x:Key="Data.Generator.FrogVariant">Frog Variant</system:String>
+    <system:String x:Key="Data.Generator.PaintingVariant">Painting Variant</system:String>
+    <system:String x:Key="Data.Generator.PigVariant">Pig Variant</system:String>
+    <system:String x:Key="Data.Generator.PigSoundVariant">Pig Sound Variant</system:String>
+    <system:String x:Key="Data.Generator.WolfVariant">Wolf Variant</system:String>
+    <system:String x:Key="Data.Generator.WolfSoundVariant">Wolf Sound Variant</system:String>
+    <system:String x:Key="Data.Generator.ZombieNautilusVariant">Zombie Nautilus Variant</system:String>
+
+    <!-- Firework generator: shapes and trajectories -->
+    <system:String x:Key="Data.Firework.Shape.small_ball">Small Ball</system:String>
+    <system:String x:Key="Data.Firework.Shape.large_ball">Large Ball</system:String>
+    <system:String x:Key="Data.Firework.Shape.star">Star</system:String>
+    <system:String x:Key="Data.Firework.Shape.creeper">Creeper</system:String>
+    <system:String x:Key="Data.Firework.Shape.burst">Burst</system:String>
+    <system:String x:Key="Data.Firework.Trajectory.Flicker">Flicker</system:String>
+    <system:String x:Key="Data.Firework.Trajectory.Trail">Trail</system:String>
+
+    <!-- Armor stand: six equipment slots -->
+    <system:String x:Key="Data.EquipmentSlot.Head">Head</system:String>
+    <system:String x:Key="Data.EquipmentSlot.Chest">Body</system:String>
+    <system:String x:Key="Data.EquipmentSlot.Legs">Legs</system:String>
+    <system:String x:Key="Data.EquipmentSlot.Feet">Feet</system:String>
+    <system:String x:Key="Data.EquipmentSlot.MainHand">Main Hand</system:String>
+    <system:String x:Key="Data.EquipmentSlot.OffHand">Off Hand</system:String>
+
+    <!-- Recipe generator tab titles: Data.Recipe.<RecipeType> -->
+    <system:String x:Key="Data.Recipe.CraftingTable">Crafting Table</system:String>
+    <system:String x:Key="Data.Recipe.Furnace">Furnace</system:String>
+    <system:String x:Key="Data.Recipe.BlastFurnace">Blast Furnace</system:String>
+    <system:String x:Key="Data.Recipe.Campfire">Campfire</system:String>
+    <system:String x:Key="Data.Recipe.SmithingTable">Smithing Table</system:String>
+    <system:String x:Key="Data.Recipe.Smoker">Smoker</system:String>
+    <system:String x:Key="Data.Recipe.Stonecutter">Stonecutter</system:String>
+    <!--#endregion-->
+
+    <!--#region Messages (Message.* / Glossary.*) 消息模板与术语维护区-->
+    <!-- Item generator: concatenated / dynamic messages -->
+    <system:String x:Key="Message.Item.ImportFailed">Import failed! {reason}</system:String>
+    <system:String x:Key="Message.Item.PageNotReady">The page is not ready yet. Please try again later.</system:String>
+    <system:String x:Key="Message.Item.GeneratedSuccess">All items generated successfully! Data copied to the clipboard.</system:String>
+
+    <!-- Display entities generator: home and editor status / dialog messages -->
+    <system:String x:Key="Message.DisplayEntities.Ready">Ready</system:String>
+    <system:String x:Key="Message.DisplayEntities.ScanCompleted">Scanned: {count} solutions</system:String>
+    <system:String x:Key="Message.DisplayEntities.ScanCompletedWithSkipped">Scanned: {count} solutions, skipped {skipped} invalid files</system:String>
+    <system:String x:Key="Message.DisplayEntities.FooterTotal">Total solutions: {count}</system:String>
+    <system:String x:Key="Message.DisplayEntities.FooterFiltered">Showing {shown} of {total} solutions</system:String>
+    <system:String x:Key="Message.DisplayEntities.ImportFailed">Import failed</system:String>
+    <system:String x:Key="Message.DisplayEntities.ImportCompleted">Imported solution: {name} ({sceneCount} scenes)</system:String>
+    <system:String x:Key="Message.DisplayEntities.ImportCompletedWithSkipped">Imported solution: {name} ({sceneCount} scenes, skipped {skippedCount} missing or invalid scenes)</system:String>
+    <system:String x:Key="Message.DisplayEntities.ImportSkippedDetails">Imported solution &quot;{name}&quot;. {skippedCount} scenes were not copied:{items}The remaining scenes were copied; skipped entries were not written to the solution manifest.</system:String>
+    <system:String x:Key="Message.DisplayEntities.CreateSolutionFileMissing">Failed to create solution: the new file could not be found</system:String>
+    <system:String x:Key="Message.DisplayEntities.CreateSolutionCompleted">Created solution: {name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.CreateSolutionFailed">Failed to create solution: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.SolutionFileNotFound">Unable to open solution: file not found</system:String>
+    <system:String x:Key="Message.DisplayEntities.OpenEditorFailed">Unable to open editor: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.FavoriteSaveFailed">Failed to save favorite: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.FavoriteSettingsSaveFailed">Unable to save favorite settings: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.FavoriteAdded">Added to favorites: {name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.FavoriteRemoved">Removed from favorites: {name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.NoSolutionSelected">No solution selected</system:String>
+    <system:String x:Key="Message.DisplayEntities.RenameFailed">Rename failed: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RenameCompleted">Renamed solution: {name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RenameCompletedWithWarning">Renamed solution: {name} ({warning})</system:String>
+    <system:String x:Key="Message.DisplayEntities.DuplicateFailed">Failed to create copy</system:String>
+    <system:String x:Key="Message.DisplayEntities.DuplicateCompleted">Created copy: {name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveConfirm">Remove solution &quot;{name}&quot;? Only the .mcsln file will be deleted; referenced scene files will be kept.</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveFailed">Failed to remove solution: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveCompleted">Removed solution: {name} (scene files were kept)</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveCompletedWithWarning">Removed solution: {name} (scene files were kept, {warning})</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckSolutionFileMissing">Run check failed: solution file not found</system:String>
+    <system:String x:Key="Message.DisplayEntities.SolutionFileMissingBody">The solution file does not exist.</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckFailed">Run check failed: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.ReadSolutionFailed">Unable to read solution: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckPassedDialog">Solution &quot;{name}&quot; passed the check: {sceneCount} scenes, {nodeCount} nodes.</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckPassed">Run check passed: {sceneCount} scenes, {nodeCount} nodes</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckFoundIssuesDetails">Found {issueCount} issues (readable: {sceneCount} scenes, {nodeCount} nodes):{items}</system:String>
+    <system:String x:Key="Message.DisplayEntities.CheckCompletedWithIssues">Run check completed: found {issueCount} issues</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingFileMissing">Failed to remove missing items: solution file not found</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingFailed">Failed to remove missing items: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.NoMissingReferences">The selected solution has no missing or invalid scene references.</system:String>
+    <system:String x:Key="Message.DisplayEntities.NoMissingItems">No missing items to remove: {name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.UnreadableScenesBlocked">The following {unreadableCount} scenes cannot be read right now, so nothing was removed (you can try again later):{items}</system:String>
+    <system:String x:Key="Message.DisplayEntities.NoRemovableItems">No missing items can be removed: {name} ({unreadableCount} scenes are temporarily unreadable)</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingConfirm">The following scene references are missing or invalid. Remove them from solution &quot;{name}&quot;? Only manifest entries will be deleted; files on disk will be kept.{items}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingConfirmUnreadable">Manifest will keep {unreadableCount} more scenes that cannot be read right now.</system:String>
+    <system:String x:Key="Message.DisplayEntities.SaveFailed">Save failed: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingCompleted">Removed {removedCount} missing items: {name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.RemoveMissingCompletedWithKept">Removed {removedCount} missing items: {name} ({unreadableCount} temporarily unreadable scenes kept)</system:String>
+    <system:String x:Key="Message.DisplayEntities.EmptyPath">(empty path)</system:String>
+    <system:String x:Key="Message.DisplayEntities.IssueLine">• {path}: {message}</system:String>
+    <system:String x:Key="Message.DisplayEntities.TagsSaved">Tags saved: {name}</system:String>
+    <system:String x:Key="Message.DisplayEntities.InvalidPath">Invalid or empty path</system:String>
+    <system:String x:Key="Message.DisplayEntities.FileMissing">File not found</system:String>
+    <system:String x:Key="Message.DisplayEntities.UnableToReadScene">Unable to read scene: {error}</system:String>
+    <system:String x:Key="Message.DisplayEntities.MissingSolutionPath">Unable to open solution: solution path is missing</system:String>
+    <system:String x:Key="Message.DisplayEntities.Doc.Root">Scene Root: acts as the hierarchy root for parent-child transform composition and does not emit a display entity command by itself. You can edit its transform, reparent it, or set it as the scene root.</system:String>
+    <system:String x:Key="Message.DisplayEntities.Doc.Marker">Marker Node: organizes hierarchy or marks a position and does not emit a display entity command. Its transform affects child nodes through the hierarchy.</system:String>
+    <system:String x:Key="Message.DisplayEntities.Doc.ItemDisplayer">Item Display Node: emits minecraft:item_display. Edit transform, display properties, item and item_transform in the inspector, or adjust structured transforms with the viewport gizmos.</system:String>
+    <system:String x:Key="Message.DisplayEntities.Doc.BlockDisplayer">Block Display Node: emits minecraft:block_display. Edit transform, display properties and block_state in the inspector, or adjust structured transforms with the viewport gizmos.</system:String>
+    <system:String x:Key="Message.DisplayEntities.Doc.TextDisplayer">Text Display Node: emits minecraft:text_display. Edit transform, display properties and text fields in the inspector.</system:String>
+
+    <!-- Written book style menu: concatenated messages -->
+    <system:String x:Key="Message.WrittenBook.UpdateStyleMenuHeader">Update &quot;{name}&quot; to match selection</system:String>
+    <system:String x:Key="Message.WrittenBook.SelectInstancesMenuHeader">Select all {count} instances</system:String>
+
+    <!-- Datapack editor: template download status and messages -->
+    <system:String x:Key="Message.Datapack.LocalTemplateReady">Local template is ready</system:String>
+    <system:String x:Key="Message.Datapack.LocalTemplateReadyNamed">Local template is ready: {name}</system:String>
+    <system:String x:Key="Message.Datapack.Downloading">Downloading template…</system:String>
+    <system:String x:Key="Message.Datapack.DownloadingNamed">Downloading template: {name}…</system:String>
+    <system:String x:Key="Message.Datapack.DownloadCompleted">Template download complete</system:String>
+    <system:String x:Key="Message.Datapack.DownloadCompletedNamed">Template download complete: {name}</system:String>
+    <system:String x:Key="Message.Datapack.DownloadFailed">Download failed: {error}</system:String>
+    <system:String x:Key="Message.Datapack.TemplateBusy">Generation failed! The template is still downloading. Please try again later.</system:String>
+    <system:String x:Key="Message.Datapack.TemplateUnavailable">Generation failed! The template file is unavailable. Please go back and choose it again.</system:String>
+    <system:String x:Key="Message.Datapack.NameOrLocationMissing">Generation failed! The solution name or location is not set.</system:String>
+    <system:String x:Key="Message.Datapack.EditorSubtitle">Datapack Editor</system:String>
+
+    <!-- Common glossary (English UI replaces known Chinese fixed terms with these values) -->
+    <system:String x:Key="Glossary.Common.Generator">generator</system:String>
+    <system:String x:Key="Glossary.Common.Solution">solution</system:String>
+    <system:String x:Key="Glossary.Common.Scene">scene</system:String>
+    <system:String x:Key="Glossary.Common.Template">template</system:String>
+    <system:String x:Key="Glossary.Common.Item">item</system:String>
+    <system:String x:Key="Glossary.Common.Entity">entity</system:String>
+    <system:String x:Key="Glossary.Common.Version">version</system:String>
+    <system:String x:Key="Glossary.Common.Page">page</system:String>
+    <system:String x:Key="Glossary.Common.Paragraph">paragraph</system:String>
+    <system:String x:Key="Glossary.Common.Byte">byte</system:String>
+    <system:String x:Key="Glossary.Common.File">file</system:String>
+    <system:String x:Key="Glossary.Common.Path">path</system:String>
+    <system:String x:Key="Glossary.Common.Node">node</system:String>
+    <system:String x:Key="Glossary.Common.Tag">tag</system:String>
+    <!--#endregion-->
 </ResourceDictionary>

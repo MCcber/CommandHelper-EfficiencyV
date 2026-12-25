@@ -1,4 +1,5 @@
 using CBHK.Interface.Component.Recipe;
+using CBHK.Utility.Common;
 using CBHK.ViewModel.Component.Recipe.Event;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -15,6 +16,7 @@ namespace CBHK.ViewModel.Component.Recipe
         private readonly IEventAggregator eventAggregator;
         private readonly SubscriptionToken requestToken;
         private readonly SubscriptionToken closePanelToken;
+        private readonly IDisposable localizationSubscription;
 
         public RecipeTabViewModel(RecipeEditorViewModelBase editor, IRecipeStrategy strategy, IEventAggregator eventAggregator)
         {
@@ -30,12 +32,16 @@ namespace CBHK.ViewModel.Component.Recipe
             activeContent = editor;
             OpenSettingsCommand = new RelayCommand(ToggleSettings);
             CloseCommand = new RelayCommand(Close);
+            localizationSubscription = LocalizationObserver.Subscribe(() => OnPropertyChanged(nameof(Title)));
         }
 
         #region Property
         public IRecipeStrategy Strategy { get; }
         public RecipeEditorViewModelBase Editor { get; }
         public string Title => Strategy.Title;
+
+        /// <summary>不随界面语言变化的标题（中文兜底），用于文件名等业务值。</summary>
+        public string StableTitle => Strategy.TitleText.FallbackText;
 
         /// <summary>
         /// 页签内容：配方页 / 设置页 / 搜索页
@@ -93,6 +99,7 @@ namespace CBHK.ViewModel.Component.Recipe
 
         public void Dispose()
         {
+            localizationSubscription?.Dispose();
             eventAggregator.GetEvent<RequestRecipePanelEvent>().Unsubscribe(requestToken);
             eventAggregator.GetEvent<CloseRecipePanelEvent>().Unsubscribe(closePanelToken);
         }

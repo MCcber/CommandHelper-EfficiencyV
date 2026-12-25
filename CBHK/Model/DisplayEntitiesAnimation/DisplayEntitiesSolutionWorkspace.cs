@@ -103,11 +103,28 @@ public sealed class DisplayEntitiesSolutionWorkspace : IDisplayEntitiesSolutionW
         {
             Directory.CreateDirectory(solution.DirectoryPath);
         }
-        JsonObject root = new()
+        JsonObject root = new();
+        if (File.Exists(solution.FilePath))
         {
-            ["name"] = solution.Name ?? string.Empty
-        };
+            try
+            {
+                root = DisplayEntitiesJsonFile.ReadObject(solution.FilePath);
+            }
+            catch (Exception)
+            {
+                root = new JsonObject();
+            }
+        }
+        root["name"] = solution.Name ?? string.Empty;
         root["scenes"] = DisplayEntitiesJsonFile.ToJsonArray(solution.Scenes);
+        if (!string.IsNullOrWhiteSpace(solution.MainScene))
+        {
+            root["main_scene"] = solution.MainScene;
+        }
+        else
+        {
+            root.Remove("main_scene");
+        }
         WriteManifest(solution.FilePath, root, solution.Tags);
     }
 
@@ -189,6 +206,14 @@ public sealed class DisplayEntitiesSolutionWorkspace : IDisplayEntitiesSolutionW
             throw new InvalidDataException("scenes 字段不是数组");
         }
         loaded.Scenes.AddRange(DisplayEntitiesJsonFile.ReadSceneArray(obj["scenes"]));
+        if (obj.TryGetPropertyValue("main_scene", out JsonNode mainSceneNode) && mainSceneNode is not null)
+        {
+            if (mainSceneNode is not JsonValue mainSceneValue || !mainSceneValue.TryGetValue(out string mainScene))
+            {
+                throw new InvalidDataException("main_scene 字段必须是字符串");
+            }
+            loaded.MainScene = mainScene?.Trim() ?? string.Empty;
+        }
         loaded.Tags = DisplayEntitiesJsonFile.ReadStringArray(obj["tags"]);
         return loaded;
     }
@@ -250,7 +275,7 @@ public sealed class DisplayEntitiesSolutionWorkspace : IDisplayEntitiesSolutionW
                 return true;
             }
         }
-        string relative = Path.GetRelativePath(solution.DirectoryPath, fullPath);
+        string relative = DisplayEntitiesPathUtility.ToRelative(solution.DirectoryPath, fullPath);
         solution.Scenes.Add(relative);
         try
         {
@@ -273,37 +298,36 @@ public sealed class DisplayEntitiesSolutionWorkspace : IDisplayEntitiesSolutionW
         }
         string oldFull = DisplayEntitiesPathUtility.Normalize(oldFullPath);
         string newFull = DisplayEntitiesPathUtility.Normalize(newFullPath);
-        List<string> original = [.. solution.Scenes];
-        bool changed = false;
-        for (int i = 0; i < solution.Scenes.Count; i++)
+        return MutateSolutionWithRollback(solution, () =>
         {
-            string resolved = solution.ResolveScenePath(solution.Scenes[i]);
-            if (string.IsNullOrEmpty(resolved))
+            bool changed = false;
+            for (int i = 0; i < solution.Scenes.Count; i++)
             {
-                continue;
+                string resolved = solution.ResolveScenePath(solution.Scenes[i]);
+                if (string.IsNullOrEmpty(resolved))
+                {
+                    continue;
+                }
+                string path = DisplayEntitiesPathUtility.Normalize(resolved);
+                if (!DisplayEntitiesPathUtility.TryReplacePrefix(path, oldFull, newFull, out string moved))
+                {
+                    continue;
+                }
+                solution.Scenes[i] = DisplayEntitiesPathUtility.ToRelative(solution.DirectoryPath, moved);
+                changed = true;
             }
-            string path = DisplayEntitiesPathUtility.Normalize(resolved);
-            if (!DisplayEntitiesPathUtility.TryReplacePrefix(path, oldFull, newFull, out string moved))
+            if (!string.IsNullOrWhiteSpace(solution.MainScene))
             {
-                continue;
+                string resolvedMain = solution.ResolveScenePath(solution.MainScene);
+                if (!string.IsNullOrEmpty(resolvedMain)
+                    && DisplayEntitiesPathUtility.TryReplacePrefix(DisplayEntitiesPathUtility.Normalize(resolvedMain), oldFull, newFull, out string movedMain))
+                {
+                    solution.MainScene = DisplayEntitiesPathUtility.ToRelative(solution.DirectoryPath, movedMain);
+                    changed = true;
+                }
             }
-            solution.Scenes[i] = Path.GetRelativePath(solution.DirectoryPath, moved);
-            changed = true;
-        }
-        if (changed)
-        {
-            try
-            {
-                SaveSolution(solution);
-            }
-            catch (Exception)
-            {
-                solution.Scenes.Clear();
-                solution.Scenes.AddRange(original);
-                throw;
-            }
-        }
-        return changed;
+            return changed;
+        });
     }
 
     /// <summary>删除文件或文件夹后，从解决方案中移除指向该路径（或其子树）的场景条目；保存失败时回滚内存修改。</summary>
@@ -314,21 +338,42 @@ public sealed class DisplayEntitiesSolutionWorkspace : IDisplayEntitiesSolutionW
             return false;
         }
         string target = DisplayEntitiesPathUtility.Normalize(fullPath);
-        List<string> original = [.. solution.Scenes];
-        bool changed = false;
-        for (int i = solution.Scenes.Count - 1; i >= 0; i--)
+        return MutateSolutionWithRollback(solution, () =>
         {
-            string resolved = solution.ResolveScenePath(solution.Scenes[i]);
-            if (string.IsNullOrEmpty(resolved))
+            bool changed = false;
+            for (int i = solution.Scenes.Count - 1; i >= 0; i--)
             {
-                continue;
+                string resolved = solution.ResolveScenePath(solution.Scenes[i]);
+                if (string.IsNullOrEmpty(resolved))
+                {
+                    continue;
+                }
+                if (DisplayEntitiesPathUtility.IsUnderOrSame(DisplayEntitiesPathUtility.Normalize(resolved), target))
+                {
+                    solution.Scenes.RemoveAt(i);
+                    changed = true;
+                }
             }
-            if (DisplayEntitiesPathUtility.IsUnderOrSame(DisplayEntitiesPathUtility.Normalize(resolved), target))
+            if (!string.IsNullOrWhiteSpace(solution.MainScene))
             {
-                solution.Scenes.RemoveAt(i);
-                changed = true;
+                string resolvedMain = solution.ResolveScenePath(solution.MainScene);
+                if (!string.IsNullOrEmpty(resolvedMain)
+                    && DisplayEntitiesPathUtility.IsUnderOrSame(DisplayEntitiesPathUtility.Normalize(resolvedMain), target))
+                {
+                    solution.MainScene = string.Empty;
+                    changed = true;
+                }
             }
-        }
+            return changed;
+        });
+    }
+
+    /// <summary>在解决方案副本上执行清单变更并在保存失败时恢复场景列表与主场景。</summary>
+    private bool MutateSolutionWithRollback(DisplayEntitiesSolution solution, Func<bool> mutate)
+    {
+        List<string> original = [.. solution.Scenes];
+        string originalMainScene = solution.MainScene;
+        bool changed = mutate();
         if (changed)
         {
             try
@@ -339,6 +384,7 @@ public sealed class DisplayEntitiesSolutionWorkspace : IDisplayEntitiesSolutionW
             {
                 solution.Scenes.Clear();
                 solution.Scenes.AddRange(original);
+                solution.MainScene = originalMainScene;
                 throw;
             }
         }
@@ -406,72 +452,13 @@ public sealed class DisplayEntitiesSolutionWorkspace : IDisplayEntitiesSolutionW
             EnsureWithinSolutionsDirectory(solutionsDirectory, newDirectory);
             Directory.CreateDirectory(newDirectory);
             transaction.TrackCreatedDirectory(newDirectory);
-            DisplayEntitiesSolution copy = new()
-            {
-                FilePath = Path.Combine(newDirectory, folderName + SolutionExtension),
-                Name = folderName
-            };
-            copy.Tags.AddRange(source.Tags);
-            HashSet<string> usedTargets = new(StringComparer.OrdinalIgnoreCase);
-            Dictionary<string, string> importedBySource = new(StringComparer.OrdinalIgnoreCase);
-            foreach (string relative in source.Scenes)
-            {
-                string sourceScene = source.ResolveScenePath(relative);
-                if (string.IsNullOrEmpty(sourceScene))
-                {
-                    skippedScenes.Add($"{relative}（路径无效或为空）");
-                    continue;
-                }
-                if (!File.Exists(sourceScene))
-                {
-                    skippedScenes.Add($"{relative}（文件不存在）");
-                    continue;
-                }
-                string sourceSceneFull = DisplayEntitiesPathUtility.Normalize(sourceScene);
-                if (importedBySource.TryGetValue(sourceSceneFull, out string existingRelative))
-                {
-                    if (!copy.Scenes.Contains(existingRelative, StringComparer.OrdinalIgnoreCase))
-                    {
-                        copy.Scenes.Add(existingRelative);
-                    }
-                    continue;
-                }
-                try
-                {
-                    DisplayEntitiesSceneDocument document = DisplayEntitiesSceneDocument.Load(sourceSceneFull);
-                    document.LoadNodes();
-                }
-                catch (InvalidDataException ex)
-                {
-                    skippedScenes.Add($"{relative}（{ex.Message}）");
-                    continue;
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    skippedScenes.Add($"{relative}（无法读取场景：{ex.Message}）");
-                    continue;
-                }
-                string targetFull;
-                if (!DisplayEntitiesPathUtility.TryReplacePrefix(sourceSceneFull, source.DirectoryPath, newDirectory, out targetFull))
-                {
-                    targetFull = Path.Combine(newDirectory, Path.GetFileName(sourceSceneFull));
-                }
-                string targetDirectory = Path.GetDirectoryName(targetFull);
-                if (string.IsNullOrEmpty(targetDirectory))
-                {
-                    targetDirectory = newDirectory;
-                }
-                Directory.CreateDirectory(targetDirectory);
-                string candidate = DisplayEntitiesFileNaming.ResolveUniquePath(targetDirectory, Path.GetFileName(targetFull), usedTargets);
-                usedTargets.Add(candidate);
-                File.Copy(sourceSceneFull, candidate);
-                string finalRelative = Path.GetRelativePath(newDirectory, candidate);
-                importedBySource[sourceSceneFull] = finalRelative;
-                if (!copy.Scenes.Contains(finalRelative, StringComparer.OrdinalIgnoreCase))
-                {
-                    copy.Scenes.Add(finalRelative);
-                }
-            }
+            DisplayEntitiesSolution copy = CopyScenesIntoNewSolution(
+                source,
+                newDirectory,
+                Path.Combine(newDirectory, folderName + SolutionExtension),
+                folderName,
+                SolutionCopyMode.Import,
+                skippedScenes);
             SaveSolution(copy);
             transaction.Commit();
             return copy;
@@ -507,43 +494,13 @@ public sealed class DisplayEntitiesSolutionWorkspace : IDisplayEntitiesSolutionW
             Directory.CreateDirectory(newDirectory);
             transaction.TrackCreatedDirectory(newDirectory);
             string newFilePath = Path.Combine(newDirectory, folderName + SolutionExtension);
-            DisplayEntitiesSolution copy = new()
-            {
-                FilePath = newFilePath,
-                Name = folderName
-            };
-            copy.Tags.AddRange(source.Tags);
-            string directoryRoot = Path.GetFullPath(newDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            HashSet<string> usedTargets = new(StringComparer.OrdinalIgnoreCase);
-            foreach (string relative in source.Scenes)
-            {
-                string sourceScene = source.ResolveScenePath(relative);
-                if (string.IsNullOrEmpty(sourceScene) || !File.Exists(sourceScene))
-                {
-                    continue;
-                }
-                string normalizedRelative = relative.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
-                string targetFull = Path.GetFullPath(Path.Combine(newDirectory, normalizedRelative));
-                string targetRelative = normalizedRelative;
-                if (!targetFull.StartsWith(directoryRoot, StringComparison.OrdinalIgnoreCase))
-                {
-                    targetRelative = Path.GetFileName(sourceScene);
-                    targetFull = Path.Combine(newDirectory, targetRelative);
-                }
-                string targetDirectory = Path.GetDirectoryName(targetFull);
-                if (!string.IsNullOrEmpty(targetDirectory))
-                {
-                    Directory.CreateDirectory(targetDirectory);
-                }
-                string candidate = DisplayEntitiesFileNaming.ResolveUniquePath(targetDirectory ?? newDirectory, Path.GetFileName(targetFull), usedTargets);
-                usedTargets.Add(candidate);
-                File.Copy(sourceScene, candidate);
-                string finalRelative = Path.GetRelativePath(newDirectory, candidate);
-                if (!copy.Scenes.Contains(finalRelative, StringComparer.OrdinalIgnoreCase))
-                {
-                    copy.Scenes.Add(finalRelative);
-                }
-            }
+            DisplayEntitiesSolution copy = CopyScenesIntoNewSolution(
+                source,
+                newDirectory,
+                newFilePath,
+                folderName,
+                SolutionCopyMode.Duplicate,
+                null);
             SaveSolution(copy);
             transaction.Commit();
             return copy;
@@ -556,6 +513,144 @@ public sealed class DisplayEntitiesSolutionWorkspace : IDisplayEntitiesSolutionW
                 : $"创建副本失败：{ex.Message}；回滚失败：{rollbackError}";
             return null;
         }
+    }
+
+    private enum SolutionCopyMode
+    {
+        Import,
+        Duplicate,
+    }
+
+    /// <summary>导入/副本共用的场景复制：按模式保留源场景校验、跳过文案、目标路径映射与主场景关联差异。</summary>
+    private DisplayEntitiesSolution CopyScenesIntoNewSolution(
+        DisplayEntitiesSolution source,
+        string newDirectory,
+        string newFilePath,
+        string solutionName,
+        SolutionCopyMode mode,
+        List<string> skippedScenes)
+    {
+        bool importMode = mode == SolutionCopyMode.Import;
+        DisplayEntitiesSolution copy = new()
+        {
+            FilePath = newFilePath,
+            Name = solutionName
+        };
+        copy.Tags.AddRange(source.Tags);
+        HashSet<string> usedTargets = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> importedBySource = new(StringComparer.OrdinalIgnoreCase);
+        string directoryRoot = Path.GetFullPath(newDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        foreach (string relative in source.Scenes)
+        {
+            string sourceScene = source.ResolveScenePath(relative);
+            if (importMode)
+            {
+                if (string.IsNullOrEmpty(sourceScene))
+                {
+                    skippedScenes?.Add($"{relative}（路径无效或为空）");
+                    continue;
+                }
+                if (!File.Exists(sourceScene))
+                {
+                    skippedScenes?.Add($"{relative}（文件不存在）");
+                    continue;
+                }
+            }
+            else if (string.IsNullOrEmpty(sourceScene) || !File.Exists(sourceScene))
+            {
+                continue;
+            }
+            string sourceSceneFull = DisplayEntitiesPathUtility.Normalize(sourceScene);
+            if (importMode && importedBySource.TryGetValue(sourceSceneFull, out string existingRelative))
+            {
+                if (!copy.Scenes.Contains(existingRelative, StringComparer.OrdinalIgnoreCase))
+                {
+                    copy.Scenes.Add(existingRelative);
+                }
+                continue;
+            }
+            if (importMode)
+            {
+                try
+                {
+                    DisplayEntitiesSceneDocument document = DisplayEntitiesSceneDocument.Load(sourceSceneFull);
+                    document.LoadNodes();
+                }
+                catch (InvalidDataException ex)
+                {
+                    skippedScenes?.Add($"{relative}（{ex.Message}）");
+                    continue;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    skippedScenes?.Add($"{relative}（无法读取场景：{ex.Message}）");
+                    continue;
+                }
+            }
+            string targetFull;
+            if (importMode)
+            {
+                if (!DisplayEntitiesPathUtility.TryReplacePrefix(sourceSceneFull, source.DirectoryPath, newDirectory, out targetFull))
+                {
+                    targetFull = Path.Combine(newDirectory, Path.GetFileName(sourceSceneFull));
+                }
+            }
+            else
+            {
+                string normalizedRelative = relative.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+                targetFull = Path.GetFullPath(Path.Combine(newDirectory, normalizedRelative));
+                if (!targetFull.StartsWith(directoryRoot, StringComparison.OrdinalIgnoreCase))
+                {
+                    targetFull = Path.Combine(newDirectory, Path.GetFileName(sourceScene));
+                }
+            }
+            string targetDirectory = Path.GetDirectoryName(targetFull);
+            if (importMode)
+            {
+                if (string.IsNullOrEmpty(targetDirectory))
+                {
+                    targetDirectory = newDirectory;
+                }
+                Directory.CreateDirectory(targetDirectory);
+            }
+            else if (!string.IsNullOrEmpty(targetDirectory))
+            {
+                Directory.CreateDirectory(targetDirectory);
+            }
+            string candidate = DisplayEntitiesFileNaming.ResolveUniquePath(targetDirectory ?? newDirectory, Path.GetFileName(targetFull), usedTargets);
+            usedTargets.Add(candidate);
+            File.Copy(sourceSceneFull, candidate);
+            string finalRelative = DisplayEntitiesPathUtility.ToRelative(newDirectory, candidate);
+            if (importMode)
+            {
+                importedBySource[sourceSceneFull] = finalRelative;
+            }
+            if (!copy.Scenes.Contains(finalRelative, StringComparer.OrdinalIgnoreCase))
+            {
+                copy.Scenes.Add(finalRelative);
+            }
+        }
+        if (importMode)
+        {
+            if (!string.IsNullOrWhiteSpace(source.MainScene))
+            {
+                string mainFull = source.ResolveScenePath(source.MainScene);
+                if (!string.IsNullOrEmpty(mainFull)
+                    && importedBySource.TryGetValue(DisplayEntitiesPathUtility.Normalize(mainFull), out string importedMain))
+                {
+                    copy.MainScene = importedMain;
+                }
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(source.MainScene))
+        {
+            string mainRelative = source.MainScene.Replace('\\', '/');
+            if (copy.Scenes.Contains(mainRelative, StringComparer.OrdinalIgnoreCase))
+            {
+                copy.MainScene = mainRelative;
+            }
+        }
+        return copy;
     }
 
     /// <summary>移除解决方案：仅删除 .mcsln 文件，保留引用的场景。</summary>

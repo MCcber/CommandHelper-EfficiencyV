@@ -24,15 +24,37 @@ internal static class DisplayEntitiesJsonFile
     {
         try
         {
-            JsonNode root = JsonNode.Parse(File.ReadAllText(filePath));
-            JsonObject obj = root as JsonObject ?? throw new InvalidDataException("不是有效的 JSON 对象");
-            MaterializeProperties(obj);
-            return obj;
+            return ParseObject(filePath, "不是有效的 JSON 对象");
         }
         catch (ArgumentException ex)
         {
             throw new InvalidDataException("JSON 包含重复属性", ex);
         }
+    }
+
+    /// <summary>以统一的无效文档文案读取 JSON 根对象：语法错误、重复属性与根不是对象都转为 InvalidDataException。</summary>
+    public static JsonObject ReadObject(string filePath, string invalidMessage)
+    {
+        try
+        {
+            return ParseObject(filePath, invalidMessage);
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException(invalidMessage, ex);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InvalidDataException(invalidMessage, ex);
+        }
+    }
+
+    private static JsonObject ParseObject(string filePath, string invalidMessage)
+    {
+        JsonNode root = JsonNode.Parse(File.ReadAllText(filePath));
+        JsonObject obj = root as JsonObject ?? throw new InvalidDataException(invalidMessage);
+        MaterializeProperties(obj);
+        return obj;
     }
 
     /// <summary>递归枚举 JSON 对象与数组，迫使延迟解析的 JsonObject 建立属性表以暴露重复属性。</summary>
@@ -139,5 +161,19 @@ internal static class DisplayEntitiesJsonFile
             }
         }
         return array;
+    }
+
+    /// <summary>比较两个 JSON 对象内容是否等价（null 与引用相同分别处理）；供快照与关键帧相等比较共用。</summary>
+    public static bool JsonEquals(JsonObject left, JsonObject right)
+    {
+        if (ReferenceEquals(left, right))
+        {
+            return true;
+        }
+        if (left is null || right is null)
+        {
+            return false;
+        }
+        return JsonNode.DeepEquals(left, right);
     }
 }
